@@ -51,7 +51,7 @@ Start AC EVO and get into a car with a center display, in cockpit view. A short 
 
 ## 3. The sidebar
 
-Move the mouse to the **right edge of the screen** in the game. The CorsaPlay sidebar slides in over the game; moving away closes it. A thin handle at the edge shows where it is (can be switched off). It has four tabs:
+Move the mouse to the **right edge of the screen** in the game. The CorsaPlay sidebar slides in over the game; moving away closes it. A thin handle at the edge shows where it is (can be switched off). Choices open a pull-down menu with a checkmark like on iOS, "Now playing" has large buttons. It has four tabs:
 
 | Car display | Nav | Settings |
 |---|---|---|

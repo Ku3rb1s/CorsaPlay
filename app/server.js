@@ -108,7 +108,7 @@ try { fs.mkdirSync(require("./calendar").DIR, { recursive: true }); } catch (e) 
 calendar.changed();
 setInterval(() => { const m = calendar.changed(); if (m) for (const c of clients) if (c.display) send(c, m); }, 60000);
 // Radio (wie CabPlay): Sender, Lauftext und Cover hier, Ton ueber corsaplay-radio.exe; Musik und Radio schliessen sich aus
-const radio = require("./radio").createRadio({ dataDir: path.join(require("os").homedir(), "Documents", "CorsaPlay"), toDisplays: (m) => toDisplays(m), pauseMedia: () => media.command("pause") });
+const radio = require("./radio").createRadio({ dataDir: path.join(require("os").homedir(), "Documents", "CorsaPlay"), toDisplays: (m) => toDisplays(m), pauseMedia: () => media.command("pause"), demo: process.argv.includes("--demo-media") });
 media.on("media", (m) => radio.onMedia(m));
 if (!process.argv.includes("--demo")) radio.start(); // Senderverzeichnis nicht fuer Vorschau und Screenshots abfragen
 process.on("SIGINT", () => { media.stop(); radio.stop(); process.exit(0); });

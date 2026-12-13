@@ -59,6 +59,21 @@ English · [Deutsch](README.de.md) · [Guide](docs/GUIDE.md) · [FAQ](docs/FAQ.m
 
 From then on CorsaPlay sits as an icon next to the clock and starts by itself when AC EVO runs. Full details in the **[guide](docs/GUIDE.md)**.
 
+## In the game
+
+Real screenshots from AC EVO (Mercedes-AMG GT 63, free roam in the Eifel):
+
+![CorsaPlay in the car: dashboard with map and music](docs/bilder/ingame/dashboard.jpg)
+
+| | |
+|---|---|
+| ![Map in the car](docs/bilder/ingame/map.jpg) | ![Music in the car](docs/bilder/ingame/music.jpg) |
+| Map with navigation | Music from your PC |
+| ![Vehicle in the car](docs/bilder/ingame/car.jpg) | ![Ambient in the car](docs/bilder/ingame/ambient.jpg) |
+| Vehicle data | Ambient lighting |
+| ![Widgets in the car](docs/bilder/ingame/widgets.jpg) | ![Display off in the car](docs/bilder/ingame/standby.jpg) |
+| Widgets | Display off: clock |
+
 ## Screenshots
 
 | | |

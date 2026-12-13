@@ -59,6 +59,21 @@ Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto 
 
 Danach sitzt CorsaPlay als Symbol neben der Uhr und startet von selbst, wenn AC EVO läuft. Alles Weitere in der **[Anleitung](docs/ANLEITUNG.md)**.
 
+## Im Spiel
+
+Echte Screenshots aus AC EVO (Mercedes-AMG GT 63, freies Fahren in der Eifel):
+
+![CorsaPlay im Auto: Dashboard mit Karte und Musik](docs/bilder/ingame/dashboard.jpg)
+
+| | |
+|---|---|
+| ![Karte im Auto](docs/bilder/ingame/map.jpg) | ![Musik im Auto](docs/bilder/ingame/music.jpg) |
+| Karte mit Navi | Musik vom PC |
+| ![Fahrzeug im Auto](docs/bilder/ingame/car.jpg) | ![Ambiente im Auto](docs/bilder/ingame/ambient.jpg) |
+| Fahrzeugdaten | Ambientebeleuchtung |
+| ![Widgets im Auto](docs/bilder/ingame/widgets.jpg) | ![Display aus im Auto](docs/bilder/ingame/standby.jpg) |
+| Widgets | Display aus: Uhr |
+
 ## Screenshots
 
 | | |

@@ -51,7 +51,7 @@ AC EVO starten und in ein Auto mit Mitteldisplay steigen, Cockpit-Sicht. Auf dem
 
 ## 3. Die Seitenleiste
 
-Im Spiel die Maus an den **rechten Bildschirmrand** bewegen. Die CorsaPlay-Leiste gleitet über das Spiel, Maus weg schließt sie. Ein schmaler Griff am Rand zeigt, wo sie ist (abschaltbar). Vier Reiter:
+Im Spiel die Maus an den **rechten Bildschirmrand** bewegen. Die CorsaPlay-Leiste gleitet über das Spiel, Maus weg schließt sie. Ein schmaler Griff am Rand zeigt, wo sie ist (abschaltbar). Auswahlen öffnen ein Aufklappmenü mit Häkchen wie bei iOS, unter „Jetzt läuft“ sitzen große Tasten. Vier Reiter:
 
 | Auto-Display | Navi | Einstellungen |
 |---|---|---|

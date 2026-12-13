@@ -130,7 +130,7 @@ const PLAYER = [
   path.join(__dirname, "..", "bin", "corsaplay-radio.exe"), // Release-Paket
 ];
 
-function createRadio({ dataDir, toDisplays, pauseMedia }) {
+function createRadio({ dataDir, toDisplays, pauseMedia, demo = false }) {
   const dir = path.join(dataDir, "radio"), file = path.join(dir, "radio.json"), logoDir = path.join(dir, "logos");
   try { fs.mkdirSync(logoDir, { recursive: true }); } catch (e) {}
   let saved = {};
@@ -138,6 +138,8 @@ function createRadio({ dataDir, toDisplays, pauseMedia }) {
   const db = { resolved: saved.resolved || {}, last: saved.last || "1live", volume: Number.isFinite(saved.volume) ? saved.volume : 60 };
   const save = () => { try { fs.writeFileSync(file + ".tmp", JSON.stringify(db, null, 2)); fs.renameSync(file + ".tmp", file); } catch (e) {} };
   const state = { current: db.last, playing: false, loading: false, title: "", artist: "", cover: "", error: "", volume: db.volume };
+  // Vorschau/Screenshots (--demo-media): ein Sender "laeuft", ohne Ton und ohne Netz
+  if (demo) Object.assign(state, { current: "1live", playing: true, title: "Night Drive", artist: "CorsaPlay Demo" });
 
   // ---------------------------------------------------------------- Logos (Datei je Sender, als data:-Adresse an die Displays)
   const logoCache = new Map();
@@ -318,6 +320,7 @@ function createRadio({ dataDir, toDisplays, pauseMedia }) {
     start() { setTimeout(() => refreshBuiltin().catch(() => {}), 4000); },
     stateMsg, stationsMsg,
     command(m) {
+      if (demo) { if (m.cmd === "play" && m.id) state.current = m.id; else if (m.cmd === "toggle" || m.cmd === "stop") state.playing = !state.playing && m.cmd !== "stop"; else if (m.cmd === "vol") state.volume = Math.max(0, Math.min(100, state.volume + (Number(m.delta) || 0))); push(); return; }
       if (m.cmd === "play") play(m.id);
       else if (m.cmd === "stop") stopPlay();
       else if (m.cmd === "toggle") { if (state.playing) stopPlay(); else play(); }
