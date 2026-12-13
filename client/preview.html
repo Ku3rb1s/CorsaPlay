@@ -33,7 +33,7 @@
   });
   var ws = new WebSocket("ws://" + location.host + "/corsaplay", "corsaplay.v1");
   function send(o) { if (ws.readyState === 1) ws.send(JSON.stringify(o)); }
-  [["home", "Home"], ["dash", "Dashboard"], ["widgets", "Widgets"], ["map", "Karte"], ["music", "Musik"], ["car", "Fahrzeug"], ["laps", "Runden"], ["cal", "Kalender"], ["standby", "Display aus"]].forEach(function (a) {
+  [["home", "Home"], ["dash", "Dashboard"], ["widgets", "Widgets"], ["map", "Karte"], ["music", "Musik"], ["radio", "Radio"], ["car", "Fahrzeug"], ["laps", "Runden"], ["cal", "Kalender"], ["ambient", "Ambiente"], ["settings", "Einstellungen"], ["standby", "Display aus"]].forEach(function (a) {
     var b = document.createElement("button"); b.textContent = a[1]; b.onclick = function () { send({ t: "display-ui", app: a[0] }); }; document.getElementById("apps").appendChild(b);
   });
   [["previous", "⏮"], ["toggle", "⏯"], ["next", "⏭"]].forEach(function (a) {

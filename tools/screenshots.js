@@ -18,6 +18,13 @@ const SHOTS = [
   ["laps", 1920, 1080, "app=laps&theme=dark", 205000],
   ["calendar", 1920, 1080, "app=cal&theme=light", 5000],
   ["ambient", 1920, 1080, "app=ambient&theme=dark&ambient=3fa9ff", 5000],
+  ["radio", 1920, 1080, "app=radio&theme=dark", 5000],
+  ["settings", 1920, 1080, "app=settings&theme=dark", 5000],
+  ["settings-display", 1920, 1080, "app=settings&theme=dark&setpage=display", 5000],
+  ["settings-update", 1920, 1080, "app=settings&theme=dark&setpage=general,update", 5000],
+  ["settings-choice", 1920, 1080, "app=settings&theme=light&setpage=display,choice:theme", 5000],
+  ["settings-maps", 1920, 1080, "app=settings&theme=light&setpage=maps", 5000],
+  ["map-google", 1920, 1080, "app=map&theme=dark&mapstyle=google", 8000],
   ["icons-dark", 1920, 1080, "app=home&theme=dark&icons=dark", 5000],
   ["icons-clear", 1920, 1080, "app=home&theme=dark&icons=clear", 5000],
   ["track", 1920, 1080, "app=map&theme=dark", 8000, 47898],
@@ -34,7 +41,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     let ver; for (let i = 0; i < 40 && !ver; i++) { await sleep(250); try { ver = await (await fetch("http://127.0.0.1:9333/json/version")).json(); } catch (e) {} }
     for (const [name, w, h, q, wait, port] of SHOTS) {
       if (only && !only.includes(name)) continue;
-      const lang = "&lang=" + (process.env.LANG_SHOT === "en" ? "en" : "de");
+      const lang = "&lang=" + (process.env.LANG_SHOT === "en" ? "en" : "de") + (process.env.UNITS_SHOT === "imperial" ? "&units=imperial" : "");
       const tab = await (await fetch("http://127.0.0.1:9333/json/new?about:blank", { method: "PUT" })).json();
       const ws = new WebSocket(tab.webSocketDebuggerUrl); let id = 0; const wait4 = {};
       ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && wait4[m.id]) { wait4[m.id](m.result); delete wait4[m.id]; } };

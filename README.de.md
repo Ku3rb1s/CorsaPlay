@@ -7,7 +7,7 @@
 **CarPlay für deinen Rennwagen.**<br>
 Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto Corsa EVO**: Karte und Navi, Rundenzeiten mit Sektoren, Musik, Fahrzeugdaten und Kalender, direkt auf dem Display im Auto.
 
-[![Version](https://img.shields.io/badge/Version-v0.1.1-ff3b30)](../../releases/latest)
+[![Version](https://img.shields.io/badge/Version-v0.2.0-ff3b30)](../../releases/latest)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-1f6feb)
 ![Assetto Corsa EVO](https://img.shields.io/badge/Spiel-Assetto%20Corsa%20EVO-34c759)
 [![Open Source: MIT](https://img.shields.io/badge/Open%20Source-MIT-ff9f0a)](LICENSE)
@@ -33,7 +33,13 @@ Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto 
 
 🎵 **Musik**: was auf deinem PC läuft (Spotify, Apple Music, Browser und mehr), mit Cover, Fortschritt und Tasten.
 
-🚗 **Fahrzeug**: Gang, Tempo, Drehzahl, Tank und Reichweite, Temperaturen, Reifen, das Fahrprogramm mit TC, ABS und ESC.
+📻 **Radio**: über 100 Sender (Deutschland, UK, USA, I LOVE RADIO) mit dem Titel aus dem Stream und dem passenden Cover. Radio und Musik laufen nie gleichzeitig.
+
+🚗 **Fahrzeug**: Gang, Tempo, Drehzahl, Tank und Reichweite, Temperaturen, Reifen, das Fahrprogramm mit TC, ABS und ESC. Metrisch oder imperial (mph, Meilen, °F, Gallonen).
+
+⚙️ **Einstellungen-App**: alles direkt im Display wie beim iPhone: Sprache, Einheiten, Hell und Dunkel, Helligkeit, Symbole, Widgets, Karte und Softwareupdate.
+
+🔄 **Automatische Updates**: CorsaPlay sucht auf GitHub nach neuen Versionen, prüft den Installer (SHA-256) und installiert ihn still, nachdem du AC EVO beendet hast.
 
 📅 **Kalender**: Datum, Feiertage und eigene Termine aus einer `.ics`-Datei.
 
@@ -65,6 +71,8 @@ Danach sitzt CorsaPlay als Symbol neben der Uhr und startet von selbst, wenn AC 
 | Musik vom PC | Fahrzeugdaten und Bordcomputer |
 | ![Dashboard hell](docs/bilder/de/dashboard-light.png) | ![Kalender](docs/bilder/de/calendar.png) |
 | Helle Darstellung | Kalender mit Feiertagen und eigenen Terminen |
+| ![Radio](docs/bilder/de/radio.png) | ![Einstellungen](docs/bilder/de/settings.png) |
+| Radio mit über 100 Sendern | Einstellungen-App im Display |
 | ![Streckenkarte](docs/bilder/de/track.png) | ![Ambiente](docs/bilder/de/ambient.png) |
 | Streckenkarte aus der Ideallinie des Spiels | Innenbeleuchtung in deiner Farbe |
 | ![Dunkle Symbole](docs/bilder/de/icons-dark.png) | ![Klare Symbole](docs/bilder/de/icons-clear.png) |
@@ -88,7 +96,7 @@ CorsaPlay ist **kostenlos und Open Source** unter der [MIT-Lizenz](LICENSE): nut
 |---|---|
 | `app/` | Lokaler Server (Node.js): Telemetrie aus dem Shared Memory von AC EVO, Karte und Navi aus deinen Spieldateien, Musik, Kalender |
 | `client/` | Die Display-App, die in der Oberfläche des Spiels läuft, die Seitenleiste, Vorschauseiten |
-| `native/` | `version.dll` (lädt die Display-App in die Seiten des Spiels), der Musik-Helfer und `CorsaPlay.exe` (Symbol neben der Uhr), C++ |
+| `native/` | `version.dll` (lädt die Display-App in die Seiten des Spiels), die Helfer für Musik und Radio und `CorsaPlay.exe` (Symbol neben der Uhr), C++ |
 | `installer/` | Inno-Setup-Skript für `CorsaPlay-Setup.exe` |
 | `tools/` | Installationsskripte, Release-Build, Screenshots |
 

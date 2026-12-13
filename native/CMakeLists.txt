@@ -57,3 +57,9 @@ target_compile_definitions(corsaplay_launcher PRIVATE ${COMMON_DEFS})
 target_compile_options(corsaplay_launcher PRIVATE ${COMMON_OPTS})
 target_link_options(corsaplay_launcher PRIVATE /MANIFEST:NO)
 target_link_libraries(corsaplay_launcher PRIVATE ws2_32 shell32 ole32 advapi32 user32)
+
+# Radio: spielt Internet-Radiostreams ab (Gameface im Spiel kann keinen Ton), gesteuert von app/radio.js
+add_executable(corsaplay-radio media/radio_player.cpp)
+target_compile_definitions(corsaplay-radio PRIVATE ${COMMON_DEFS})
+target_compile_options(corsaplay-radio PRIVATE /W3 /utf-8 /EHsc /permissive- /await:strict)
+target_link_libraries(corsaplay-radio PRIVATE windowsapp)

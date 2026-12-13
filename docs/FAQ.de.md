@@ -48,6 +48,12 @@ AC EVO gibt Sektorzeiten nicht an andere Programme weiter. CorsaPlay misst sie s
 ### Die Musik wird nicht angezeigt
 CorsaPlay liest, was Windows als „wird abgespielt“ kennt (die Mediensteuerung, die du auch bei der Lautstärke siehst). Spotify, Apple Music, Browser und die meisten Player melden sich dort. Player starten und etwas abspielen. Player, die sich nicht bei Windows melden, kann CorsaPlay nicht zeigen.
 
+### Das Radio ist stumm / ein Sender spielt nicht
+Das Radio spielt über das Standard-Audiogerät deines PCs, nicht über das Spiel. Lautstärke in der Radio-App (− / +) und in Windows prüfen. Zeigt ein Sender „Sender nicht erreichbar“, ist sein Stream gerade weg; CorsaPlay holt die Sender-Adressen einmal pro Woche aus dem freien Verzeichnis radio-browser.info. Anderen Sender nehmen oder später noch einmal versuchen.
+
+### Wie funktionieren die Updates?
+Alle 6 Stunden fragt CorsaPlay bei GitHub nach dem neuesten Release. Ein neuerer Installer wird in deinen Temp-Ordner geladen und nur angeboten, wenn seine SHA-256-Prüfsumme zur `SHA256SUMS.txt` des Releases passt. In **Einstellungen → Allgemein → Softwareupdate** auf **Nach dem Spielen installieren** tippen; sobald AC EVO beendet ist, installiert CorsaPlay still und startet neu. Während du spielst, wird nichts installiert.
+
 ### Funktioniert CorsaPlay mit Mod-Loader?
 Ja. Ist Mod-Loader installiert, ergänzt das Setup eine Zeile in dessen In-Game-Loader, damit CorsaPlay auch dort lädt. Mod-Loader schreibt die Datei bei eigenen Updates eventuell neu; CorsaPlay prüft alle 5 Minuten und trägt die Zeile wieder ein.
 
@@ -70,7 +76,7 @@ Ja, siehe [Open Source](../README.de.md#open-source) in der README. Du brauchst 
 Windows-Einstellungen → Apps → CorsaPlay → Deinstallieren (bei beendetem AC EVO). Danach `Dokumente\CorsaPlay` löschen, wenn du Einstellungen und Karten nicht behalten willst.
 
 ### Wie prüfe ich den Download?
-Jedes Release hat eine `SHA256SUMS.txt`. In PowerShell: `Get-FileHash .\CorsaPlay-Setup-0.1.1.exe` und den Wert mit der Datei vergleichen.
+Jedes Release hat eine `SHA256SUMS.txt`. In PowerShell: `Get-FileHash .\CorsaPlay-Setup-0.2.0.exe` und den Wert mit der Datei vergleichen.
 
 ### Ich habe einen Fehler gefunden / eine Idee
 Ein [Issue](../../../issues) anlegen. Bei Fehlern `Dokumente\CorsaPlay\server.log` und `native.log` anhängen und Auto und Strecke nennen.

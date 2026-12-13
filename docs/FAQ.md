@@ -48,6 +48,12 @@ AC EVO doesn't report sector times to other programs. CorsaPlay measures them it
 ### The music isn't shown
 CorsaPlay reads what Windows knows is playing (the media controls you also see on the volume pop-up). Spotify, Apple Music, browsers and most players report there. Start the player and play something. Players that don't report to Windows can't be shown.
 
+### The radio is silent / a station doesn't play
+The radio plays through your PC's default sound device, not through the game. Check the volume in the Radio app (− / +) and in Windows. If a station shows "Station unreachable", its stream is down; CorsaPlay updates station addresses once a week from the free directory radio-browser.info, so try another station or wait.
+
+### How do updates work?
+Every 6 hours CorsaPlay asks GitHub for the latest release. A newer installer is downloaded to your temp folder and only offered if its SHA-256 checksum matches the release's `SHA256SUMS.txt`. In **Settings → General → Software Update** tap **Install after playing**; once AC EVO is closed, CorsaPlay installs silently and restarts. Nothing is installed while you play.
+
 ### Does CorsaPlay work with Mod-Loader?
 Yes. If Mod-Loader is installed, the setup adds one line to its in-game loader so CorsaPlay also loads there. Mod-Loader may rewrite that file on its own updates; CorsaPlay checks every 5 minutes and adds the line again.
 
@@ -70,7 +76,7 @@ Yes, see [Open source](../README.md#open-source) in the README. You need Visual 
 Windows Settings → Apps → CorsaPlay → Uninstall (with AC EVO closed). Then delete `Documents\CorsaPlay` if you don't want to keep your settings and maps.
 
 ### How do I check the download?
-Each release has a `SHA256SUMS.txt`. In PowerShell: `Get-FileHash .\CorsaPlay-Setup-0.1.1.exe` and compare the hash with the file.
+Each release has a `SHA256SUMS.txt`. In PowerShell: `Get-FileHash .\CorsaPlay-Setup-0.2.0.exe` and compare the hash with the file.
 
 ### I found a bug / have an idea
 Open an [issue](../../../issues). For bugs, attach `Documents\CorsaPlay\server.log` and `native.log` and say which car and track.

@@ -14,11 +14,11 @@ $name = "CorsaPlay-$ver"
 $dist = Join-Path $root 'dist'
 $out = Join-Path $dist $name
 
-# 1. native Teile bauen (version.dll, corsaplay-media.exe)
+# 1. native Teile bauen (version.dll, corsaplay-media.exe, corsaplay-radio.exe)
 if (-not $NoBuild) { & (Join-Path $root 'native\build.ps1') | Out-Null }
 $rel = Join-Path $env:TEMP 'corsaplay-native\build\Release'
 if (-not (Test-Path (Join-Path $rel 'version.dll'))) { $rel = Join-Path $root 'native\build\Release' }
-foreach ($f in 'version.dll', 'corsaplay-media.exe') { if (-not (Test-Path (Join-Path $rel $f))) { throw "$f nicht gebaut (native\build.ps1)" } }
+foreach ($f in 'version.dll', 'corsaplay-media.exe', 'corsaplay-radio.exe') { if (-not (Test-Path (Join-Path $rel $f))) { throw "$f nicht gebaut (native\build.ps1)" } }
 
 # 2. Ordner frisch anlegen
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
@@ -40,6 +40,7 @@ Get-ChildItem (Join-Path $root 'client') | Where-Object { $_.Name -ne 'display-c
 # fertige Binaerdateien und Node.js (mit dessen Lizenz)
 Copy-Into (Join-Path $rel 'version.dll') 'bin\version.dll'
 Copy-Into (Join-Path $rel 'corsaplay-media.exe') 'bin\corsaplay-media.exe'
+Copy-Into (Join-Path $rel 'corsaplay-radio.exe') 'bin\corsaplay-radio.exe'
 Copy-Into (Join-Path $rel 'CorsaPlay.exe') 'CorsaPlay.exe'
 $node = (Get-Command node).Source
 Copy-Into $node 'node\node.exe'

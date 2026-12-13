@@ -51,7 +51,7 @@ AC EVO starten und in ein Auto mit Mitteldisplay steigen, Cockpit-Sicht. Auf dem
 
 ## 3. Die Seitenleiste
 
-Im Spiel die Maus an den **rechten Bildschirmrand** bewegen. Die CorsaPlay-Leiste gleitet über das Spiel, Maus weg schließt sie. Ein schmaler Griff am Rand zeigt, wo sie ist (abschaltbar). Drei Reiter:
+Im Spiel die Maus an den **rechten Bildschirmrand** bewegen. Die CorsaPlay-Leiste gleitet über das Spiel, Maus weg schließt sie. Ein schmaler Griff am Rand zeigt, wo sie ist (abschaltbar). Vier Reiter:
 
 | Auto-Display | Navi | Einstellungen |
 |---|---|---|
@@ -62,8 +62,10 @@ Im Spiel die Maus an den **rechten Bildschirmrand** bewegen. Die CorsaPlay-Leist
 - **Navi:** Ziele in der Eifel (siehe [6](#6-navi-eifel)).
 - **Einstellungen:**
   - *Darstellung:* Sprache (Deutsch/English, wechselt sofort), hell/dunkel/automatisch, Symbole (farbig, dunkel, klar), Hintergrund, Seitenleiste, Helligkeit, nachts dunkler, Griff am Rand, Fahrmodus zeigen.
+  - *Einheiten:* km/h und km oder mph und Meilen (auch °F, Gallonen, psi).
   - *Karte:* Zoom, Stil, Farbe, 3D, andere Fahrzeuge, Warnton bei zu schnell, Kurvenhinweise, Sektoren & Bremspunkte, Spiegeln.
   - *Widgets:* welches Widget links und rechts steht (Uhr, Tank, Runde & Sektoren, Termine, Jetzt läuft).
+- **Einrichtung** (einmal pro Auto bzw. PC):
   - *Lenkrad:* die Taste „Display Page Cycle“ wechselt die CorsaPlay-App.
   - *Touch per Maus:* siehe [5](#5-touch-per-maus).
   - *Bildschirm · <Auto>:* Rechtslenker (Dock rechts), welche Display-Seite und welchen Bereich CorsaPlay in diesem Auto nutzt (siehe [4](#4-display-deines-autos-einstellen)).
@@ -149,6 +151,10 @@ CorsaPlay zeigt über Windows, was auf deinem PC läuft: Spotify, Apple Music, Y
 
 Nichts zu sehen? Player starten und etwas abspielen, CorsaPlay erkennt es nach ein paar Sekunden.
 
+**Radio:** die App **Radio** spielt über 100 Sender (Deutschland, UK, USA, I LOVE RADIO). Sender antippen startet ihn, noch einmal antippen stoppt ihn. Die Pfeile neben den Tasten schalten zum vorigen/nächsten Sender, darunter die Lautstärke. Titel und Interpret kommen aus dem Stream, das Cover aus der iTunes-Suche. Startest du das Radio, pausiert Spotify & Co.; spielt die Musik wieder, geht das Radio aus. Der Ton kommt aus deinem PC (Windows-Standardgerät), nicht aus dem Soundsystem des Spiels.
+
+![Radio](bilder/de/radio.png)
+
 ## 10. Kalender
 
 ![Kalender](bilder/de/calendar.png)
@@ -169,6 +175,7 @@ Stürzt der Server ab, startet CorsaPlay ihn bis zu dreimal neu und meldet sich 
 
 ## 12. Updates und Deinstallieren
 
-- **Update:** das neue Setup über das alte installieren. Deine Einstellungen bleiben.
+- **Automatische Updates:** CorsaPlay schaut alle 6 Stunden auf GitHub nach einer neuen Version, lädt den Installer und prüft ihn (SHA-256). In der App **Einstellungen → Allgemein → Softwareupdate** siehst du den Stand. Tippe auf **Nach dem Spielen installieren**: sobald AC EVO beendet ist, installiert CorsaPlay still und startet neu. Deine Einstellungen bleiben.
+- **Update von Hand:** das neue Setup über das alte installieren.
 - **Nach einem Spiel-Update:** CorsaPlay prüft alle 5 Minuten, ob es noch im Spiel eingebunden ist, und repariert das selbst. Die Karte wird aus den neuen Spieldateien neu gebaut.
 - **Deinstallieren:** Windows-Einstellungen → Apps → **CorsaPlay** → Deinstallieren (bei beendetem Spiel). Das entfernt CorsaPlay, `version.dll`, die Skripte und den Autostart. Deine Daten in `Dokumente\CorsaPlay` bleiben; den Ordner bei Bedarf selbst löschen.

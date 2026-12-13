@@ -36,7 +36,7 @@ const CLIENT_DIR = path.join(__dirname, "..", "client");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".ttf": "font/ttf" };
 // App-Symbole (PNG, Stil wie CabPlay): die im Paket (client/icons); Dokumente\CorsaPlay\icons ergaenzt nur fehlende
 const ICON_DIRS = [path.join(__dirname, "..", "client", "icons"), path.join(require("os").homedir(), "Documents", "CorsaPlay", "icons")];
-const ICON_RE = /^(a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/;
+const ICON_RE = /^(corsaplay|a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/;
 function iconsMsg() {
   const map = {};
   for (const dir of ICON_DIRS) {
@@ -107,7 +107,16 @@ const calendar = new (require("./calendar").Calendar)();
 try { fs.mkdirSync(require("./calendar").DIR, { recursive: true }); } catch (e) {}
 calendar.changed();
 setInterval(() => { const m = calendar.changed(); if (m) for (const c of clients) if (c.display) send(c, m); }, 60000);
-process.on("SIGINT", () => { media.stop(); process.exit(0); });
+// Radio (wie CabPlay): Sender, Lauftext und Cover hier, Ton ueber corsaplay-radio.exe; Musik und Radio schliessen sich aus
+const radio = require("./radio").createRadio({ dataDir: path.join(require("os").homedir(), "Documents", "CorsaPlay"), toDisplays: (m) => toDisplays(m), pauseMedia: () => media.command("pause") });
+media.on("media", (m) => radio.onMedia(m));
+if (!process.argv.includes("--demo")) radio.start(); // Senderverzeichnis nicht fuer Vorschau und Screenshots abfragen
+process.on("SIGINT", () => { media.stop(); radio.stop(); process.exit(0); });
+// Updates (wie CabPlay): GitHub-Release pruefen, Installer laden und pruefen, nach dem Spielen still installieren
+const updater = require("./updater").createUpdater({ version: require("./package.json").version, toDisplays: (m) => toDisplays(m), gameRunning: () => source === "acevo",
+  enabled: !process.argv.includes("--demo") && !process.argv.includes("--no-update") });
+updater.start();
+setInterval(() => updater.tick(), 1000);
 let nextId = 1;
 const clients = new Set();
 
@@ -178,6 +187,7 @@ function sendDisplayState(c) {
   for (const w of wallpaperMsgs(currentWallpaper())) send(c, w);
   send(c, iconsMsg());
   if (media.art) send(c, media.art);
+  send(c, radio.stationsMsg()); send(c, radio.stateMsg()); send(c, updater.stateMsg());
   if (trackMap.key) send(c, trackMap.message());
   send(c, calendar.message());
   if (gameMap.ready) send(c, { t: "pois", list: gameMap.pois });
@@ -227,6 +237,7 @@ wss.on("connection", (ws, req) => {
   console.log(`[+${c.id}] ${req.url} ${native ? "(Spiel, native Bruecke)" : "(" + c.agent.slice(0, 40) + ")"} protocol='${ws.protocol}'`);
   send(c, { t: "hello", id: c.id, native, srv: Date.now() });
   if (media.art) send(c, media.art);
+  send(c, radio.stationsMsg()); send(c, radio.stateMsg()); send(c, updater.stateMsg());
   if (media.state) send(c, Object.assign({}, media.state, { positionMs: media.state.positionMs + (media.state.playing ? Date.now() - media.state.at : 0), at: Date.now() }));
 
   if (/^\/carlight\b/.test(req.url)) { c.carLight = true; send(c, carLightMsg()); }
@@ -340,6 +351,8 @@ wss.on("connection", (ws, req) => {
       if (!p) { nav.route = { t: "route", id: null }; toDisplays(nav.route); }
       broadcastDisplays();
     }
+    else if (m.t === "update" && m.cmd) { console.log(`[${c.id}] Update: ${m.cmd}`); updater.command(m); }
+    else if (m.t === "radio" && m.cmd) { console.log(`[${c.id}] Radio: ${m.cmd}${m.id ? " " + m.id : ""}`); radio.command(m); }
     else if (m.t === "media" && m.cmd) { console.log(`[${c.id}] Musik: ${m.cmd}`); media.command(m.cmd); }
     else console.log(`[${c.id}] ${text.slice(0, 200)}`);
   });
