@@ -53,18 +53,21 @@ AC EVO starten und in ein Auto mit Mitteldisplay steigen, Cockpit-Sicht. Auf dem
 
 Im Spiel die Maus an den **rechten Bildschirmrand** bewegen. Die CorsaPlay-Leiste gleitet über das Spiel, Maus weg schließt sie. Ein schmaler Griff am Rand zeigt, wo sie ist (abschaltbar). Auswahlen öffnen ein Aufklappmenü mit Häkchen wie bei iOS, unter „Jetzt läuft“ sitzen große Tasten. Vier Reiter:
 
-| Auto-Display | Navi | Einstellungen |
+| Start | Navi | Einstellungen |
 |---|---|---|
-| ![Leiste: Auto-Display](bilder/de/hud-car.png) | ![Leiste: Navi](bilder/de/hud-nav.png) | ![Leiste: Einstellungen](bilder/de/hud-settings.png) |
+| ![Leiste: Start](bilder/de/hud-car.png) | ![Leiste: Navi](bilder/de/hud-nav.png) | ![Leiste: Einstellungen](bilder/de/hud-settings.png) |
 
 
-- **Auto-Display:** CorsaPlay für dieses Auto an/aus, Apps öffnen, Widgets / Dashboard / Apps, Musiktasten.
+- **Start:** CorsaPlay für dieses Auto an/aus, ganz oben „Jetzt läuft“ (Musik oder Radio) mit großen Tasten, darunter die Apps, Widgets / Dashboard / Apps und der Status.
 - **Navi:** Ziele in der Eifel (siehe [6](#6-navi-eifel)).
-- **Einstellungen:**
-  - *Darstellung:* Sprache (Deutsch/English, wechselt sofort), hell/dunkel/automatisch, Symbole (farbig, dunkel, klar), Hintergrund, Seitenleiste, Helligkeit, nachts dunkler, Griff am Rand, Fahrmodus zeigen.
-  - *Einheiten:* km/h und km oder mph und Meilen (auch °F, Gallonen, psi).
-  - *Karte:* Zoom, Stil, Farbe, 3D, andere Fahrzeuge, Warnton bei zu schnell, Kurvenhinweise, Sektoren & Bremspunkte, Spiegeln.
-  - *Widgets:* welches Widget links und rechts steht (Uhr, Tank, Runde & Sektoren, Termine, Jetzt läuft).
+- **Einstellungen** (in kleinen Gruppen wie bei iOS):
+  - *Allgemein:* Sprache (Deutsch/English, wechselt sofort), Einheiten (km/h · km oder mph · Meilen, auch °F, Gallonen, psi).
+  - *Anzeige:* hell/dunkel (nach Uhrzeit, nach Scheinwerfer, hell, dunkel), Helligkeit, nachts dunkler, Hintergrund.
+  - *Home-Bildschirm:* Symbole (farbig, dunkel, klar), Musik-Symbol (automatisch, Apple Music, Spotify), Seitenleiste.
+  - *Statusleiste:* Handy-Akku und Mobilfunk wie CabPlay.
+  - *Karte:* Stil, Farbe, Zoom, 3D, andere Fahrzeuge, Spiegeln.
+  - *Fahrhilfen:* Warnton bei zu schnell, Kurvenhinweise, Sektoren & Bremspunkte, Fahrmodus zeigen.
+  - *Widgets, Radio, Bedienung:* Widget links/rechts, Klang wie im Auto, Griff am Rand.
 - **Einrichtung** (einmal pro Auto bzw. PC):
   - *Lenkrad:* die Taste „Display Page Cycle“ wechselt die CorsaPlay-App.
   - *Touch per Maus:* siehe [5](#5-touch-per-maus).

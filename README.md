@@ -99,7 +99,7 @@ Move the mouse to the right edge of the screen: all settings, apps and destinati
 
 | | | |
 |---|---|---|
-| ![Sidebar: car display](docs/bilder/en/hud-car.png) | ![Sidebar: navigation](docs/bilder/en/hud-nav.png) | ![Sidebar: settings](docs/bilder/en/hud-settings.png) |
+| ![Sidebar: start](docs/bilder/en/hud-car.png) | ![Sidebar: navigation](docs/bilder/en/hud-nav.png) | ![Sidebar: settings](docs/bilder/en/hud-settings.png) |
 
 <p align="center"><img src="docs/bilder/en/ultrawide.png" alt="CorsaPlay on an ultrawide display" width="900"><br><sub>Wide displays get more room: map, vehicle and music side by side</sub></p>
 

@@ -99,7 +99,7 @@ Maus an den rechten Bildschirmrand: alle Einstellungen, Apps und Ziele, ohne das
 
 | | | |
 |---|---|---|
-| ![Leiste: Auto-Display](docs/bilder/de/hud-car.png) | ![Leiste: Navi](docs/bilder/de/hud-nav.png) | ![Leiste: Einstellungen](docs/bilder/de/hud-settings.png) |
+| ![Leiste: Start](docs/bilder/de/hud-car.png) | ![Leiste: Navi](docs/bilder/de/hud-nav.png) | ![Leiste: Einstellungen](docs/bilder/de/hud-settings.png) |
 
 <p align="center"><img src="docs/bilder/de/ultrawide.png" alt="CorsaPlay auf einem Breitbild-Display" width="900"><br><sub>Breite Displays bekommen mehr Platz: Karte, Fahrzeug und Musik nebeneinander</sub></p>
 

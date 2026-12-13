@@ -8,7 +8,7 @@ const OUT = path.resolve(process.argv[2] || "docs/bilder/de"), LANG = process.ar
 const CHROME = ["C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"].find((p) => fs.existsSync(p));
 const W = 1920, H = 1080, CLIP = { x: W - 486, y: 0, width: 486, height: H, scale: 1 };
 // [Datei, Reiter (de), Reiter (en)]
-const TABS = [["hud-car", "Auto-Display", "Car display"], ["hud-nav", "Navi", "Nav"], ["hud-settings", "Einstellungen", "Settings"]];
+const TABS = [["hud-car", "Start", "Start"], ["hud-nav", "Navi", "Nav"], ["hud-settings", "Einstellungen", "Settings"]];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });

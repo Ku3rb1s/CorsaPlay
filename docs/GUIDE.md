@@ -53,18 +53,21 @@ Start AC EVO and get into a car with a center display, in cockpit view. A short 
 
 Move the mouse to the **right edge of the screen** in the game. The CorsaPlay sidebar slides in over the game; moving away closes it. A thin handle at the edge shows where it is (can be switched off). Choices open a pull-down menu with a checkmark like on iOS, "Now playing" has large buttons. It has four tabs:
 
-| Car display | Nav | Settings |
+| Start | Nav | Settings |
 |---|---|---|
-| ![Sidebar: car display](bilder/en/hud-car.png) | ![Sidebar: navigation](bilder/en/hud-nav.png) | ![Sidebar: settings](bilder/en/hud-settings.png) |
+| ![Sidebar: start](bilder/en/hud-car.png) | ![Sidebar: navigation](bilder/en/hud-nav.png) | ![Sidebar: settings](bilder/en/hud-settings.png) |
 
 
-- **Car display:** turn CorsaPlay on or off for this car, open apps, jump to Widgets / Dashboard / Apps, music controls.
+- **Start:** turn CorsaPlay on or off for this car, “Now Playing” (music or radio) with big buttons at the top, then the apps, Widgets / Dashboard / Apps and the status.
 - **Nav:** destinations in the Eifel (see [6](#6-navigation-eifel)).
-- **Settings:**
-  - *Appearance:* language (English/German, switches immediately), light/dark/automatic, icon style (color, dark, clear), background, sidebar position, brightness, darker at night, edge handle, show drive mode.
-  - *Units:* km/h and km or mph and miles (also °F, gallons, psi).
-  - *Map:* zoom, style, color, 3D, other cars, speeding warning tone, corner hints, sectors & brake points, mirror.
-  - *Widgets:* which widget goes left and right (clock, fuel, lap & sectors, events, now playing).
+- **Settings** (in small groups like iOS):
+  - *General:* language (English/German, switches immediately), units (km/h · km or mph · miles, also °F, gallons, psi).
+  - *Display:* light/dark (by time, by headlights, light, dark), brightness, darker at night, wallpaper.
+  - *Home screen:* icons (color, dark, clear), music icon (automatic, Apple Music, Spotify), sidebar.
+  - *Status bar:* phone battery and cellular like CabPlay.
+  - *Map:* style, color, zoom, 3D, other cars, mirror.
+  - *Driving aids:* speeding warning tone, corner hints, sectors & braking points, show drive mode.
+  - *Widgets, radio, controls:* left/right widget, car sound, edge handle.
 - **Setup** (once per car or PC):
   - *Steering wheel:* the "Display Page Cycle" button switches the CorsaPlay app.
   - *Mouse touch:* see [5](#5-touch-with-the-mouse).
