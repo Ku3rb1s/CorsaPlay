@@ -25,10 +25,19 @@ Move the mouse all the way to the right edge of the screen. In some menus the ga
 The game doesn't pass clicks to the 3D display; CorsaPlay needs a one-time calibration: sidebar → Settings → Mouse touch → **Calibrate** (see the [guide](GUIDE.md#5-touch-with-the-mouse)). After changing the seat position or field of view, use **Re-center**.
 
 ### CorsaPlay covers the car's own buttons / doesn't fill the display
-Set the area for this car: sidebar → Settings → Display → **Adjust area**. It's saved per car.
+Set the area for this car: sidebar → Settings → Screen → **Adjust area**. It's saved per car.
 
 ### Navigation only works in the Eifel?
 Yes. Road data and destinations exist in the game only for the Eifel free roam. On race tracks you get the track map with corner hints, sector lines and braking points instead.
+
+### The map on a race track shows a line where I went off / through the pits
+It shouldn't anymore: on tracks with racing line data CorsaPlay draws only the game's own line. Only on tracks without it does CorsaPlay record the track while you drive; there a clean lap gives the best map. To start over, delete the track's file in `Documents\CorsaPlay\maps`.
+
+### Can Ambient change the car's interior lights?
+The brightness level, yes: in cars with cockpit lighting, Ambient shows **Cockpit lights** (Off, 1, 2 …), the same as in the game's car menu. The color can't be changed, the game has no setting for it. The color you pick in Ambient colors the CorsaPlay screen.
+
+### I drive a right-hand drive car, the dock is on the wrong side
+Sidebar → Settings → Screen → **Right-hand drive**. It's saved per car and puts the dock on the right.
 
 ### Why are the sectors different from the game's?
 AC EVO doesn't report sector times to other programs. CorsaPlay measures them itself from your position on the lap, using the track's own timing lines where the game has them. On tracks without those lines it splits the lap into thirds.
@@ -48,11 +57,17 @@ CorsaPlay checks every 5 minutes whether it's still installed and repairs that i
 ### Windows warns about the setup
 The setup isn't code-signed (that costs money every year), so Windows SmartScreen may say "unknown publisher". Click **More info → Run anyway**, or build CorsaPlay yourself from the source code.
 
+### Is CorsaPlay open source?
+Yes, under the MIT license. All code is on GitHub, you may use, change and share it. See [CONTRIBUTING](../CONTRIBUTING.md) if you want to help.
+
 ### Can I build CorsaPlay myself?
 Yes, see [Open source](../README.md#open-source) in the README. You need Visual Studio 2022 with C++, CMake and Node.js.
 
 ### How do I remove CorsaPlay completely?
 Windows Settings → Apps → CorsaPlay → Uninstall (with AC EVO closed). Then delete `Documents\CorsaPlay` if you don't want to keep your settings and maps.
+
+### How do I check the download?
+Each release has a `SHA256SUMS.txt`. In PowerShell: `Get-FileHash .\CorsaPlay-Setup-0.1.1.exe` and compare the hash with the file.
 
 ### I found a bug / have an idea
 Open an [issue](../../../issues). For bugs, attach `Documents\CorsaPlay\server.log` and `native.log` and say which car and track.

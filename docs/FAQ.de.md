@@ -25,10 +25,19 @@ Die Maus ganz an den rechten Bildschirmrand bewegen. In manchen Menüs fängt da
 Das Spiel gibt Klicks nicht an das 3D-Display weiter; CorsaPlay braucht einmal eine Einmessung: Seitenleiste → Einstellungen → Touch per Maus → **Einmessen** (siehe [Anleitung](ANLEITUNG.md#5-touch-per-maus)). Nach anderer Sitzposition oder anderem Sichtfeld: **Mitte nachjustieren**.
 
 ### CorsaPlay verdeckt die Tasten des Autos / füllt das Display nicht
-Den Bereich für dieses Auto einstellen: Seitenleiste → Einstellungen → Display → **Bereich anpassen**. Gespeichert wird je Auto.
+Den Bereich für dieses Auto einstellen: Seitenleiste → Einstellungen → Bildschirm → **Bereich anpassen**. Gespeichert wird je Auto.
 
 ### Navi geht nur in der Eifel?
 Ja. Straßendaten und Ziele gibt es im Spiel nur für das freie Fahren in der Eifel. Auf Rennstrecken gibt es dafür die Streckenkarte mit Kurvenhinweisen, Sektorlinien und Bremspunkten.
+
+### Die Karte auf der Rennstrecke zeigt eine Linie, wo ich abgeflogen / durch die Box gefahren bin
+Das passiert nicht mehr: Auf Strecken mit Ideallinie zeichnet CorsaPlay nur die Linie des Spiels. Nur auf Strecken ohne Ideallinie zeichnet CorsaPlay die Strecke beim Fahren auf; dort gibt eine saubere Runde die beste Karte. Zum Neuanfang die Datei der Strecke in `Dokumente\CorsaPlay\maps` löschen.
+
+### Kann Ambiente die Innenbeleuchtung des Autos ändern?
+Die Helligkeitsstufe ja: In Autos mit Cockpitbeleuchtung zeigt Ambiente **Cockpitbeleuchtung** (Aus, 1, 2 …), wie im Auto-Menü des Spiels. Die Farbe lässt sich nicht ändern, dafür hat das Spiel keine Einstellung. Die Farbe in Ambiente färbt den CorsaPlay-Bildschirm.
+
+### Ich fahre einen Rechtslenker, das Dock ist auf der falschen Seite
+Seitenleiste → Einstellungen → Bildschirm → **Rechtslenker**. Gespeichert wird je Auto, das Dock wandert nach rechts.
 
 ### Warum weichen die Sektoren vom Spiel ab?
 AC EVO gibt Sektorzeiten nicht an andere Programme weiter. CorsaPlay misst sie selbst über deine Position auf der Runde, mit den Zeitlinien der Strecke, wo das Spiel sie hat. Auf Strecken ohne diese Linien teilt es die Runde in Drittel.
@@ -48,11 +57,17 @@ CorsaPlay prüft alle 5 Minuten, ob es noch eingebunden ist, und repariert das s
 ### Windows warnt beim Setup
 Das Setup ist nicht signiert (das kostet jedes Jahr Geld), deshalb sagt Windows SmartScreen eventuell „Unbekannter Herausgeber“. **Weitere Informationen → Trotzdem ausführen** klicken, oder CorsaPlay selbst aus dem Quellcode bauen.
 
+### Ist CorsaPlay Open Source?
+Ja, unter der MIT-Lizenz. Der ganze Code liegt auf GitHub, du darfst ihn nutzen, ändern und weitergeben. Wer mithelfen will: [CONTRIBUTING](../CONTRIBUTING.md).
+
 ### Kann ich CorsaPlay selbst bauen?
 Ja, siehe [Open Source](../README.de.md#open-source) in der README. Du brauchst Visual Studio 2022 mit C++, CMake und Node.js.
 
 ### Wie entferne ich CorsaPlay vollständig?
 Windows-Einstellungen → Apps → CorsaPlay → Deinstallieren (bei beendetem AC EVO). Danach `Dokumente\CorsaPlay` löschen, wenn du Einstellungen und Karten nicht behalten willst.
+
+### Wie prüfe ich den Download?
+Jedes Release hat eine `SHA256SUMS.txt`. In PowerShell: `Get-FileHash .\CorsaPlay-Setup-0.1.1.exe` und den Wert mit der Datei vergleichen.
 
 ### Ich habe einen Fehler gefunden / eine Idee
 Ein [Issue](../../../issues) anlegen. Bei Fehlern `Dokumente\CorsaPlay\server.log` und `native.log` anhängen und Auto und Strecke nennen.

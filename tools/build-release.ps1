@@ -95,7 +95,7 @@ Deutsch: siehe README.de.md (Sprache in der Seitenleiste -> Einstellungen -> Spr
 $zip = Join-Path $dist "$name.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 # tar (in Windows enthalten) schreibt Pfade mit /; Compress-Archive von PowerShell 5.1 nimmt \, das koennen andere Entpacker nicht
-Push-Location $dist; try { & tar.exe -a -c -f "$name.zip" $name; if ($LASTEXITCODE) { throw 'ZIP fehlgeschlagen' } } finally { Pop-Location }
+Push-Location $dist; try { & (Join-Path $env:SystemRoot "System32\tar.exe") -a -c -f "$name.zip" $name; if ($LASTEXITCODE) { throw 'ZIP fehlgeschlagen' } } finally { Pop-Location }
 $mb = [Math]::Round((Get-Item $zip).Length / 1MB, 1)
 Write-Host "Paket: $zip ($mb MB)" -ForegroundColor Green
 
@@ -108,3 +108,10 @@ if ($iscc) {
 } else { Write-Host 'Inno Setup nicht gefunden - nur ZIP gebaut (Setup: -Iscc <Pfad zu ISCC.exe>).' -ForegroundColor Yellow }
 
 
+
+# 5. Pruefsummen (SHA256SUMS.txt) fuer alle Dateien dieser Version, zum Hochladen ins Release
+$sums = Get-ChildItem $dist -File | Where-Object { $_.Name -match [regex]::Escape($ver) -and $_.Extension -in '.zip', '.exe' } | Sort-Object Name |
+  ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
+[IO.File]::WriteAllText((Join-Path $dist 'SHA256SUMS.txt'), (($sums -join "`n") + "`n"))
+Write-Host "Pruefsummen: $(Join-Path $dist 'SHA256SUMS.txt')" -ForegroundColor Green
+$sums | ForEach-Object { Write-Host "  $_" }

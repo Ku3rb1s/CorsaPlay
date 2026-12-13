@@ -1,0 +1,28 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, what happened instead? A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: car
+    attributes:
+      label: Car and track
+      placeholder: e.g. Mercedes-AMG GT 63, Spa / Eifel free roam
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: CorsaPlay version
+      placeholder: e.g. 0.1.1 (Windows Settings → Apps → CorsaPlay)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Drag in Documents\CorsaPlay\server.log and native.log

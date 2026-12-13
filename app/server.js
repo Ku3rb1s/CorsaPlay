@@ -34,15 +34,15 @@ if (FRAMES_DIR) {
 // HTTP fuer client/ (nur lesen, nur Dateien direkt in client/)
 const CLIENT_DIR = path.join(__dirname, "..", "client");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".ttf": "font/ttf" };
-// App-Symbole (aus CabPlay einmal im Browser zu PNG gerendert): Dokumente\CorsaPlay\icons, sonst die im Paket (client/icons)
-const ICON_DIR = (() => {
-  const own = path.join(require("os").homedir(), "Documents", "CorsaPlay", "icons"), pack = path.join(__dirname, "..", "client", "icons");
-  try { if (fs.readdirSync(own).some((f) => /\.png$/.test(f))) return own; } catch (e) {}
-  return pack;
-})();
+// App-Symbole (PNG, Stil wie CabPlay): die im Paket (client/icons); Dokumente\CorsaPlay\icons ergaenzt nur fehlende
+const ICON_DIRS = [path.join(__dirname, "..", "client", "icons"), path.join(require("os").homedir(), "Documents", "CorsaPlay", "icons")];
+const ICON_RE = /^(a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/;
+let cockpitInfo = null;
 function iconsMsg() {
   const map = {};
-  try { for (const f of fs.readdirSync(ICON_DIR)) if (/^(a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/.test(f)) map[f.slice(0, -4)] = "data:image/png;base64," + fs.readFileSync(path.join(ICON_DIR, f)).toString("base64"); } catch (e) {}
+  for (const dir of ICON_DIRS) {
+    try { for (const f of fs.readdirSync(dir)) { const k = f.replace(/\.png$/, ""); if (ICON_RE.test(f) && !map[k]) map[k] = "data:image/png;base64," + fs.readFileSync(path.join(dir, f)).toString("base64"); } } catch (e) {}
+  }
   return { t: "icons", map };
 }
 const server = http.createServer((req, res) => {
@@ -56,8 +56,8 @@ const server = http.createServer((req, res) => {
     req.on("data", (d) => { body += d; if (body.length > 2e6) req.destroy(); });
     req.on("end", () => {
       if (!nm || req.method !== "POST") { res.writeHead(400); res.end("?"); return; }
-      fs.mkdirSync(ICON_DIR, { recursive: true });
-      fs.writeFileSync(path.join(ICON_DIR, nm + ".png"), Buffer.from(body.replace(/^data:image\/png;base64,/, ""), "base64"));
+      fs.mkdirSync(ICON_DIRS[1], { recursive: true });
+      fs.writeFileSync(path.join(ICON_DIRS[1], nm + ".png"), Buffer.from(body.replace(/^data:image\/png;base64,/, ""), "base64"));
       res.writeHead(200); res.end("ok");
     });
     return;
@@ -167,7 +167,7 @@ function checkGameUpdate() {
     const st = fs.statSync(path.join(dir, "content.kspkg")), s = st.size + ":" + Math.round(st.mtimeMs);
     if (pkgStamp && s !== pkgStamp) {
       console.log("[update-check] Spiel-Update erkannt: Karte und Strecken werden neu gelesen");
-      global.__ideal = null; trackMap.seedTried = null;
+      global.__ideal = null; trackMap.seedTried = null; trackMap.fixed = false;
       gameMap.load(); if (gameMap.ready) { for (const c of clients) if (c.display) send(c, { t: "pois", list: gameMap.pois }); broadcastDisplays(); }
     }
     pkgStamp = s;
@@ -178,6 +178,7 @@ setTimeout(runInstallCheck, 1500); setInterval(() => { runInstallCheck(); checkG
 function sendDisplayState(c) {
   for (const w of wallpaperMsgs(currentWallpaper())) send(c, w);
   send(c, iconsMsg());
+  if (cockpitInfo) send(c, cockpitInfo);
   if (media.art) send(c, media.art);
   if (trackMap.key) send(c, trackMap.message());
   send(c, calendar.message());
@@ -243,6 +244,10 @@ wss.on("connection", (ws, req) => {
       for (const d of clients) if (d.display) send(d, { t: "ui", cmd: "overview", on: nav.ov });
     }
     else if (m.t === "display-ui") { const u = Object.assign({}, m, { t: "ui" }); for (const d of clients) if (d.display) send(d, u); if (m.cmd !== "hover") console.log(`[${c.id}] Display-Bedienung: ${m.app || m.cmd || ""}`); }
+    // Cockpitbeleuchtung des Spiels: die Seitenleiste (hud.html, dort gibt es ModelCurrentCar) meldet Stufe und Maximum,
+    // das Auto-Display schickt den Wunsch, die Seitenleiste fuehrt ihn mit dem Befehl des Spiels aus
+    else if (m.t === "cockpit-info") { cockpitInfo = { t: "cockpit-info", stage: +m.stage || 0, max: +m.max || 0, min: +m.min || 0 }; for (const d of clients) if (d !== c) send(d, cockpitInfo); }
+    else if (m.t === "cockpit-set" && Number.isFinite(+m.stage)) { const u = { t: "cockpit-set", stage: Math.round(+m.stage) }; for (const d of clients) send(d, u); console.log(`[${c.id}] Cockpitbeleuchtung: Stufe ${u.stage}`); }
     else if (m.t === "display-config-set" && m.cfg && typeof m.cfg === "object") {
       fs.writeFileSync(DISPLAY_CFG, JSON.stringify(m.cfg, null, 2) + "\n"); // fs.watch verteilt es an die Displays
     }
@@ -478,16 +483,17 @@ setInterval(() => {
     const key = st.session && st.session.track ? st.session.track + (st.session.layout ? "-" + st.session.layout : "") : "freies-fahren";
     const b = trackMap.update(key, st.pos, st.moving !== false && st.car && st.car.speed > 3);
     // Rennstrecke ohne Strassendaten: Ideallinie aus den Spieldaten als Karte, wenn noch kaum aufgezeichnet
-    if (st.session && st.session.track && !/eifel|freeroam/i.test(key) && trackMap.seedTried !== key && st.pos.x) {
-      trackMap.seedTried = key;
+    // (neuer Versuch alle 10 s, solange keine passt – z. B. Start in der Box, weit weg von der Linie)
+    if (st.session && st.session.track && !/eifel|freeroam/i.test(key) && !trackMap.fixed && st.pos.x && !(trackMap.seedTried === key && Date.now() - (trackMap.seedAt || 0) < 10000)) {
+      const firstTry = trackMap.seedTried !== key; trackMap.seedTried = key; trackMap.seedAt = Date.now();
       try {
         const GM = require("./gamemap"); global.__ideal = global.__ideal || GM.idealLines(); const best = GM.idealNear(global.__ideal, st.pos.x, st.pos.z, key);
         if (best) {
-          if (trackMap.pts.length < 300) trackMap.seed(best.pts, best.id);
+          trackMap.seed(best.pts, best.id);
           const mk = GM.idealMarks(best.id);
           trackMap.marks = mk ? { src: best.id, sectors: mk.sectors, brakes: mk.brakes } : null; trackMap.version++;
           if (mk) console.log("[karte] " + key + ": " + mk.sectors.length + " Zeitlinien, " + mk.brakes.length + " Bremspunkte (" + best.id + ")");
-        } else console.log("[karte] " + key + ": keine passende Ideallinie");
+        } else if (firstTry) console.log("[karte] " + key + ": keine passende Ideallinie (zeichnet den Weg auf)");
       }
       catch (e) { console.log("[karte] Ideallinie: " + e.message); }
     }

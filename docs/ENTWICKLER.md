@@ -7,7 +7,7 @@
 - `node server.js --demo`: Demo-Telemetrie statt AC EVO. `--demo-eifel`: Demo-Fahrt durch die Eifel (Navi). `--demo-track spa/layout_gp`: Demo-Auto auf der Ideallinie einer Strecke.
 - `--demo-media`: Musik ohne Windows Media Session, drei Demo-Titel mit eigenen Covern (`app/demo/cover-*.png`). `--no-media`: Musik-Helfer nicht starten.
 - `--port <n>`, `--config <datei>`: anderer Port, andere Einstellungsdatei (Standard `client/display-config.json`, beim ersten Start aus `display-config.example.json`).
-- Vorschau-Parameter der Display-App: `app=dash|home|widgets|map|music|car|laps|cal|standby`, `theme=light|dark`, `lang=en`, `marks=1`, `mapstyle=apple|google`, `icons=color|dark|clear`.
+- Vorschau-Parameter der Display-App: `app=dash|home|widgets|map|music|car|laps|cal|ambient|standby`, `theme=light|dark`, `lang=en|de`, `marks=1`, `mapstyle=apple|google`, `icons=color|dark|clear`, `ambient=rrggbb|cover|off`.
 - Screenshots: Server mit `--port 47899 --demo --no-media --demo-media --demo-eifel --config <kopie der example-config>` starten, dann `node tools/screenshots.js docs/bilder/de` (Englisch: Umgebungsvariable `LANG_SHOT=en`). Chrome läuft headless mit eigenem, leerem Profil.
 - App-Symbol: `tools/icon-draw.js` (Canvas) → `native/launcher/png/*.png` → `node tools/make-icon.js` → `corsaplay.ico`.
 - Release: `tools\build-release.ps1 [-NoBuild] [-Iscc <ISCC.exe>]` → `dist/CorsaPlay-<ver>.zip` und `dist/CorsaPlay-Setup-<ver>.exe`.
@@ -431,6 +431,15 @@ Mit Ort (LOCATION), Countdown („in 25 Min.“) und 7 Tagen Vorschau.
   oft die Strecke vor dem Auto).
 - Test ohne Spiel: `node server.js --port 47899 --demo --demo-track spa/layout_gp` (Demo-Auto fährt die Ideallinie),
   Vorschau `http://127.0.0.1:47899/preview.html`; die Vorschau verbindet sich mit dem Server, der sie liefert.
+
+### Ambiente, Rechtslenker, Streckenkarte (v0.1.1)
+
+- **Ambiente** (App `ambient`): `display-config.json` → `ambient` (`"#rrggbb"`, `"cover"` oder `"off"`) und `ambientLevel` (1–3), global. `paintAmbient()` legt eine Farbschicht über den Hintergrund (`side.amb`) und Lichtleisten oben/unten über alles (`side.ambL`, unter der Helligkeits-Schicht). „cover“ nimmt `keep.color` (hsl) aus der `art`-Nachricht.
+- **Cockpitbeleuchtung:** Das Spiel kennt pro Auto `cockpit_light_stage` (nur Stufen, keine Farbe; Grenzen in `ModelCurrentCar.low_frequency.instrumentation_max_limit/min_limit`). Die Seitenleiste (`hud.html`, nur im Spiel) meldet Stufe/Maximum als `cockpit-info`; das Display schickt `cockpit-set`, die Seitenleiste ruft dann wie das Auto-Menü des Spiels `engine.trigger("OnUICommand", "MfdRequestUpdateInstrumentation", {instrumentation_values})` mit allen übrigen Instrumenten-Werten unverändert auf. Nur für das eigene Auto (`is_player_car`). Vorschau: `cockpit=2/3` (Stufe/Maximum).
+- **Rechtslenker:** pro Auto `rhd: true`; ohne festes `sidebar` steht das Dock dann rechts (`SPOS`). Hochkant-Displays behalten die Leiste unten.
+- **Streckenkarte:** Gibt es eine passende Ideallinie (`gamemap.idealLines()`, Cache `Dokumente\CorsaPlay\maps\ideal-lines.json`), setzt `trackMap.seed()` die Punkte komplett und `fixed=true`: es wird nichts mehr aufgezeichnet oder gespeichert. Ohne Treffer versucht der Server es alle 10 s erneut und zeichnet so lange auf.
+- **Symbole:** `client/icons` (im Paket) zuerst, `Dokumente\CorsaPlay\icons` füllt nur Lücken. Klar-Symbole sind transparente weiße PNGs, die Glas-Kachel und der Glanz (`sheen()`) kommen aus CSS.
+- **Sprache in der Leiste:** Ein Wechsel lädt die Seitenleiste neu (`code-only`), sonst blieben die Texte alt.
 
 ### Umbenennung evoplay → corsaplay
 Skripte `corsaplay-ws.js` / `corsaplay-display.js`, WebSocket `/corsaplay` mit Sub-Protokoll `corsaplay.v1`, Loader-Zeile

@@ -11,10 +11,11 @@
 5. [Touch per Maus](#5-touch-per-maus)
 6. [Navi (Eifel)](#6-navi-eifel)
 7. [Rennstrecken und Rundenzeiten](#7-rennstrecken-und-rundenzeiten)
-8. [Musik](#8-musik)
-9. [Kalender](#9-kalender)
-10. [Das Symbol neben der Uhr](#10-das-symbol-neben-der-uhr)
-11. [Updates und Deinstallieren](#11-updates-und-deinstallieren)
+8. [Ambiente und Symbol-Stile](#8-ambiente-und-symbol-stile)
+9. [Musik](#9-musik)
+10. [Kalender](#10-kalender)
+11. [Das Symbol neben der Uhr](#11-das-symbol-neben-der-uhr)
+12. [Updates und Deinstallieren](#12-updates-und-deinstallieren)
 
 ## 1. Installieren
 
@@ -50,17 +51,22 @@ AC EVO starten und in ein Auto mit Mitteldisplay steigen, Cockpit-Sicht. Auf dem
 
 ## 3. Die Seitenleiste
 
-Im Spiel die Maus an den **rechten Bildschirmrand** bewegen. Die CorsaPlay-Leiste gleitet herein, Maus weg schließt sie. Drei Reiter:
+Im Spiel die Maus an den **rechten Bildschirmrand** bewegen. Die CorsaPlay-Leiste gleitet über das Spiel, Maus weg schließt sie. Ein schmaler Griff am Rand zeigt, wo sie ist (abschaltbar). Drei Reiter:
+
+| Auto-Display | Navi | Einstellungen |
+|---|---|---|
+| ![Leiste: Auto-Display](bilder/de/hud-car.png) | ![Leiste: Navi](bilder/de/hud-nav.png) | ![Leiste: Einstellungen](bilder/de/hud-settings.png) |
+
 
 - **Auto-Display:** CorsaPlay für dieses Auto an/aus, Apps öffnen, Widgets / Dashboard / Apps, Musiktasten.
 - **Navi:** Ziele in der Eifel (siehe [6](#6-navi-eifel)).
 - **Einstellungen:**
-  - *Darstellung:* Sprache (Deutsch/English), hell/dunkel/automatisch, Symbole, Hintergrund, Seitenleiste, Helligkeit, nachts dunkler, Griff am Rand, Fahrmodus zeigen.
+  - *Darstellung:* Sprache (Deutsch/English, wechselt sofort), hell/dunkel/automatisch, Symbole (farbig, dunkel, klar), Hintergrund, Seitenleiste, Helligkeit, nachts dunkler, Griff am Rand, Fahrmodus zeigen.
   - *Karte:* Zoom, Stil, Farbe, 3D, andere Fahrzeuge, Warnton bei zu schnell, Kurvenhinweise, Sektoren & Bremspunkte, Spiegeln.
   - *Widgets:* welches Widget links und rechts steht (Uhr, Tank, Runde & Sektoren, Termine, Jetzt läuft).
   - *Lenkrad:* die Taste „Display Page Cycle“ wechselt die CorsaPlay-App.
   - *Touch per Maus:* siehe [5](#5-touch-per-maus).
-  - *Display:* der Bereich, den CorsaPlay auf dem Display dieses Autos nutzt (siehe [4](#4-display-deines-autos-einstellen)).
+  - *Bildschirm · <Auto>:* Rechtslenker (Dock rechts), welche Display-Seite und welchen Bereich CorsaPlay in diesem Auto nutzt (siehe [4](#4-display-deines-autos-einstellen)).
 
 ## 4. Display deines Autos einstellen
 
@@ -105,10 +111,13 @@ Im freien Fahren in der Eifel baut CorsaPlay aus deinen Spieldateien eine Straß
 
 ## 7. Rennstrecken und Rundenzeiten
 
-Auf Rennstrecken zeigt die Karte die Strecke aus der Ideallinie des Spiels mit deiner Position.
+Auf Rennstrecken zeigt die Karte die Strecke aus der Ideallinie des Spiels mit deiner Position und der Start-/Ziellinie. Was du selbst fährst (Boxengasse, Ausritte, Dreher), wird nicht als Strecke eingezeichnet. Nur auf Strecken ohne Ideallinie zeichnet CorsaPlay die Strecke beim Fahren auf.
 
-- **Kurvenhinweise** („Leicht links“, „Haarnadel rechts“ …) im Karten-Banner. Abschaltbar unter Einstellungen → Karte.
-- **Sektoren & Bremspunkte** (ab Werk aus): Zeitlinien quer über die Strecke und die Bremspunkte in Rot.
+![Streckenkarte in Spa](bilder/de/track.png)
+
+- **Kurvenhinweise** („Leicht links“, „Haarnadel rechts“ …) im Karten-Banner und auf dem Dashboard im Widget rechts oben. Abschaltbar unter Einstellungen → Karte.
+- **Sektoren & Bremspunkte** (ab Werk aus): Sektorlinien quer über die Strecke in Gelb und die Bremspunkte in Rot.
+- Bei hohem Tempo zoomt die Karte heraus, damit du mehr von der Strecke siehst.
 
 **Die Runden-App:**
 
@@ -120,7 +129,21 @@ Auf Rennstrecken zeigt die Karte die Strecke aus der Ideallinie des Spiels mit d
 
 AC EVO liefert selbst keine Sektorzeiten; CorsaPlay misst sie über deine Position auf der Runde, mit den Zeitlinien der Strecke, wo das Spiel sie hat (sonst in Dritteln). Bestsektoren zählen nur aus gültigen Runden ab Start/Ziel.
 
-## 8. Musik
+## 8. Ambiente und Symbol-Stile
+
+**Ambiente** (App auf dem Home-Bildschirm) gibt dem CorsaPlay-Bildschirm ein Ambientelicht: eine leuchtende Leiste am oberen und unteren Rand und einen sanften Farbschimmer über dem Hintergrund, wie das Ambiente-Menü im echten Auto. Farbe wählen oder **Vom Cover** (folgt dem Cover der laufenden Musik) und die Stärke (leicht, mittel, stark).
+
+**Cockpitbeleuchtung:** Hat das Auto eine, schaltet Ambiente auch die echte Cockpitbeleuchtung des Autos (Aus, 1, 2 …), dieselbe Einstellung wie *Cockpitbeleuchtung* im Auto-Menü des Spiels. Das Spiel bietet dafür nur Stufen, keine Farbe.
+
+![Ambiente](bilder/de/ambient.png)
+
+**Symbol-Stile** (Einstellungen → Darstellung → Symbole) wie in CabPlay: **Farbig**, **Dunkel** (dunkle Kacheln mit farbigen Symbolen) und **Klar** (Glaskacheln mit weißen Symbolen).
+
+| Dunkel | Klar |
+|---|---|
+| ![Dunkle Symbole](bilder/de/icons-dark.png) | ![Klare Symbole](bilder/de/icons-clear.png) |
+
+## 9. Musik
 
 CorsaPlay zeigt über Windows, was auf deinem PC läuft: Spotify, Apple Music, YouTube im Browser und die meisten anderen Player. Cover, Titel, Fortschritt sowie Play/Pause, zurück und weiter gehen vom Display und von der Seitenleiste aus.
 
@@ -128,13 +151,13 @@ CorsaPlay zeigt über Windows, was auf deinem PC läuft: Spotify, Apple Music, Y
 
 Nichts zu sehen? Player starten und etwas abspielen, CorsaPlay erkennt es nach ein paar Sekunden.
 
-## 9. Kalender
+## 10. Kalender
 
 ![Kalender](bilder/de/calendar.png)
 
 Der Kalender zeigt Datum, Feiertage und eigene Termine. Für eigene Termine eine `.ics`-Datei aus Google Kalender, Outlook oder Apple Kalender exportieren und nach `Dokumente\CorsaPlay\kalender` legen. CorsaPlay liest sie von selbst.
 
-## 10. Das Symbol neben der Uhr
+## 11. Das Symbol neben der Uhr
 
 `CorsaPlay.exe` sitzt im Infobereich neben der Windows-Uhr (eventuell unter dem kleinen Pfeil). Rechts- oder Linksklick:
 
@@ -146,7 +169,7 @@ Der Kalender zeigt Datum, Feiertage und eigene Termine. Für eigene Termine eine
 
 Stürzt der Server ab, startet CorsaPlay ihn bis zu dreimal neu und meldet sich dann; ein Klick auf die Meldung öffnet das Protokoll.
 
-## 11. Updates und Deinstallieren
+## 12. Updates und Deinstallieren
 
 - **Update:** das neue Setup über das alte installieren. Deine Einstellungen bleiben.
 - **Nach einem Spiel-Update:** CorsaPlay prüft alle 5 Minuten, ob es noch im Spiel eingebunden ist, und repariert das selbst. Die Karte wird aus den neuen Spieldateien neu gebaut.

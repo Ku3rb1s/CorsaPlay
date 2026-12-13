@@ -31,7 +31,7 @@ class TrackMap {
   }
   load(key) {
     this.save();
-    this.key = key; this.pts = []; this.grid.clear(); this.last = null; this.trail = []; this.bearing = null; this.marks = null;
+    this.key = key; this.pts = []; this.grid.clear(); this.last = null; this.trail = []; this.bearing = null; this.marks = null; this.fixed = false; this.seeded = null;
     try {
       const d = JSON.parse(fs.readFileSync(path.join(DIR, safeName(key) + ".json"), "utf8"));
       if (Array.isArray(d.pts)) this.pts = d.pts;
@@ -40,15 +40,17 @@ class TrackMap {
     this.version++;
     console.log(`[karte] ${key}: ${this.pts.filter(Boolean).length} Punkte geladen`);
   }
-  // Streckenverlauf aus den Spieldaten vorgeben (Ideallinie), solange noch kaum etwas aufgezeichnet ist
+  // Streckenverlauf aus den Spieldaten (Ideallinie): ersetzt die Aufzeichnung ganz. Danach wird nichts mehr
+  // aufgezeichnet (Boxengasse, Ausritte und Dreher sollen nicht als Strecke auf der Karte landen).
   seed(flat, src) {
     const pts = []; for (let i = 0; i + 1 < flat.length; i += 2) pts.push([flat[i], flat[i + 1]]);
-    this.pts = pts.concat(this.pts.length ? [null] : [], this.pts); this.grid.clear(); this.pts.forEach((p, i) => p && this.index(p, i));
-    this.dirty = true; this.version++; this.seeded = src;
+    if (pts.length > 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 50) pts.push(pts[0]); // Runde schliessen (nicht bei Bergrennen)
+    this.pts = pts; this.grid.clear(); this.pts.forEach((p, i) => p && this.index(p, i));
+    this.dirty = false; this.fixed = true; this.version++; this.seeded = src;
     console.log("[karte] " + this.key + ": Streckenverlauf aus den Spieldaten (" + src + ", " + pts.length + " Punkte)");
   }
   save() {
-    if (!this.dirty || !this.key) return;
+    if (!this.dirty || !this.key || this.fixed) return;
     try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(path.join(DIR, safeName(this.key) + ".json"), JSON.stringify({ key: this.key, pts: this.pts })); } catch (e) {}
     this.dirty = false;
   }
@@ -70,7 +72,7 @@ class TrackMap {
       if (d >= JUMP) { this.trail = [[x, z]]; }
     }
     // Weg aufzeichnen
-    if (moving) {
+    if (moving && !this.fixed) {
       const l = this.last;
       if (l && Math.hypot(x - l[0], z - l[1]) > JUMP) { this.pts.push(null); this.last = null; } // Abschnitt trennen
       if (!this.last || Math.hypot(x - this.last[0], z - this.last[1]) >= STEP) {

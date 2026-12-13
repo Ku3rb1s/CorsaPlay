@@ -11,10 +11,11 @@ English · [Deutsch](ANLEITUNG.md) · [FAQ](FAQ.md) · [Back to the start](../RE
 5. [Touch with the mouse](#5-touch-with-the-mouse)
 6. [Navigation (Eifel)](#6-navigation-eifel)
 7. [Race tracks and lap times](#7-race-tracks-and-lap-times)
-8. [Music](#8-music)
-9. [Calendar](#9-calendar)
-10. [The icon next to the clock](#10-the-icon-next-to-the-clock)
-11. [Updates and uninstalling](#11-updates-and-uninstalling)
+8. [Ambient and icon styles](#8-ambient-and-icon-styles)
+9. [Music](#9-music)
+10. [Calendar](#10-calendar)
+11. [The icon next to the clock](#11-the-icon-next-to-the-clock)
+12. [Updates and uninstalling](#12-updates-and-uninstalling)
 
 ## 1. Install
 
@@ -50,17 +51,22 @@ Start AC EVO and get into a car with a center display, in cockpit view. A short 
 
 ## 3. The sidebar
 
-Move the mouse to the **right edge of the screen** in the game. The CorsaPlay sidebar slides in; moving away closes it. It has three tabs:
+Move the mouse to the **right edge of the screen** in the game. The CorsaPlay sidebar slides in over the game; moving away closes it. A thin handle at the edge shows where it is (can be switched off). It has three tabs:
+
+| Car display | Nav | Settings |
+|---|---|---|
+| ![Sidebar: car display](bilder/en/hud-car.png) | ![Sidebar: navigation](bilder/en/hud-nav.png) | ![Sidebar: settings](bilder/en/hud-settings.png) |
+
 
 - **Car display:** turn CorsaPlay on or off for this car, open apps, jump to Widgets / Dashboard / Apps, music controls.
 - **Nav:** destinations in the Eifel (see [6](#6-navigation-eifel)).
 - **Settings:**
-  - *Appearance:* language (English/German), light/dark/automatic, icon style, background, sidebar position, brightness, darker at night, edge handle, show drive mode.
+  - *Appearance:* language (English/German, switches immediately), light/dark/automatic, icon style (color, dark, clear), background, sidebar position, brightness, darker at night, edge handle, show drive mode.
   - *Map:* zoom, style, color, 3D, other cars, speeding warning tone, corner hints, sectors & brake points, mirror.
   - *Widgets:* which widget goes left and right (clock, fuel, lap & sectors, events, now playing).
   - *Steering wheel:* the "Display Page Cycle" button switches the CorsaPlay app.
   - *Mouse touch:* see [5](#5-touch-with-the-mouse).
-  - *Display:* the area CorsaPlay uses on the display of this car (see [4](#4-fitting-the-display-of-your-car)).
+  - *Screen · <car>:* right-hand drive (dock on the right), which display page and which area CorsaPlay uses in this car (see [4](#4-fitting-the-display-of-your-car)).
 
 ## 4. Fitting the display of your car
 
@@ -105,10 +111,13 @@ In free roam in the Eifel CorsaPlay builds a road map from your game files, with
 
 ## 7. Race tracks and lap times
 
-On race tracks the map shows the track from the game's racing line, with your position.
+On race tracks the map shows the track from the game's own racing line, with your position and the start/finish line. What you drive yourself (pit lane, runs off the track, spins) is not drawn as track. Only on tracks without racing line data does CorsaPlay record the track while you drive.
 
-- **Corner hints** ("Slight left", "Hairpin right" …) in the map banner. Switch off under Settings → Map.
-- **Sectors & brake points** (off by default): timing lines across the track and the braking points in red.
+![Race track map at Spa](bilder/en/track.png)
+
+- **Corner hints** ("Slight left", "Hairpin right" …) in the map banner and, on the dashboard, in the widget top right. Switch off under Settings → Map.
+- **Sectors & brake points** (off by default): sector lines across the track in yellow and the braking points in red.
+- At speed the map zooms out so you see more of the track.
 
 **The Laps app:**
 
@@ -120,7 +129,21 @@ On race tracks the map shows the track from the game's racing line, with your po
 
 AC EVO doesn't report sector times itself; CorsaPlay measures them from your position on the lap, with the track's own timing lines where the game has them (otherwise thirds). Best sectors only count from valid laps started at the line.
 
-## 8. Music
+## 8. Ambient and icon styles
+
+**Ambient** (app on the home screen) gives the CorsaPlay screen an ambient light: a glowing strip at the top and bottom edge and a soft tint over the background, like the ambient lighting menu in a real car. Pick a color or **From cover** (follows the album art of what's playing) and the intensity (low, medium, high).
+
+**Cockpit lights:** if the car has them, Ambient also switches the car's real cockpit lighting (Off, 1, 2 …), the same setting as *Cockpit lights* in the game's car menu. The game only offers levels for it, no color.
+
+![Ambient](bilder/en/ambient.png)
+
+**Icon styles** (Settings → Appearance → Icons), like CabPlay: **Color**, **Dark** (dark tiles with colored symbols) and **Clear** (glass tiles with white symbols).
+
+| Dark | Clear |
+|---|---|
+| ![Dark icons](bilder/en/icons-dark.png) | ![Clear icons](bilder/en/icons-clear.png) |
+
+## 9. Music
 
 CorsaPlay shows what's playing on your PC via Windows: Spotify, Apple Music, YouTube in the browser and most other players. Cover, title, progress, and play/pause, back, next work from the display and the sidebar.
 
@@ -128,13 +151,13 @@ CorsaPlay shows what's playing on your PC via Windows: Spotify, Apple Music, You
 
 Nothing showing? Start the player and play something; CorsaPlay picks it up within a few seconds.
 
-## 9. Calendar
+## 10. Calendar
 
 ![Calendar](bilder/en/calendar.png)
 
 The calendar shows today's date, holidays and your own events. For your own events, export an `.ics` file from Google Calendar, Outlook or Apple Calendar and put it into `Documents\CorsaPlay\kalender`. CorsaPlay reads it automatically.
 
-## 10. The icon next to the clock
+## 11. The icon next to the clock
 
 `CorsaPlay.exe` sits in the notification area next to the Windows clock (maybe under the small arrow). Right-click or left-click:
 
@@ -146,7 +169,7 @@ The calendar shows today's date, holidays and your own events. For your own even
 
 If the server crashes, CorsaPlay restarts it up to three times and then shows a message; click it for the log.
 
-## 11. Updates and uninstalling
+## 12. Updates and uninstalling
 
 - **Update:** run the new setup over the old one. Your settings stay.
 - **After a game update:** CorsaPlay checks every 5 minutes whether it's still in the game and repairs that itself. The map is rebuilt from the new game files.

@@ -1,0 +1,23 @@
+name: Car display
+description: CorsaPlay doesn't fit the display of a car
+labels: [car display]
+body:
+  - type: input
+    id: car
+    attributes:
+      label: Car
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong?
+      description: Covers buttons, too small, wrong page … A screenshot from the cockpit helps.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Your settings for this car (optional)
+      description: After Settings → Screen → Adjust area, copy the car's entry from Documents\CorsaPlay\display-config.json
+      render: json

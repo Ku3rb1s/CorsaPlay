@@ -17,6 +17,10 @@ const SHOTS = [
   ["car", 1920, 1080, "app=car&theme=dark", 5000],
   ["laps", 1920, 1080, "app=laps&theme=dark", 205000],
   ["calendar", 1920, 1080, "app=cal&theme=light", 5000],
+  ["ambient", 1920, 1080, "app=ambient&theme=dark&ambient=bf5af2&cockpit=2/3", 5000],
+  ["icons-dark", 1920, 1080, "app=home&theme=dark&icons=dark", 5000],
+  ["icons-clear", 1920, 1080, "app=home&theme=dark&icons=clear", 5000],
+  ["track", 1920, 1080, "app=map&theme=dark", 8000, 47898],
   ["amg-portrait", 1080, 1440, "app=dash&theme=dark", 7000],
   ["ultrawide", 2560, 1080, "app=dash&theme=dark", 7000],
 ];
@@ -28,7 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const ch = spawn(CHROME, ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--remote-debugging-port=9333", "--user-data-dir=" + prof, "about:blank"], { stdio: "ignore" });
   try {
     let ver; for (let i = 0; i < 40 && !ver; i++) { await sleep(250); try { ver = await (await fetch("http://127.0.0.1:9333/json/version")).json(); } catch (e) {} }
-    for (const [name, w, h, q, wait] of SHOTS) {
+    for (const [name, w, h, q, wait, port] of SHOTS) {
       if (only && !only.includes(name)) continue;
       const lang = "&lang=" + (process.env.LANG_SHOT === "en" ? "en" : "de");
       const tab = await (await fetch("http://127.0.0.1:9333/json/new?about:blank", { method: "PUT" })).json();
@@ -37,7 +41,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await new Promise((r) => (ws.onopen = r));
       const cmd = (method, params) => new Promise((r) => { const i = ++id; wait4[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
       await cmd("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false });
-      await cmd("Page.navigate", { url: `http://127.0.0.1:${PORT}/preview/cars/ks_mercedes_amg_gt_63/displays/display_3.html?media=1&grid=0&area=0,0,100,100&${q}${lang}` });
+      await cmd("Page.navigate", { url: `http://127.0.0.1:${port || PORT}/preview/cars/ks_mercedes_amg_gt_63/displays/display_3.html?media=1&grid=0&area=0,0,100,100&${q}${lang}` });
       await sleep(wait);
       const r = await cmd("Page.captureScreenshot", { format: "png" });
       fs.writeFileSync(path.join(OUT, name + ".png"), Buffer.from(r.data, "base64"));

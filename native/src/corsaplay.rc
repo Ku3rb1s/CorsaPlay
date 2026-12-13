@@ -2,8 +2,8 @@
 // Der Dateiname muss version.dll bleiben, nur so laedt das Spiel sie.
 #include <winres.h>
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 0,1,0,0
- PRODUCTVERSION 0,1,0,0
+ FILEVERSION 0,1,1,0
+ PRODUCTVERSION 0,1,1,0
  FILEOS VOS_NT_WINDOWS32
  FILETYPE VFT_DLL
 BEGIN
@@ -15,8 +15,8 @@ BEGIN
       VALUE "ProductName", "CorsaPlay"
       VALUE "InternalName", "corsaplay"
       VALUE "OriginalFilename", "version.dll"
-      VALUE "FileVersion", "0.1.0"
-      VALUE "ProductVersion", "0.1.0"
+      VALUE "FileVersion", "0.1.1"
+      VALUE "ProductVersion", "0.1.1"
     END
   END
   BLOCK "VarFileInfo"

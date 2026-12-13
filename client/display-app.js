@@ -35,6 +35,8 @@ var cfg = {
   theme: all.theme || def.theme || "auto", // Darstellung wie CabPlay: auto (Uhrzeit im Spiel), lights (Scheinwerfer), light, dark
   iconStyle: all.iconStyle || "color", // Symbole: color (Farbig), dark (Dunkel), clear (Klar) wie CabPlay
   sidebar: all.sidebar || "auto", // Seitenleiste: auto (Fahrerseite: links, beim Rechtslenker rechts; hochkant unten), left, bottom, right
+  ambient: /^(#[0-9a-f]{6}|cover)$/i.test(all.ambient || "") ? all.ambient : "off", // Ambiente: Lichtfarbe des Displays (#rrggbb, "cover" = Farbe vom Cover, off)
+  ambientLevel: Math.max(1, Math.min(3, +all.ambientLevel || 2)), // Ambiente-Staerke 1-3
   wallpaper: all.wallpaper || "blue", // Hintergrund wie CabPlay (Bildpaare hell/dunkel oder Verlauf)
   widgetL: all.widgetL || "clock", widgetR: all.widgetR || "fuel", // Widget-Seite: clock, fuel, laps, cal, music
   grid: !!(all.setup && all.setup.grid && (all.setup.car === car || !all.setup.car))
@@ -48,6 +50,8 @@ if (/[?&]mapstyle=(apple|google)/.test(PV)) cfg.mapStyle = /mapstyle=(\w+)/.exec
 if (/[?&]icons=(color|dark|clear)/.test(PV)) cfg.iconStyle = /icons=(\w+)/.exec(PV)[1];
 if (/[?&]theme=(light|dark|auto|lights)/.test(PV)) cfg.theme = /theme=(\w+)/.exec(PV)[1];
 if (/[?&]marks=1/.test(PV)) cfg.trackMarks = true;
+if (/[?&]cockpit=(\d)\/(\d)/.test(PV)) window.__ckPv = { stage: +/cockpit=(\d)/.exec(PV)[1], max: +/cockpit=\d\/(\d)/.exec(PV)[1], min: 0 };
+if (/[?&]ambient=([0-9a-f]{6}|cover|off)/i.test(PV)) { var pam = /ambient=(\w+)/.exec(PV)[1]; cfg.ambient = /^[0-9a-f]{6}$/i.test(pam) ? "#" + pam : pam; }
 if (/[?&]lang=(en|de)/.test(PV)) cfg.lang = /lang=(\w+)/.exec(PV)[1]; // Vorschau: Englisch ansehen, ohne die Einstellung zu aendern
 // CorsaPlay aus (Seitenleiste, gilt fuer alle Autos): nichts zeichnen, das Spiel zeigt sein eigenes Display
 cfg.off = all.off === true;
@@ -151,7 +155,7 @@ function box(parent, x, y, w, h, css) {
 // textContent-Stellen; Zahlen ohne Buchstaben gehen sofort durch. Erst ganze Texte, dann feste Muster (Kurven, Runden,
 // Zeiten, Datum) – frei uebersetzt wird nichts, damit Songtitel, Orts- und Streckennamen unberuehrt bleiben.
 var DEC = cfg.lang === "de" ? "," : "."; // Dezimalzeichen: Deutsch Komma, Englisch Punkt
-var LANG = cfg.lang, TR_EN = {"Als Nächstes":"Up Next","Rechtslenker":"Right-hand drive","Als Naechstes":"Up Next","Andere Fahrzeuge":"Other cars","Angekommen":"Arrived","Ankunft":"Arrival","Anzeigen":"Show","Apple Karten":"Apple Maps","Apps":"Apps","Art":"Type","Aus":"Off","Auto-Display":"Car display","AUTO-DISPLAY":"CAR DISPLAY","Automatisch":"Automatic","Beenden":"Quit","Bereich anpassen":"Adjust area","Beste Runde":"Best lap","Bitte wenden":"Make a U-turn","Blau":"Blue","Breite":"Width","CorsaPlay verwenden":"Use CorsaPlay","CorsaPlay-Bereich":"CorsaPlay area","Dann":"Then","Der Straße folgen":"Follow the road","Display aus":"Display off","Display-Seite wechseln":"Change display page","Dunkel":"Dark","Einmessen":"Calibrate","Einstellungen":"Settings","Fahrmodus zeigen":"Show drive mode","Fahrzeug":"Vehicle","Farbe":"Color","Farbig":"Color","Favorit":"Favorite","Gang":"Gear","Ganze Seite":"Whole page","Garagen":"Garages","Geradeaus":"Straight ahead","Gesamt":"Total","Griff am Rand":"Edge handle","Hell":"Light","Hell / Dunkel":"Light / Dark","Helligkeit":"Brightness","Heute keine Termine":"No events today","Hintergrund":"Background","Hotels":"Hotels","Höhe":"Height","JETZT LÄUFT":"NOW PLAYING","Jetzt läuft":"Now Playing","Jetzt laeuft":"Now Playing","Kalender":"Calendar","Karte":"Map","Karten":"Maps","Karte aus den Spieldaten nicht verfügbar":"Map from game data not available","Karte wird beim Fahren aufgezeichnet":"Map is recorded while driving","Karte wird geladen …":"Loading map …","Kein Ziel":"No destination","Keine Position vom Spiel":"No position from the game","Keine Termine":"No events","Keine Wiedergabe":"Not playing","Keine weiteren Termine in den nächsten 7 Tagen":"No more events in the next 7 days","Klar":"Clear","Klicks aufs Display":"Clicks on display","Kreisverkehr":"Roundabout","Kurvenhinweise":"Corner hints","Leerlauf":"Neutral","Letzte Runde":"Last lap","Links":"Left","Links abbiegen":"Turn left","Linkskurve":"Left bend","Liter":"Liters","Los":"Go","Maus vom Rand weg schließt die Leiste. Ein Ziel aus der Spielkarte (M) übernimmt CorsaPlay automatisch.":"Moving the mouse away from the edge closes the panel. A destination from the game map (M) is picked up by CorsaPlay automatically.","Mitte nachjustieren":"Re-center","Mittel":"Medium","Musik":"Music","NAVI · EIFEL":"NAV · EIFEL","Nach Scheinwerfer":"By headlights","Nach Uhrzeit":"By time of day","Nach Update prüfen":"Check for update","Nachts dunkler":"Darker at night","Nah":"Near","Navi":"Nav","Neu einmessen":"Recalibrate","Neue Bestzeit":"New best lap","Neue Strecke":"New track","Oben":"Top","Orte":"Places","Position":"Position","Prognose":"Forecast","Raster zum Einstellen":"Grid for adjusting","Rechts":"Right","Rechts abbiegen":"Turn right","Rechtskurve":"Right bend","Reichweite":"Range","Reifen":"Tires","Restaurants":"Restaurants","Route wird berechnet …":"Calculating route …","Routenübersicht":"Route overview","Runde":"Lap","Runde & Sektoren":"Lap & sectors","Runden":"Laps","Rückwärts":"Reverse","Sehenswertes":"Sights","Seitenleiste":"Sidebar","Sektoren & Bremspunkte":"Sectors & brake points","Spiegeln":"Mirror","Spieldaten nach einem Update nicht lesbar – die Karte ist vom letzten Stand.":"Game data unreadable after an update – the map is from the last version.","Spotify oder einen anderen Player starten":"Start Spotify or another player","Spotify starten":"Start Spotify","Sprit":"Fuel","Sprit wird knapp":"Fuel is running low","Stil":"Style","Strecke":"Track","Symbole":"Icons","TOUCH PER MAUS":"MOUSE TOUCH","Tank":"Fuel","Tankstelle in der Nähe":"Nearby gas station","Tankstellen":"Gas stations","Taste wechselt App":"Button switches app","Tempo":"Speed","Termine":"Events","Treffpunkte":"Meeting points","Uhr":"Clock","Uhr II":"Clock II","Unten":"Bottom","Verbrauch Ø":"Avg consumption","Warnton bei zu schnell":"Speeding warning tone","Warteschlange und Jam":"Queue and Jam","Wasser · Öl":"Water · Oil","Weit":"Far","Weiter auf der Strecke":"Continue on the track","Weiter zum Ziel":"Continue to destination","Wenden":"U-turn","Widget links":"Left widget","Widget rechts":"Right widget","Wie Darstellung":"Match appearance","Zeiger anzeigen":"Show pointer","Ziel":"Destination","Ziel erreicht":"Destination reached","Zuletzt":"Recent","Zuletzt gehört":"Recently played","Min.":"min","Zurück":"Back","alle Autos":"all cars","kein Fahrzeug":"no vehicle","Öldruck":"Oil pressure","Übernehmen":"Apply","Übersicht":"Overview","wird beim Fahren aufgezeichnet":"recorded while driving","Songtext":"Lyrics","Leicht links halten":"Keep slightly left","Leicht rechts halten":"Keep slightly right","Scharf links abbiegen":"Turn sharp left","Scharf rechts abbiegen":"Turn sharp right","Display":"Display","Sprache":"Language","DARSTELLUNG":"APPEARANCE","KARTE":"MAP","WIDGETS":"WIDGETS","LENKRAD":"STEERING WHEEL","NAVI":"NAV","ZIEL":"DESTINATION","Start":"Start","Demo":"Demo","Verbunden":"Connected","Getrennt":"Disconnected"};
+var LANG = cfg.lang, TR_EN = {"Ambiente":"Ambient","Cockpitbeleuchtung":"Cockpit lights","Licht im Cockpit des Autos, wie im Auto-Menü des Spiels":"The car's cockpit lights, like in the game's car menu","Lichtfarbe des Displays":"Display light color","Vom Cover":"From cover","Weiß":"White","Rot":"Red","Orange":"Orange","Gelb":"Yellow","Grün":"Green","Türkis":"Teal","Indigo":"Indigo","Violett":"Purple","Pink":"Pink","Leicht":"Low","Stark":"High","Stärke":"Intensity","Als Nächstes":"Up Next","Rechtslenker":"Right-hand drive","Als Naechstes":"Up Next","Andere Fahrzeuge":"Other cars","Angekommen":"Arrived","Ankunft":"Arrival","Anzeigen":"Show","Apple Karten":"Apple Maps","Apps":"Apps","Art":"Type","Aus":"Off","Auto-Display":"Car display","AUTO-DISPLAY":"CAR DISPLAY","Automatisch":"Automatic","Beenden":"Quit","Bereich anpassen":"Adjust area","Beste Runde":"Best lap","Bitte wenden":"Make a U-turn","Blau":"Blue","Breite":"Width","CorsaPlay verwenden":"Use CorsaPlay","CorsaPlay-Bereich":"CorsaPlay area","Dann":"Then","Der Straße folgen":"Follow the road","Display aus":"Display off","Display-Seite wechseln":"Change display page","Dunkel":"Dark","Einmessen":"Calibrate","Einstellungen":"Settings","Fahrmodus zeigen":"Show drive mode","Fahrzeug":"Vehicle","Farbe":"Color","Farbig":"Color","Favorit":"Favorite","Gang":"Gear","Ganze Seite":"Whole page","Garagen":"Garages","Geradeaus":"Straight ahead","Gesamt":"Total","Griff am Rand":"Edge handle","Hell":"Light","Hell / Dunkel":"Light / Dark","Helligkeit":"Brightness","Heute keine Termine":"No events today","Hintergrund":"Background","Hotels":"Hotels","Höhe":"Height","JETZT LÄUFT":"NOW PLAYING","Jetzt läuft":"Now Playing","Jetzt laeuft":"Now Playing","Kalender":"Calendar","Karte":"Map","Karten":"Maps","Karte aus den Spieldaten nicht verfügbar":"Map from game data not available","Karte wird beim Fahren aufgezeichnet":"Map is recorded while driving","Karte wird geladen …":"Loading map …","Kein Ziel":"No destination","Keine Position vom Spiel":"No position from the game","Keine Termine":"No events","Keine Wiedergabe":"Not playing","Keine weiteren Termine in den nächsten 7 Tagen":"No more events in the next 7 days","Klar":"Clear","Klicks aufs Display":"Clicks on display","Kreisverkehr":"Roundabout","Kurvenhinweise":"Corner hints","Leerlauf":"Neutral","Letzte Runde":"Last lap","Links":"Left","Links abbiegen":"Turn left","Linkskurve":"Left bend","Liter":"Liters","Los":"Go","Maus vom Rand weg schließt die Leiste. Ein Ziel aus der Spielkarte (M) übernimmt CorsaPlay automatisch.":"Move the mouse away to close. A destination set on the game map (M) is used automatically.","Mitte nachjustieren":"Re-center","Mittel":"Medium","Musik":"Music","NAVI · EIFEL":"NAV · EIFEL","Nach Scheinwerfer":"By headlights","Nach Uhrzeit":"By time of day","Nach Update prüfen":"Check for update","Nachts dunkler":"Darker at night","Nah":"Near","Navi":"Nav","Neu einmessen":"Recalibrate","Neue Bestzeit":"New best lap","Neue Strecke":"New track","Oben":"Top","Orte":"Places","Position":"Position","Prognose":"Forecast","Raster zum Einstellen":"Grid for adjusting","Rechts":"Right","Rechts abbiegen":"Turn right","Rechtskurve":"Right bend","Reichweite":"Range","Reifen":"Tires","Restaurants":"Restaurants","Route wird berechnet …":"Calculating route …","Routenübersicht":"Route overview","Runde":"Lap","Runde & Sektoren":"Lap & sectors","Runden":"Laps","Rückwärts":"Reverse","Sehenswertes":"Sights","Seitenleiste":"Sidebar","Sektoren & Bremspunkte":"Sectors & brake points","Spiegeln":"Mirror","Spieldaten nach einem Update nicht lesbar – die Karte ist vom letzten Stand.":"Game data unreadable after an update – the map is from the last version.","Spotify oder einen anderen Player starten":"Start Spotify or another player","Spotify starten":"Start Spotify","Sprit":"Fuel","Sprit wird knapp":"Fuel is running low","Stil":"Style","Strecke":"Track","Symbole":"Icons","TOUCH PER MAUS":"MOUSE TOUCH","Tank":"Fuel","Tankstelle in der Nähe":"Nearby gas station","Tankstellen":"Gas stations","Taste wechselt App":"Button switches app","Tempo":"Speed","Termine":"Events","Treffpunkte":"Meeting points","Uhr":"Clock","Uhr II":"Clock II","Unten":"Bottom","Verbrauch Ø":"Avg consumption","Warnton bei zu schnell":"Speeding warning tone","Warteschlange und Jam":"Queue and Jam","Wasser · Öl":"Water · Oil","Weit":"Far","Weiter auf der Strecke":"Continue on the track","Weiter zum Ziel":"Continue to destination","Wenden":"U-turn","Widget links":"Left widget","Widget rechts":"Right widget","Wie Darstellung":"Match appearance","Zeiger anzeigen":"Show pointer","Ziel":"Destination","Ziel erreicht":"Destination reached","Zuletzt":"Recent","Zuletzt gehört":"Recently played","Min.":"min","Zurück":"Back","alle Autos":"all cars","kein Fahrzeug":"no vehicle","Öldruck":"Oil pressure","Übernehmen":"Apply","Übersicht":"Overview","wird beim Fahren aufgezeichnet":"recorded while driving","Songtext":"Lyrics","Leicht links halten":"Keep slightly left","Leicht rechts halten":"Keep slightly right","Scharf links abbiegen":"Turn sharp left","Scharf rechts abbiegen":"Turn sharp right","Display":"Display","Sprache":"Language","DARSTELLUNG":"APPEARANCE","KARTE":"MAP","WIDGETS":"WIDGETS","LENKRAD":"STEERING WHEEL","NAVI":"NAV","ZIEL":"DESTINATION","Start":"Start","Demo":"Demo","Verbunden":"Connected","Getrennt":"Disconnected"};
 var TR_DAY = { Montag: "Monday", Dienstag: "Tuesday", Mittwoch: "Wednesday", Donnerstag: "Thursday", Freitag: "Friday", Samstag: "Saturday", Sonntag: "Sunday",
   "Mo.": "Mon", "Di.": "Tue", "Mi.": "Wed", "Do.": "Thu", "Fr.": "Fri", "Sa.": "Sat", "So.": "Sun", "MO.": "MON", "DI.": "TUE", "MI.": "WED", "DO.": "THU", "FR.": "FRI", "SA.": "SAT", "SO.": "SUN" };
 var TR_MON = { Januar: "January", Februar: "February", "März": "March", April: "April", Mai: "May", Juni: "June", Juli: "July", August: "August", September: "September",
@@ -327,7 +331,7 @@ function isSpotify() { var m = API.shared.music; return !!(m && /spotify/i.test(
 // Apps im Raster und Dock. Dashboard und Widgets sind wie in CarPlay Seiten (Wischen bzw. "Display Page Cycle" am Lenkrad)
 var APPS = [
   { id: "map", name: "Karte", kind: "nav" }, { id: "music", name: "Musik", kind: "audio" }, { id: "car", name: "Fahrzeug", kind: "other" },
-  { id: "laps", name: "Runden", kind: "other" }, { id: "cal", name: "Kalender", kind: "other" }, { id: "standby", name: "Display aus", kind: "other" }
+  { id: "laps", name: "Runden", kind: "other" }, { id: "cal", name: "Kalender", kind: "other" }, { id: "ambient", name: "Ambiente", kind: "other" }, { id: "standby", name: "Display aus", kind: "other" }
 ];
 var PAGE_NAMES = { home: "Home", dash: "Dashboard", widgets: "Widgets" };
 function appInfo(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
@@ -357,11 +361,18 @@ function cabIcon(id) {
 }
 function icon(parent, id, x, y, s) {
   var png = cabIcon(id), ist = iconStyle();
-  var glassBg = "background-color:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.35);box-sizing:border-box;";
-  if (png) return box(parent, x, y, s, s, "border-radius:" + Math.round(s * 0.24) + "px;" + (ist === "clear" ? glassBg : "") + "background-image:url(\x27" + png + "\x27);background-size:cover;background-position:center;" +
-    "box-shadow:0 " + Math.round(s * 0.05) + "px " + Math.round(s * 0.12) + "px rgba(0,0,0,0.25);");
+  // Glas wie CabPlay: heller Verlauf von links oben, helle Kante
+  var glassBg = "background-color:transparent;background:linear-gradient(160deg,rgba(255,255,255,0.22),rgba(255,255,255,0.08));border:" + Math.max(1, Math.round(s * 0.012)) + "px solid rgba(255,255,255,0.38);box-sizing:border-box;";
+  // wie CabPlay: Glas mit hellem Schimmer oben, Dunkel mit feiner heller Kante (als eigene Ebene, das kann Gameface sicher)
+  function sheen(el) {
+    if (ist === "clear") box(el, 0, 0, s, s * 0.55, "border-radius:" + Math.round(s * 0.24) + "px " + Math.round(s * 0.24) + "px 0 0;background:linear-gradient(180deg,rgba(255,255,255,0.2),rgba(255,255,255,0));");
+    else if (ist === "dark") box(el, 0, 0, s, s, "box-sizing:border-box;border-radius:" + Math.round(s * 0.24) + "px;border:" + Math.max(1, Math.round(s * 0.012)) + "px solid rgba(255,255,255,0.13);");
+    return el;
+  }
+  if (png) return sheen(box(parent, x, y, s, s, "border-radius:" + Math.round(s * 0.24) + "px;" + (ist === "clear" ? glassBg : "") + "background-image:url(\x27" + png + "\x27)" + (ist === "clear" ? ",linear-gradient(160deg,rgba(255,255,255,0.22),rgba(255,255,255,0.08))" : "") + ";background-size:cover;background-position:center;" +
+    "box-shadow:0 " + Math.round(s * 0.05) + "px " + Math.round(s * 0.12) + "px rgba(0,0,0,0.25);"));
   if (id === "music" && isSpotify()) id = "spotify";
-  var bg = { standby: "#3a3a3c,#000000", dash: "#48484a,#1c1c1e", music: "#ff6a7d,#e5194a", car: "#64d2ff,#0a84ff", laps: "#ffc04d,#ff7a00", map: "#ffffff,#eef1f4", cal: "#ffffff,#f2f2f5", widgets: "#5e5ce6,#2c2a8f", spotify: "#1a1a1a,#000000" }[id];
+  var bg = { ambient: "#5e2bff,#d6249f", standby: "#3a3a3c,#000000", dash: "#48484a,#1c1c1e", music: "#ff6a7d,#e5194a", car: "#64d2ff,#0a84ff", laps: "#ffc04d,#ff7a00", map: "#ffffff,#eef1f4", cal: "#ffffff,#f2f2f5", widgets: "#5e5ce6,#2c2a8f", spotify: "#1a1a1a,#000000" }[id];
   var b = box(parent, x, y, s, s, "border-radius:" + Math.round(s * 0.24) + "px;" + (ist === "dark" ? "background:linear-gradient(180deg,#2c2c30,#0e0e10);" : ist === "clear" ? glassBg : "background:linear-gradient(180deg," + bg + ");") +
     "box-shadow:0 " + Math.round(s * 0.05) + "px " + Math.round(s * 0.12) + "px rgba(0,0,0,0.25);overflow:hidden;");
   function p(x2, y2, w2, h2, css) { return box(b, s * x2, s * y2, s * w2, s * h2, css); }
@@ -387,6 +398,16 @@ function icon(parent, id, x, y, s) {
     p(0.475, 0.37, 0.05, 0.2, w + rr(0.025) + "transform-origin:50% 100%;transform:rotate(40deg);");
     p(0.455, 0.535, 0.09, 0.09, w + "border-radius:50%;");
   }
+  if (id === "ambient") {
+    // Lichtleiste mit Schein und drei Strahlen; Farbe = gewaehlte Ambiente-Farbe (Dunkel) bzw. weiss
+    var ac = ist === "dark" ? (ambientColor() || "#bf5af2") : "#ffffff";
+    p(0.18, 0.44, 0.64, 0.3, "border-radius:50%;background:radial-gradient(closest-side, " + rgba(ac, 0.55) + ", transparent);");
+    p(0.2, 0.56, 0.6, 0.085, "background:" + ac + ";" + rr(0.045));
+    p(0.475, 0.2, 0.05, 0.16, "background:" + ac + ";" + rr(0.025));
+    p(0.3, 0.27, 0.05, 0.13, "background:" + ac + ";" + rr(0.025) + "transform:rotate(-35deg);");
+    p(0.65, 0.27, 0.05, 0.13, "background:" + ac + ";" + rr(0.025) + "transform:rotate(35deg);");
+    p(0.2, 0.7, 0.6, 0.05, "background:" + ac + ";opacity:0.45;" + rr(0.025));
+  }
   if (id === "standby") { var sc = p(0.2, 0.28, 0.6, 0.44, "box-sizing:border-box;border:" + Math.max(1, Math.round(s * 0.03)) + "px solid rgba(255,255,255,0.6);" + rr(0.08));
     txt(sc, 0, s * 0.08, s * 0.56, s * 0.2, "color:#fff;text-align:center;font-weight:bold;", "9:41"); p(0.66, 0.16, 0.12, 0.12, "background:#ffd60a;border-radius:50%;"); }
   if (id === "widgets") {
@@ -398,7 +419,7 @@ function icon(parent, id, x, y, s) {
     txt(b, 0, s * 0.27, s, s * 0.56, "color:" + (ist === "color" ? "#1c1c1e" : "#fff") + ";text-align:center;font-weight:300;letter-spacing:-0.03em;", String(nd.getDate())); }
   if (id === "map") { p(-0.1, 0.55, 1.2, 0.16, "background:#ffd60a;transform:rotate(-28deg);"); p(0.45, -0.1, 0.14, 1.2, "background:#c7d3df;transform:rotate(18deg);");
     p(0.3, 0.12, 0.4, 0.4, "background:#ea4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg);"); p(0.43, 0.25, 0.14, 0.14, w + "border-radius:50%;"); }
-  return b;
+  return sheen(b);
 }
 // Wiedergabe-Symbole (Dreiecke aus Rahmen, Pause aus zwei Balken) wie in CabPlay: Zurueck, Wiedergabe, Weiter
 function tri(parent, x, y, s, col) { return box(parent, x, y, 0, 0, "border-style:solid;border-color:transparent;border-left-color:" + col +
@@ -916,10 +937,11 @@ function paintMap(m, t) {
   }
   m.empty.textContent = "";
   var b = P.bearing != null ? P.bearing : (m.lastB || 0); m.lastB = b;
-  var zm = mapZoom(m, t);
+  // Rennstrecke: weiter herausgezoomt als im Navi (man sieht mehr von der Strecke), keine blaue "Route"
+  var zm = mapZoom(m, t) * (cfg.mapZoom === "auto" ? 0.45 : 0.7);
   m.layer.style.transform = "rotate(" + (-b * mir).toFixed(1) + "deg) scale(" + zm.toFixed(3) + ")";
   var R = Math.sqrt(m.w * m.w + m.h * m.h) / m.s * (m.tilt ? 1.1 : 0.6) / Math.min(1, zm), s = m.s, list = [];
-  var road = Math.max(k(1.1), 13 * s), edge = road + Math.max(2, k(0.5));
+  var road = Math.max(k(1.6), 15 * s / Math.min(1, zm * 1.4)), edge = road + Math.max(3, k(0.7));
   // dichte Strecken (Ideallinie alle 3 m): bei mehr als 420 Punkten im Bild nur jeden n-ten verbinden, sonst fehlt ein Teil
   var cnt = 0, i;
   for (i = 0; i < pts.length; i++) { var c0 = pts[i]; if (c0 && Math.abs(c0[0] - P.x) <= R && Math.abs(c0[1] - P.z) <= R) cnt++; }
@@ -935,22 +957,10 @@ function paintMap(m, t) {
   var j, L;
   for (j = 0; j < list.length; j++) { L = list[j]; seg(m, n++, L[0], L[1], L[2], L[3], edge, MAPEDGE); }
   for (j = 0; j < list.length; j++) { L = list[j]; seg(m, n++, L[0], L[1], L[2], L[3], road, MAPROAD); }
-  // Route voraus (blau mit dunklerem Rand), bis ~700 m bzw. Bildrand
   var idx = nearestIdx(pts, P, m.idx); m.idx = idx;
-  if (idx >= 0) {
-    var acc = 0, rw = Math.max(k(0.7), road * 0.62), lim = Math.min(700, R * 1.4);
-    var nb, g3 = 0;
-    for (i = idx; (nb = stepNext(pts, i)) >= 0 && acc < lim && n < 1200 && g3++ < 600; i = nb) {
-      var A = pts[i], B = pts[nb];
-      var x1 = (i === idx ? 0 : (A[0] - P.x) * s * mir), y1 = (i === idx ? 0 : -(A[1] - P.z) * s);
-      seg(m, n++, x1, y1, (B[0] - P.x) * s * mir, -(B[1] - P.z) * s, rw + Math.max(2, k(0.3)), "#0062d1");
-      seg(m, n++, x1, y1, (B[0] - P.x) * s * mir, -(B[1] - P.z) * s, rw, "#1a8cff");
-      acc += Math.sqrt(dist2(B, { x: A[0], z: A[1] }));
-    }
-  }
   // Rennstrecke (optional): Zeitlinien quer ueber die Strecke (Start/Ziel weiss, Sektorgrenzen gelb) und Bremspunkte
   // als rote Querstriche; Daten aus dem Spiel (timelines*.scene, trackcontrolpoints), siehe gamemap.js
-  var MK = cfg.trackMarks && M.marks;
+  var MK = M.marks;
   if (MK) {
     var mark = function (o, half, col) {
       var dx = o.x - P.x, dz = o.z - P.z; if (Math.abs(dx) > R || Math.abs(dz) > R || !o.t) return;
@@ -958,8 +968,9 @@ function paintMap(m, t) {
       seg(m, n++, cx - px * half, cy - py * half, cx + px * half, cy + py * half, Math.max(k(0.9), road * 0.42), "rgba(0,0,0,0.55)");
       seg(m, n++, cx - px * half, cy - py * half, cx + px * half, cy + py * half, Math.max(k(0.5), road * 0.24), col);
     };
-    (MK.brakes || []).forEach(function (o) { mark(o, road * 0.75, "#ff453a"); });
-    (MK.sectors || []).forEach(function (o, si) { mark(o, road * 1.25, si === 0 ? "#ffffff" : "#ffd60a"); });
+    // Start/Ziel immer, Sektorgrenzen und Bremspunkte nur mit "Sektoren & Bremspunkte"
+    if (cfg.trackMarks) (MK.brakes || []).forEach(function (o) { mark(o, road * 0.75, "#ff453a"); });
+    (MK.sectors || []).forEach(function (o, si) { if (si === 0 || cfg.trackMarks) mark(o, road * 0.62, si === 0 ? (MAPROAD === "#ffffff" ? "#1c1c1e" : "#ffffff") : "#ffd60a"); });
   }
   for (; n < m.segs.length; n++) m.segs[n].style.display = "none";
   paintOthers(m, t, m.layer, function (x) { return (x - P.x) * s * mir; }, function (z) { return -(z - P.z) * s; });
@@ -1081,6 +1092,7 @@ if (isMedia && document.body) {
   baseColors();
   side.wp = box(root, 0, 0, AW, AH, "background-size:cover;background-position:center;");
   paintWallpaper();
+  side.amb = box(root, 0, 0, AW, AH, "pointer-events:none;");
   scr = box(root, 0, 0, AW, AH, "");
   var sideCss = SIDEBG + "border-radius:" + k(3.4) + "px;box-shadow:0 " + k(1) + "px " + k(3) + "px rgba(0,0,0,0.14);";
   side.el = SBOT ? box(root, k(1.2), AH - SIDE - k(1.2), AW - k(2.4), SIDE, sideCss) : box(root, SRIGHT ? AW - SIDE - k(1.2) : k(1.2), k(1.2), SIDE, AH - k(2.4), sideCss);
@@ -1088,6 +1100,38 @@ if (isMedia && document.body) {
   localMouse();
   // Helligkeit: schwarze Schicht ganz oben, laesst Klicks durch (wie CabPlay body.night-dim::after)
   side.dim = box(root, 0, 0, AW, AH, "z-index:2000;pointer-events:none;background:#000;opacity:0;"); side.dimA = -1;
+  side.ambL = box(root, 0, 0, AW, AH, "z-index:1500;pointer-events:none;");
+  paintAmbient();
+}
+// Ambiente (wie die Ambientebeleuchtung im Auto, aber fuers Display): Farbe ueber dem Hintergrund und eine leuchtende
+// Leiste am oberen und unteren Rand. Die echte Innenbeleuchtung kann das Spiel von aussen nicht aendern.
+function ambientColor() {
+  if (cfg.ambient === "cover") {
+    // Cover-Farbe kommt als hsl(h,s%,l%) vom Musik-Helfer (dunkel fuer Hintergruende): fuers Licht kraeftiger und heller
+    var hm = /hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/.exec(keep.color || "");
+    return hm ? "hsl(" + hm[1] + "," + Math.max(70, +hm[2]) + "%,60%)" : "#bf5af2";
+  }
+  return cfg.ambient === "off" ? "" : cfg.ambient;
+}
+function rgba(c, a) {
+  var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c), r, g, b;
+  if (m) { r = parseInt(m[1], 16); g = parseInt(m[2], 16); b = parseInt(m[3], 16); }
+  else if (/^hsl\(/.test(c || "")) return c.replace("hsl(", "hsla(").replace(")", "," + a + ")");
+  else { m = /(\d+)\D+(\d+)\D+(\d+)/.exec(c || ""); if (!m) return "transparent"; r = +m[1]; g = +m[2]; b = +m[3]; }
+  return "rgba(" + r + "," + g + "," + b + "," + a + ")";
+}
+function paintAmbient() {
+  if (!side.amb) return;
+  var c = ambientColor(), L = cfg.ambientLevel, key = c + "|" + L;
+  if (side.amb.__k === key) return; side.amb.__k = key;
+  side.amb.innerHTML = ""; side.ambL.innerHTML = "";
+  if (!c) return;
+  box(side.amb, 0, 0, AW, AH, "background:radial-gradient(90% 70% at 50% 100%, " + rgba(c, 0.1 + 0.08 * L) + ", transparent 70%), radial-gradient(70% 60% at 20% 0%, " + rgba(c, 0.06 + 0.05 * L) + ", transparent 70%);");
+  var gh = k(1.6 + 0.9 * L), line = Math.max(2, k(0.32));
+  box(side.ambL, 0, 0, AW, gh, "background:linear-gradient(180deg, " + rgba(c, 0.35 + 0.15 * L) + ", transparent);");
+  box(side.ambL, 0, AH - gh, AW, gh, "background:linear-gradient(0deg, " + rgba(c, 0.35 + 0.15 * L) + ", transparent);");
+  box(side.ambL, AW * 0.04, 0, AW * 0.92, line, "border-radius:" + line + "px;background:linear-gradient(90deg, transparent, " + rgba(c, 0.95) + " 18%, " + rgba(c, 0.95) + " 82%, transparent);");
+  box(side.ambL, AW * 0.04, AH - line, AW * 0.92, line, "border-radius:" + line + "px;background:linear-gradient(90deg, transparent, " + rgba(c, 0.95) + " 18%, " + rgba(c, 0.95) + " 82%, transparent);");
 }
 // Deckkraft der Schicht: Regler (100 % = keine) und nachts zusaetzlich 0,28 (hell 0,42) wie CabPlay
 function dimAlpha() {
@@ -1914,6 +1958,81 @@ WIDGET.music = function (c, w, h) {
   refs.bar = box(refs.barBg, 0, 0, 0, k(0.6), "background:" + wInk() + ";"); refs.barW = w - 4 * P;
   return function () { paintMusic(); };
 };
+// Cockpitbeleuchtung des Spiels (nur Stufen, keine Farbe): wie das Auto-Menue des Spiels (MFD, "COCKPIT LIGHTS").
+// Laeuft nur in der Seitenleiste (hud.html): dort liegt das Datenmodell ModelCurrentCar und der Befehl
+// "MfdRequestUpdateInstrumentation" geht an das Spiel. Alle Instrumenten-Werte werden unveraendert mitgeschickt.
+var INSTR_KEYS = ["main_light_stage", "special_light_stage", "cockpit_light_stage", "wiper_level", "rain_lights", "direction_light_left", "direction_light_right", "flashing_lights", "warning_lights", "selected_display_index", "are_headlights_visible"];
+function gameCar() { try { return typeof ModelCurrentCar !== "undefined" ? ModelCurrentCar : window.ModelCurrentCar; } catch (e) { return null; } }
+function cockpitSet(stage) {
+  var car = gameCar(), lf = car && car.low_frequency, cur = lf && lf.instrumentation, mx = lf && lf.instrumentation_max_limit;
+  if (!cur || !car.is_player_car || typeof engine === "undefined" || !mx || !(mx.cockpit_light_stage > 0)) { API.send({ t: "log", msg: "Cockpitbeleuchtung: nicht verfuegbar" }); return; }
+  var v = { __Type: "CarInstrumentationValues" };
+  INSTR_KEYS.forEach(function (k) { if (cur[k] !== undefined) v[k] = cur[k]; });
+  var mn = lf.instrumentation_min_limit && lf.instrumentation_min_limit.cockpit_light_stage > 0 ? lf.instrumentation_min_limit.cockpit_light_stage : 0;
+  v.cockpit_light_stage = Math.max(mn, Math.min(mx.cockpit_light_stage, stage));
+  engine.trigger("OnUICommand", "MfdRequestUpdateInstrumentation", { __Type: "MfdRequestUpdateInstrumentation", instrumentation_values: v });
+}
+if (API.name === "hud.html" && GAME) {
+  // Stufe und Maximum an die Displays melden, sobald sie sich aendern
+  (function watch() {
+    var car = gameCar(), lf = car && car.low_frequency, cur = lf && lf.instrumentation, mx = lf && lf.instrumentation_max_limit;
+    var info = cur && mx && car.is_player_car ? [cur.cockpit_light_stage || 0, mx.cockpit_light_stage > 0 ? mx.cockpit_light_stage : 0, lf.instrumentation_min_limit && lf.instrumentation_min_limit.cockpit_light_stage > 0 ? lf.instrumentation_min_limit.cockpit_light_stage : 0] : [0, 0, 0];
+    var key = info.join("|");
+    if (keep.ckKey !== key) { keep.ckKey = key; API.send({ t: "cockpit-info", stage: info[0], max: info[1], min: info[2] }); }
+    clearTimeout(keep.ckT); keep.ckT = setTimeout(watch, 1000);
+  })();
+}
+
+// Ambiente: Farbe waehlen (oder vom Cover), Staerke; wird in display-config.json gemerkt
+var AMB_COLORS = [["off", "Aus"], ["cover", "Vom Cover"], ["#f5f5f7", "Weiß"], ["#ff3b30", "Rot"], ["#ff9f0a", "Orange"], ["#ffd60a", "Gelb"],
+  ["#30d158", "Grün"], ["#64d2ff", "Türkis"], ["#0a84ff", "Blau"], ["#5e5ce6", "Indigo"], ["#bf5af2", "Violett"], ["#ff375f", "Pink"]];
+function setAmbient(key, val) {
+  var c = JSON.parse(JSON.stringify(API.cfg() || {})); c[key] = val;
+  API.send({ t: "display-config-set", cfg: c });
+}
+screens.ambient = function () {
+  var hs = Math.min(k(5.4), SW * 0.07), y = SY + k(1.4), cur = cfg.ambient;
+  txt(scr, SX + k(2), y, SW * 0.6, hs * 1.25, DARK + "font-weight:bold;font-size:" + Math.round(hs) + "px;", "Ambiente");
+  txt(scr, SX + k(2), y + hs * 1.3, SW - k(4), k(3), MUTED + "font-size:" + k(2.3) + "px;", "Lichtfarbe des Displays");
+  y += hs * 1.3 + k(4.4);
+  // Farbfelder als Raster (6 je Reihe quer, 4 hochkant)
+  var cols = SW > SH ? 6 : 4, gap = k(1.6), cw = (SW - gap * (cols - 1)) / cols, ch = Math.min(k(13), (SY + SH - y - k(12)) / Math.ceil(AMB_COLORS.length / cols) - gap);
+  AMB_COLORS.forEach(function (a, i) {
+    var x = SX + (i % cols) * (cw + gap), yy = y + Math.floor(i / cols) * (ch + gap), on = cur === a[0];
+    var sw = a[0] === "cover" ? "linear-gradient(135deg,#ff375f,#ff9f0a,#30d158,#0a84ff,#bf5af2)" : a[0] === "off" ? "transparent" : a[0];
+    var t = box(scr, x, yy, cw, ch, "border-radius:" + k(2.6) + "px;box-sizing:border-box;" + GLASS + (on ? "border:" + Math.max(2, k(0.45)) + "px solid " + (TH === "dark" ? "#fff" : "#0a84ff") + ";" : ""));
+    var d = Math.min(ch * 0.46, cw * 0.4);
+    var dot = box(t, (cw - d) / 2, ch * 0.14, d, d, "border-radius:50%;box-sizing:border-box;background:" + sw + ";" +
+      (a[0] === "off" ? "border:" + Math.max(2, k(0.35)) + "px solid " + (TH === "dark" ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.3)") + ";" : "box-shadow:0 0 " + k(1.8) + "px " + (a[0] === "cover" ? "rgba(255,255,255,0.35)" : rgba(a[0], 0.7)) + ";"));
+    if (a[0] === "off") box(dot, d * 0.12, d / 2 - Math.max(1, k(0.18)), d * 0.76, Math.max(2, k(0.35)), "background:" + (TH === "dark" ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.3)") + ";transform:rotate(-45deg);");
+    txt(t, 0, ch * 0.66, cw, k(2.4), DARK + "text-align:center;font-weight:" + (on ? "bold" : "normal") + ";font-size:" + k(2.2) + "px;", a[1]);
+    tap(t, function () { setAmbient("ambient", a[0]); });
+  });
+  y += Math.ceil(AMB_COLORS.length / cols) * (ch + gap) + k(1);
+  // Staerke als Segmente
+  var lv = [[1, "Leicht"], [2, "Mittel"], [3, "Stark"]], sw2 = Math.min(SW, k(60)), segW = sw2 / 3, sh = k(6);
+  txt(scr, SX + k(1), y + (sh - k(3)) / 2, k(20), k(2.6), DARK + "font-weight:600;font-size:" + k(2.5) + "px;", "Stärke");
+  var bar = box(scr, SX + SW - sw2, y, sw2, sh, "border-radius:" + (sh / 2) + "px;" + GLASS);
+  lv.forEach(function (l, i) {
+    var on = cfg.ambientLevel === l[0], sg = box(bar, i * segW + k(0.5), k(0.5), segW - k(1), sh - k(1) - 2, "border-radius:" + (sh / 2) + "px;" + (on ? "background:" + (TH === "dark" ? "rgba(255,255,255,0.22)" : "#fff") + ";" : ""));
+    txt(sg, 0, (sh - k(1) - k(3)) / 2, segW - k(1), k(2.4), DARK + "text-align:center;font-weight:" + (on ? "bold" : "normal") + ";font-size:" + k(2.3) + "px;", l[1]);
+    tap(sg, function () { setAmbient("ambientLevel", l[0]); });
+  });
+  // echte Cockpitbeleuchtung des Autos (wenn das Auto sie hat): Aus und Stufen 1..max
+  var CK = keep.cockpit || window.__ckPv;
+  if (CK && CK.max > 0) {
+    y += sh + k(2.2);
+    var n = CK.max - CK.min + 1, cw2 = Math.min(SW * 0.62, n * k(11)), w1 = cw2 / n;
+    txt(scr, SX + k(1), y + (sh - k(3)) / 2, SW - cw2 - k(3), k(2.6), DARK + "font-weight:600;font-size:" + k(2.5) + "px;", "Cockpitbeleuchtung");
+    refs.ckBar = box(scr, SX + SW - cw2, y, cw2, sh, "border-radius:" + (sh / 2) + "px;" + GLASS);
+    for (var st = CK.min; st <= CK.max; st++) (function (st, i) {
+      var on = CK.stage === st, sg = box(refs.ckBar, i * w1 + k(0.5), k(0.5), w1 - k(1), sh - k(1) - 2, "border-radius:" + (sh / 2) + "px;" + (on ? "background:" + (TH === "dark" ? "rgba(255,255,255,0.22)" : "#fff") + ";" : ""));
+      txt(sg, 0, (sh - k(1) - k(3)) / 2, w1 - k(1), k(2.4), DARK + "text-align:center;font-weight:" + (on ? "bold" : "normal") + ";font-size:" + k(2.3) + "px;", st === 0 ? "Aus" : String(st));
+      tap(sg, function () { API.send({ t: "cockpit-set", stage: st }); });
+    })(st, st - CK.min);
+    txt(scr, SX + k(1), y + sh + k(1), SW - k(2), k(2.2), MUTED + "font-size:" + k(2) + "px;", "Licht im Cockpit des Autos, wie im Auto-Menü des Spiels");
+  }
+};
 screens.standby = function () {
   box(scr, 0, 0, AW, AH, "background:#000;");
   var ts = Math.min(k(14), AW / 4.5);
@@ -2243,6 +2362,7 @@ function go(id, slide) {
   if (rememberRecent(id) && side.el) buildSide();
   scr.innerHTML = ""; refs = {}; hoverEl = null;
   if (side.el) side.el.style.display = "block";
+  if (side.ambL) side.ambL.style.display = id === "standby" ? "none" : "block";
   screens[id]();
   pageDots(id);
   // Seite gleitet beim Wischen herein (slide 1 = kommt von rechts, -1 = von links)
@@ -2290,7 +2410,9 @@ function step(dir) {
 // Bedienung: von der Einstell-/Vorschau-Seite ({t:"ui"}) und "Display-Seite wechseln" im Spiel (body data-page aendert sich)
 var lastMode = API.shared.mode, lastPage = API.shared.page, modeAt = Date.now();
 API.on(function (m) {
-  if (m.t === "art") { keep.blur = m.blur ? "data:image/png;base64," + m.blur : ""; keep.color = m.color || ""; }
+  if (m.t === "cockpit-info") { keep.cockpit = m; if (isMedia && keep.app === "ambient") go("ambient"); return; }
+  if (m.t === "cockpit-set") { if (API.name === "hud.html") cockpitSet(m.stage); return; }
+  if (m.t === "art") { keep.blur = m.blur ? "data:image/png;base64," + m.blur : ""; keep.color = m.color || ""; if (cfg.ambient === "cover") paintAmbient(); }
   // nur Einstellungen geaendert: Code neu holen (startet die App mit der neuen Einstellung), Bilder bleiben in keep
   if (m.t === "display-config" && API.name !== "hud.html") { API.send({ t: "code-only" }); return; }
   if (m.t === "map") keep.map = m;
@@ -2709,7 +2831,7 @@ if (API.name === "hud.html" && document.body) (function () {
     // Einstellungen wie CabPlay, in Abschnitte gegliedert: Darstellung, Karte, Dashboard, Lenkrad, Bildschirm (je Auto)
     var c = hudCfg(), cur = carCfg(c), RH = U(46), sg = null, r = 0, secN = 0;
     function sec(t, n) { if (sg) y += secN * RH + U(18); y = title(t, y); sg = group(y, n * RH); r = 0; secN = n; }
-    function row(label) { var ry = r * RH; if (r) box(sg, U(16), ry, IW - U(16), 1, SEP); txt(sg, U(16), ry + (RH - U(23)) / 2, IW * 0.5, U(18), TXT, label); r++; return ry; }
+    function row(label) { var ry = r * RH; if (r) box(sg, U(16), ry, IW - U(16), 1, SEP); txt(sg, U(16), ry + (RH - U(23)) / 2, IW * 0.64, U(18), TXT, label); r++; return ry; }
     function stepper(ry, val, minus, plus) {
       var bx = IW - U(16) - U(36);
       [[bx, "+", plus], [bx - U(36) - U(78), "−", minus]].forEach(function (b) {
@@ -2734,7 +2856,7 @@ if (API.name === "hud.html" && document.body) (function () {
     var tg2 = function (label, key, defOn) { var on = defOn ? c[key] !== false : c[key] === true; sw(row(label), on, function () { setCfg(function (cc) { cc[key] = !on; }); }); };
     // Darstellung (fuer alle Autos)
     sec("DARSTELLUNG", 9);
-    cycle("Sprache", [["en", "English"], ["de", "Deutsch"]], c.lang === "de" ? "de" : "en", "lang");
+    cycle("Sprache", [["en", "English"], ["de", "Deutsch"]], LANG, "lang");
     cycle("Hell / Dunkel", [["auto", "Nach Uhrzeit"], ["lights", "Nach Scheinwerfer"], ["light", "Hell"], ["dark", "Dunkel"]], c.theme || (c["default"] || {}).theme || "auto", "theme");
     cycle("Symbole", [["color", "Farbig"], ["dark", "Dunkel"], ["clear", "Klar"]], c.iconStyle || "color", "iconStyle");
     cycle("Hintergrund", (hud.wallpapers && hud.wallpapers.length ? hud.wallpapers : [["blue", "Blau"]]), c.wallpaper || "blue", "wallpaper");
@@ -2809,8 +2931,8 @@ if (API.name === "hud.html" && document.body) (function () {
     y += secN * RH + U(12);
     }
     var hint = txt(pc, PAD, y, IW, U(13), TXT2 + "white-space:normal;line-height:1.35;", "Maus vom Rand weg schließt die Leiste. Ein Ziel aus der Spielkarte (M) übernimmt CorsaPlay automatisch.");
-    hint.style.height = U(40) + "px";
-    var full = y + U(84);
+    hint.style.height = U(56) + "px";
+    var full = y + U(96);
     pc.style.height = full + "px";
     var maxS = Math.max(0, full - PH);
     hud.scroll = Math.min(hud.scroll, maxS); pc.style.top = -hud.scroll + "px";
@@ -2866,7 +2988,11 @@ if (API.name === "hud.html" && document.body) (function () {
 
   var lastHud = 0;
   API.on(function (m) {
-    if (m.t === "display-config") { keep.hudCfg = null; build(); return; }
+    if (m.t === "display-config") {
+      // Sprache geaendert: die Leiste ganz neu starten (Uebersetzung und Texte haengen am Start), sonst nur neu zeichnen
+      if (((m.cfg || {}).lang === "de" ? "de" : "en") !== LANG) { API.send({ t: "code-only" }); return; }
+      keep.hudCfg = null; build(); return;
+    }
     if (m.t === "icons") { build(); return; }
     if (m.t === "ui" && m.cmd === "overview") { if (!!keep.overview !== !!m.on) { keep.overview = !!m.on; } if (hud.tab === "nav") build(); return; } // echte Symbole (wie auf dem Display) statt der gezeichneten Ersatzsymbole
     if (m.t === "displays") {

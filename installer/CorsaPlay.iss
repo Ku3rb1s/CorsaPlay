@@ -2,7 +2,7 @@
 ; oder von Hand: ISCC.exe /DSrc=<Paketordner> /DCpVer=<Version> installer\CorsaPlay.iss
 ; Installiert ohne Adminrechte nach %LOCALAPPDATA%\Programs\CorsaPlay. Die eigenen Daten in Dokumente\CorsaPlay bleiben.
 #ifndef CpVer
-  #define CpVer "0.1.0"
+  #define CpVer "0.1.1"
 #endif
 #ifndef Src
   #define Src "..\dist\CorsaPlay-" + CpVer

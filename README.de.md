@@ -7,14 +7,17 @@
 **CarPlay für deinen Rennwagen.**<br>
 Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto Corsa EVO**: Karte und Navi, Rundenzeiten mit Sektoren, Musik, Fahrzeugdaten und Kalender, direkt auf dem Display im Auto.
 
-[![Version](https://img.shields.io/badge/Version-v0.1.0-ff3b30)](../../releases/latest)
+[![Version](https://img.shields.io/badge/Version-v0.1.1-ff3b30)](../../releases/latest)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-1f6feb)
 ![Assetto Corsa EVO](https://img.shields.io/badge/Spiel-Assetto%20Corsa%20EVO-34c759)
-![Open Source](https://img.shields.io/badge/Open%20Source-MIT-ff9f0a)
+[![Open Source: MIT](https://img.shields.io/badge/Open%20Source-MIT-ff9f0a)](LICENSE)
+[![GitHub Sterne](https://img.shields.io/github/stars/Ku3rb1s/CorsaPlay?style=flat&color=ffd60a&label=Sterne)](../../stargazers)
 
 ### [⬇&nbsp; CorsaPlay herunterladen](../../releases/latest)
 
-[English](README.md) · Deutsch · [Anleitung](docs/ANLEITUNG.md) · [Häufige Fragen](docs/FAQ.de.md)
+[English](README.md) · Deutsch · [Anleitung](docs/ANLEITUNG.md) · [Häufige Fragen](docs/FAQ.de.md) · [Mitmachen](CONTRIBUTING.md)
+
+**Kostenlos und Open Source.** Kein Konto, keine Werbung, keine Telemetrie: Alles läuft auf deinem PC, und jede Zeile Code steht hier.
 
 <img src="docs/bilder/de/dashboard-dark.png" alt="CorsaPlay-Dashboard: Karte, Fahrzeugdaten und Musik" width="900"><br><sub>Das Dashboard: Karte mit Tempolimit, Gang, Tempo und Tank, dazu was gerade läuft</sub>
 
@@ -34,7 +37,9 @@ Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto 
 
 📅 **Kalender**: Datum, Feiertage und eigene Termine aus einer `.ics`-Datei.
 
-✨ **Sieht aus wie CarPlay**: Dock, Home-Bildschirm, Dashboard und eine Widget-Seite zum Wischen, hell und dunkel, Seitenpunkte und weiche Übergänge. Deutsch und Englisch.
+💡 **Ambiente**: Ambientelicht für den Bildschirm in jeder Farbe oder passend zum Cover, und die echte Cockpitbeleuchtung des Autos schalten.
+
+✨ **Sieht aus wie CarPlay**: Dock, Home-Bildschirm, Dashboard und eine Widget-Seite zum Wischen, hell und dunkel, farbige, dunkle oder klare Glas-Symbole, Seitenpunkte und weiche Übergänge. Deutsch und Englisch. Bei Rechtslenkern wandert das Dock nach rechts.
 
 🖱️ **Touch per Maus**: einmal einmessen und direkt aufs Display im Cockpit klicken. Wischen durch Ziehen, Karte zoomen mit dem Mausrad.
 
@@ -60,12 +65,24 @@ Danach sitzt CorsaPlay als Symbol neben der Uhr und startet von selbst, wenn AC 
 | Musik vom PC | Fahrzeugdaten und Bordcomputer |
 | ![Dashboard hell](docs/bilder/de/dashboard-light.png) | ![Kalender](docs/bilder/de/calendar.png) |
 | Helle Darstellung | Kalender mit Feiertagen und eigenen Terminen |
+| ![Streckenkarte](docs/bilder/de/track.png) | ![Ambiente](docs/bilder/de/ambient.png) |
+| Streckenkarte aus der Ideallinie des Spiels | Ambientelicht in deiner Farbe |
+| ![Dunkle Symbole](docs/bilder/de/icons-dark.png) | ![Klare Symbole](docs/bilder/de/icons-clear.png) |
+| Dunkle Symbole | Klare Glas-Symbole |
+
+### Die Leiste im Spiel
+
+Maus an den rechten Bildschirmrand: alle Einstellungen, Apps und Ziele, ohne das Auto zu verlassen.
+
+| | | |
+|---|---|---|
+| ![Leiste: Auto-Display](docs/bilder/de/hud-car.png) | ![Leiste: Navi](docs/bilder/de/hud-nav.png) | ![Leiste: Einstellungen](docs/bilder/de/hud-settings.png) |
 
 <p align="center"><img src="docs/bilder/de/ultrawide.png" alt="CorsaPlay auf einem Breitbild-Display" width="900"><br><sub>Breite Displays bekommen mehr Platz: Karte, Fahrzeug und Musik nebeneinander</sub></p>
 
 ## Open Source
 
-CorsaPlay ist Open Source unter der [MIT-Lizenz](LICENSE). Alles, was auf deinem PC läuft, steht in diesem Repository:
+CorsaPlay ist **kostenlos und Open Source** unter der [MIT-Lizenz](LICENSE): nutzen, ändern, weitergeben. Alles, was auf deinem PC läuft, steht in diesem Repository, nichts ist versteckt und nichts wird irgendwohin geschickt:
 
 | Ordner | Inhalt |
 |---|---|
@@ -77,7 +94,7 @@ CorsaPlay ist Open Source unter der [MIT-Lizenz](LICENSE). Alles, was auf deinem
 
 Selbst bauen: Visual Studio 2022 (C++-Desktop), CMake, Node.js 20+. Dann `native\build.ps1`, `cd app && npm install`, `node server.js --demo` und `http://127.0.0.1:47811/preview.html` öffnen. `tools\build-release.ps1` baut das ZIP und mit Inno Setup das Installationsprogramm. Mehr in den [Entwickler-Notizen](docs/ENTWICKLER.md).
 
-Beiträge sind willkommen: Issue oder Pull Request anlegen.
+Beiträge sind willkommen: Fehlerberichte, Display-Bereiche für Autos, Übersetzungen, Code. Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Wenn dir CorsaPlay gefällt, hilft ein ⭐ anderen, es zu finden.
 
 ## Danke
 
