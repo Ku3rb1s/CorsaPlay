@@ -120,6 +120,7 @@ Auf Rennstrecken zeigt die Karte die Strecke aus der Ideallinie des Spiels mit d
 - **Kurvenhinweise** („Leicht links“, „Haarnadel rechts“ …) im Karten-Banner und auf dem Dashboard im Widget rechts oben. Abschaltbar unter Einstellungen → Karte.
 - **Sektoren & Bremspunkte** (ab Werk aus): Sektorlinien quer über die Strecke in Gelb und die Bremspunkte in Rot.
 - Bei hohem Tempo zoomt die Karte heraus, damit du mehr von der Strecke siehst.
+- **Kartentasten** wie in CarPlay: bei Apple Karten ein Tipp auf die Karte zeigt rechts Ton, 2D/3D und Zoom (+ / −) für 8 Sekunden; bei Google Maps stehen die schwarzen Tasten immer rechts unten.
 
 **Die Runden-App:**
 
@@ -149,9 +150,15 @@ CorsaPlay zeigt über Windows, was auf deinem PC läuft: Spotify, Apple Music, Y
 
 ![Musik](bilder/de/music.png)
 
+**Songtext:** oben rechts **Songtext** antippen. Links bleiben Cover und Tasten, rechts läuft der Text mit, die aktuelle Zeile ist weiß (wie bei Apple Music). Die Texte kommen von LRCLIB (lrclib.net, frei, ohne Konto); nicht jeder Titel hat einen. Der Pfeil oben links führt zurück zum Player.
+
+![Songtext](bilder/de/lyrics.png)
+
 Nichts zu sehen? Player starten und etwas abspielen, CorsaPlay erkennt es nach ein paar Sekunden.
 
 **Radio:** die App **Radio** spielt über 100 Sender (Deutschland, UK, USA, I LOVE RADIO). Sender antippen startet ihn, noch einmal antippen stoppt ihn. Die Pfeile neben den Tasten schalten zum vorigen/nächsten Sender, darunter die Lautstärke. Titel und Interpret kommen aus dem Stream, das Cover aus der iTunes-Suche. Startest du das Radio, pausiert Spotify & Co.; spielt die Musik wieder, geht das Radio aus. Der Ton kommt aus deinem PC (Windows-Standardgerät), nicht aus dem Soundsystem des Spiels.
+
+**Klang wie im Auto:** unter Einstellungen → Apps → Radio (oder in der Leiste unter *Radio*). Das Radio klingt dann wie aus den Autolautsprechern: weniger Bass und Höhen, leichter Hall wie im Innenraum, der Ton kommt von vorne aus dem Armaturenbrett (mit Kopfhörern am deutlichsten). Mit dem Tempo wird es lauter, damit es den Motor übertönt.
 
 ![Radio](bilder/de/radio.png)
 

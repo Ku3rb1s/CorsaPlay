@@ -120,6 +120,7 @@ On race tracks the map shows the track from the game's own racing line, with you
 - **Corner hints** ("Slight left", "Hairpin right" …) in the map banner and, on the dashboard, in the widget top right. Switch off under Settings → Map.
 - **Sectors & brake points** (off by default): sector lines across the track in yellow and the braking points in red.
 - At speed the map zooms out so you see more of the track.
+- **Map buttons** like CarPlay: with Apple Maps, tap the map to show sound, 2D/3D and zoom (+ / −) on the right for 8 seconds; with Google Maps the black buttons always sit at the bottom right.
 
 **The Laps app:**
 
@@ -149,9 +150,15 @@ CorsaPlay shows what's playing on your PC via Windows: Spotify, Apple Music, You
 
 ![Music](bilder/en/music.png)
 
+**Lyrics:** tap **Lyrics** at the top right. Cover and controls stay on the left, the lyrics scroll along on the right with the current line in white (like Apple Music). Lyrics come from LRCLIB (lrclib.net, free, no account); not every song has them. The arrow at the top left goes back to the player.
+
+![Lyrics](bilder/en/lyrics.png)
+
 Nothing showing? Start the player and play something; CorsaPlay picks it up within a few seconds.
 
-**Radio:** the **Radio** app plays over 100 stations (Germany, UK, USA, I LOVE RADIO). Tap a station to start it, tap it again to stop. The arrows next to the play button switch to the previous/next station, the volume is below. Title and artist come from the stream, the cover from the iTunes search. Starting the radio pauses Spotify and the like; when music plays again, the radio stops. The sound comes from your PC (Windows default device), not from the game's sound system.
+**Radio:** the **Radio** app plays over 100 stations (Germany, UK, USA, I LOVE RADIO). Tap a station to start it, tap it again to stop. The arrows next to the play button switch to the previous/next station, the volume is below. Title and artist come from the stream, the cover from the iTunes search. Starting the radio pauses Spotify and the like; when music plays again, the radio stops. The sound comes from your PC (Windows default device), not through the game's sound system.
+
+**Car sound:** under Settings → Apps → Radio (or in the sidebar under *Radio*). The radio then sounds like the car speakers: less bass and treble, a little cabin reverb, and the sound comes from the dashboard in front of you (clearest with headphones). It gets louder with speed so it stays above the engine.
 
 ![Radio](bilder/en/radio.png)
 

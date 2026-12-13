@@ -36,7 +36,7 @@ const CLIENT_DIR = path.join(__dirname, "..", "client");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".ttf": "font/ttf" };
 // App-Symbole (PNG, Stil wie CabPlay): die im Paket (client/icons); Dokumente\CorsaPlay\icons ergaenzt nur fehlende
 const ICON_DIRS = [path.join(__dirname, "..", "client", "icons"), path.join(require("os").homedir(), "Documents", "CorsaPlay", "icons")];
-const ICON_RE = /^(corsaplay|a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/;
+const ICON_RE = /^(corsaplay|[bcd]-(settings|radio)|a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/;
 function iconsMsg() {
   const map = {};
   for (const dir of ICON_DIRS) {
@@ -110,6 +110,11 @@ setInterval(() => { const m = calendar.changed(); if (m) for (const c of clients
 // Radio (wie CabPlay): Sender, Lauftext und Cover hier, Ton ueber corsaplay-radio.exe; Musik und Radio schliessen sich aus
 const radio = require("./radio").createRadio({ dataDir: path.join(require("os").homedir(), "Documents", "CorsaPlay"), toDisplays: (m) => toDisplays(m), pauseMedia: () => media.command("pause"), demo: process.argv.includes("--demo-media") });
 media.on("media", (m) => radio.onMedia(m));
+// Songtexte (wie CabPlay, LRCLIB): beim Titelwechsel holen und an die Displays
+const lyrics = require("./lyrics").createLyrics({ toDisplays: (m) => toDisplays(m), demo: process.argv.includes("--demo-media") });
+media.on("media", (m) => lyrics.onMedia(m));
+setImmediate(() => { if (media.state) lyrics.onMedia(media.state); }); // erst wenn die Clients-Liste steht
+setImmediate(() => radio.setCar(!!displayConfig().radioCar)); // Einstellung "Klang wie im Auto" (DISPLAY_CFG steht erst weiter unten)
 if (!process.argv.includes("--demo")) radio.start(); // Senderverzeichnis nicht fuer Vorschau und Screenshots abfragen
 process.on("SIGINT", () => { media.stop(); radio.stop(); process.exit(0); });
 // Updates (wie CabPlay): GitHub-Release pruefen, Installer laden und pruefen, nach dem Spielen still installieren
@@ -187,7 +192,7 @@ function sendDisplayState(c) {
   for (const w of wallpaperMsgs(currentWallpaper())) send(c, w);
   send(c, iconsMsg());
   if (media.art) send(c, media.art);
-  send(c, radio.stationsMsg()); send(c, radio.stateMsg()); send(c, updater.stateMsg());
+  send(c, radio.stationsMsg()); send(c, radio.stateMsg()); send(c, lyrics.stateMsg()); send(c, updater.stateMsg());
   if (trackMap.key) send(c, trackMap.message());
   send(c, calendar.message());
   if (gameMap.ready) send(c, { t: "pois", list: gameMap.pois });
@@ -199,7 +204,7 @@ function sendDisplayState(c) {
 }
 function broadcastDisplays() { const m = displaysMsg(); for (const c of clients) if (c.wantsDisplays) send(c, m); }
 try { fs.watch(DISPLAY_APP, () => pushDisplay(true)); } catch (e) {}
-try { fs.watch(DISPLAY_CFG, () => { pushDisplay(false); sendCarLight(); }); } catch (e) {}
+try { fs.watch(DISPLAY_CFG, () => { pushDisplay(false); sendCarLight(); radio.setCar(!!displayConfig().radioCar); }); } catch (e) {}
 
 // Ambientebeleuchtung im Auto: die native Schicht (version.dll) verbindet sich mit /carlight und faerbt die LED-Leisten.
 // "Aus" = LEDs aus. Nie gewaehlt (kein "ambient" in den Einstellungen) = Farbe aus dem Konfigurator. "Vom Cover" folgt der Musik.
@@ -237,7 +242,7 @@ wss.on("connection", (ws, req) => {
   console.log(`[+${c.id}] ${req.url} ${native ? "(Spiel, native Bruecke)" : "(" + c.agent.slice(0, 40) + ")"} protocol='${ws.protocol}'`);
   send(c, { t: "hello", id: c.id, native, srv: Date.now() });
   if (media.art) send(c, media.art);
-  send(c, radio.stationsMsg()); send(c, radio.stateMsg()); send(c, updater.stateMsg());
+  send(c, radio.stationsMsg()); send(c, radio.stateMsg()); send(c, lyrics.stateMsg()); send(c, updater.stateMsg());
   if (media.state) send(c, Object.assign({}, media.state, { positionMs: media.state.positionMs + (media.state.playing ? Date.now() - media.state.at : 0), at: Date.now() }));
 
   if (/^\/carlight\b/.test(req.url)) { c.carLight = true; send(c, carLightMsg()); }
@@ -511,6 +516,7 @@ setInterval(() => {
   }
   if (!st) st = demoState();
   if (st.source === "demo" && DEMO_EIFEL && gameMap.ready) { const dp = demoEifelPos((Date.now() - t0) / 1000); if (dp) { st.pos = dp; st.session = { track: "eifel", layout: "demo" }; st.car.speed = 68; } }
+  radio.setSpeed(st.car && st.car.speed || 0);
   if (st.source !== source) {
     console.log(st.source === "acevo" ? `[telemetrie] AC EVO verbunden (${st.session.version || "?"}, SM ${st.session.sm || "?"})` : "[telemetrie] Demo-Werte (AC EVO nicht gefunden)");
     source = st.source;

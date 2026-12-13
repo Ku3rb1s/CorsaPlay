@@ -161,12 +161,24 @@ Cover, Titelwechsel). Die Befehle sind noch nicht live getestet.
 ## Radio (wie CabPlay)
 
 `native/media/radio_player.cpp` → `corsaplay-radio.exe`: spielt einen Stream mit `Windows.Media.Playback.MediaPlayer`
-(stdin: `play <url>`, `stop`, `vol <0..1>`, `quit`; stdout: `{"t":"radio-player","s":"opening|buffering|playing|stopped|error"}`).
+(stdin: `play <url>`, `stop`, `vol <0..1>`, `gain <0..2>`, `car on|off`, `quit`; stdout: `{"t":"radio-player","s":"opening|buffering|playing|stopped|error"}`).
 Der CommandManager ist aus, damit der Player nicht in der Windows-Mediensteuerung erscheint (dort bleibt Spotify).
 `app/radio.js`: Senderlisten aus CabPlay (`app/main/radio.js`), wöchentlicher Abgleich mit radio-browser.info (Adresse,
 Logo als PNG/JPG/WebP in `Dokumente\CorsaPlay\radio\logos`), ICY-Lauftext, Cover über die iTunes-Suche, dreimal neu
 verbinden, Lautstärke quadratisch. Radio an → `media.command("pause")`; spielt die Musik, geht das Radio aus.
 Nachrichten: `{t:"radio", …}`, `{t:"radio-stations", list}`; Befehle `{t:"radio", cmd:"play"|"stop"|"toggle"|"step"|"vol"}`.
+
+**Klang wie im Auto** (Einstellung `radioCar`): `car on` spielt den Stream statt über den MediaPlayer über einen
+`AudioGraph`: `MediaSourceAudioInputNode` → Equalizer (90 Hz und 9 kHz abgesenkt, 2,6 kHz etwas angehoben) und Hall
+(12 % nass, 0,35 s) → Mono-`AudioSubmixNode` mit `AudioNodeEmitter` vorne/unten (Raumklang braucht Mono) → Ausgabe.
+Öffnen mit 12 s Zeitlimit. `app/radio.js` schickt `gain` aus dem Tempo (bis +45 % bei 180 km/h).
+
+## Songtexte (wie CabPlay)
+
+`app/lyrics.js`: beim Titelwechsel LRCLIB (`/api/get` mit Album und Dauer, sonst `/api/search`), drei Versuche,
+Cache 100 Titel. Nachricht `{t:"lyrics", key, synced:[[ms, zeile]], plain}` bzw. `loading`/`none`/`instrumental`/`error`;
+`key` = `interpret|titel` klein. Mit `--demo-media` eigene Demo-Zeilen. Anzeige: Musik-App → „Songtext“
+(`musicLyrics`/`paintLyrics` in der Display-App, aktuelle Zeile 300 ms voraus wie CabPlay).
 
 ## Updates
 

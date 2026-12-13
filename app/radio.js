@@ -257,6 +257,17 @@ function createRadio({ dataDir, toDisplays, pauseMedia, demo = false }) {
 
   // ---------------------------------------------------------------- Abspielen (corsaplay-radio.exe)
   let proc = null, startedAt = 0, retries = 0, stopped = false;
+  // "Klang wie im Auto" (Einstellung radioCar): Autolautsprecher-Equalizer, Innenraum-Hall, von vorne; dazu mit dem
+  // Tempo lauter wie in echten Autos (bis +45 % bei 180 km/h), damit das Radio den Motor uebertoent
+  let car = false, gain = 1;
+  function setCar(on) { on = !!on; if (on === car) return; car = on; console.log("[radio] Klang wie im Auto: " + (on ? "an" : "aus")); if (proc) send("car " + (on ? "on" : "off")); setSpeed(lastKmh); }
+  let lastKmh = 0;
+  function setSpeed(kmh) {
+    lastKmh = kmh > 0 ? kmh : 0;
+    const g = car ? 1 + 0.45 * Math.min(1, lastKmh / 180) : 1;
+    if (Math.abs(g - gain) < 0.03 && !(g === 1 && gain !== 1)) return;
+    gain = g; if (proc) send("gain " + g.toFixed(2));
+  }
   function player() {
     if (proc) return proc;
     const exe = PLAYER.find((p) => fs.existsSync(p));
@@ -283,6 +294,8 @@ function createRadio({ dataDir, toDisplays, pauseMedia, demo = false }) {
     p.stderr.on("data", (d) => console.log("[radio] " + String(d).trim()));
     p.on("exit", () => { proc = null; if (!stopped && state.playing) { state.playing = false; state.loading = false; push(); } });
     send("vol " + curve(state.volume));
+    if (car) send("car on");
+    if (gain !== 1) send("gain " + gain.toFixed(2));
     return p;
   }
   const curve = (v) => (Math.max(0, Math.min(100, v)) / 100) ** 2; // wie CabPlay: quadratisch (50 % ~ -12 dB)
@@ -318,7 +331,7 @@ function createRadio({ dataDir, toDisplays, pauseMedia, demo = false }) {
 
   return {
     start() { setTimeout(() => refreshBuiltin().catch(() => {}), 4000); },
-    stateMsg, stationsMsg,
+    stateMsg, stationsMsg, setCar, setSpeed,
     command(m) {
       if (demo) { if (m.cmd === "play" && m.id) state.current = m.id; else if (m.cmd === "toggle" || m.cmd === "stop") state.playing = !state.playing && m.cmd !== "stop"; else if (m.cmd === "vol") state.volume = Math.max(0, Math.min(100, state.volume + (Number(m.delta) || 0))); push(); return; }
       if (m.cmd === "play") play(m.id);
