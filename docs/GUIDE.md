@@ -164,6 +164,14 @@ Nothing showing? Start the player and play something; CorsaPlay picks it up with
 
 **Car sound:** under Settings → Apps → Radio (or in the sidebar under *Radio*). The radio then sounds like the car speakers: less bass and treble, a little cabin reverb, and the sound comes from the dashboard in front of you (clearest with headphones). It gets louder with speed so it stays above the engine.
 
+**Radio on the dashboard:** while the radio is playing (and no other music), the music card on the dashboard shows the station like Spotify: logo or cover, title, station and LIVE. The buttons skip or stop the station, tapping the card opens the radio.
+
+**Now Playing:** like in CabPlay/CarPlay, this app opens the audio app that is playing (radio or music), otherwise the one used last.
+
+**Music icon:** under Settings → Apps → Music: *Automatic* (Spotify icon while Spotify plays, otherwise Apple Music), *Apple Music* or *Spotify*.
+
+**Phone battery and cellular:** under Settings → Display & Brightness → Status bar, like CabPlay: battery *Off*, *Show* (slowly drains) or *Charging (cable)* (green with a bolt, default), plus *Fuel level*. Cellular *Dynamic*, *Always 5G*, *Always LTE* or *Off*. Just for looks.
+
 ![Radio](bilder/en/radio.png)
 
 ## 10. Calendar

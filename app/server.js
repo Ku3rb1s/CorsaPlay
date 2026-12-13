@@ -36,12 +36,15 @@ const CLIENT_DIR = path.join(__dirname, "..", "client");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".ttf": "font/ttf" };
 // App-Symbole (PNG, Stil wie CabPlay): die im Paket (client/icons); Dokumente\CorsaPlay\icons ergaenzt nur fehlende
 const ICON_DIRS = [path.join(__dirname, "..", "client", "icons"), path.join(require("os").homedir(), "Documents", "CorsaPlay", "icons")];
-const ICON_RE = /^(corsaplay|[bcd]-(settings|radio)|a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/;
+const ICON_RE = /^(corsaplay|[bcd]-(settings|radio|nowplaying)|a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/;
+const GLYPH_DIR = path.join(__dirname, "..", "client", "glyphs");
 function iconsMsg() {
   const map = {};
   for (const dir of ICON_DIRS) {
     try { for (const f of fs.readdirSync(dir)) { const k = f.replace(/\.png$/, ""); if (ICON_RE.test(f) && !map[k]) map[k] = "data:image/png;base64," + fs.readFileSync(path.join(dir, f)).toString("base64"); } } catch (e) {}
   }
+  // Zeichen als PNG (tools/render-glyphs.js): Gameface zeigt keine SVG-data-URLs; Schluessel "g:<name>_<farbe>"
+  try { for (const f of fs.readdirSync(GLYPH_DIR)) if (/^[a-z0-9]+_[0-9a-f]{3,6}\.png$/.test(f)) map["g:" + f.slice(0, -4)] = "data:image/png;base64," + fs.readFileSync(path.join(GLYPH_DIR, f)).toString("base64"); } catch (e) {}
   return { t: "icons", map };
 }
 const server = http.createServer((req, res) => {
@@ -125,6 +128,8 @@ updater.start();
 setInterval(() => updater.tick(), 1000);
 let nextId = 1;
 const clients = new Set();
+let calibBy = null; // Client (Seitenleiste), der gerade einmisst
+function endCalib(why) { calibBy = null; for (const d of clients) if (d.display) send(d, { t: "ui", cmd: "calib", i: -1 }); console.log("[touch] Einmessen beendet (" + why + ")"); }
 
 // Display-App: der sichtbare Teil auf den Auto-Bildschirmen kommt live vom Server (client/display-app.js) samt
 // Einstellungen (client/display-config.json). Aenderungen an beiden Dateien gehen sofort an alle Display-Seiten,
@@ -288,6 +293,7 @@ wss.on("connection", (ws, req) => {
       } else { nav.gm = null; }
       for (const d of clients) if (d.display) send(d, { t: "ui", cmd: "overview", on: nav.ov });
     }
+    else if (m.t === "display-ui" && m.cmd === "calib") { if (m.i >= 0) calibBy = c; else if (calibBy) calibBy = null; const u2 = Object.assign({}, m, { t: "ui" }); for (const d of clients) if (d.display) send(d, u2); }
     else if (m.t === "display-ui") { const u = Object.assign({}, m, { t: "ui" }); for (const d of clients) if (d.display) send(d, u); if (m.cmd !== "hover") console.log(`[${c.id}] Display-Bedienung: ${m.app || m.cmd || ""}`); }
     else if (m.t === "display-config-set" && m.cfg && typeof m.cfg === "object") {
       fs.writeFileSync(DISPLAY_CFG, JSON.stringify(m.cfg, null, 2) + "\n"); // fs.watch verteilt es an die Displays
@@ -364,6 +370,7 @@ wss.on("connection", (ws, req) => {
   });
   ws.on("close", (code, reason) => {
     clients.delete(c);
+    if (calibBy === c) endCalib("Seitenleiste getrennt");
     if (c.displayInfo) broadcastDisplays();
     console.log(`[-${c.id}] geschlossen ${code} ${reason}`);
   });

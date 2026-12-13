@@ -488,3 +488,15 @@ Skripte `corsaplay-ws.js` / `corsaplay-display.js`, WebSocket `/corsaplay` mit S
 weiter `evoplay.v1` an, und solange im Spielordner die alte version.dll liegt, pflegt die Installationsprüfung die Skripte
 zusätzlich unter den alten Namen; mit der neuen DLL (`tools\install-test.ps1` bei beendetem Spiel) verschwinden sie.
 Der Projektordner heißt noch `evo-play-proto`.
+
+## Zeichen im Spiel als PNG
+
+Gameface (die Oberfläche im Spiel) zeigt **keine SVG-Bilder** (data-URLs), PNG aber schon (im Spiel bestätigt 13.12.: Leisten-Symbole, Plus/Minus, Zufall/Wiederholen fehlten). Deshalb:
+
+- `tools/render-glyphs.js` rendert alle `CP_ICONS` in den benutzten Farben (#fff, #000, #1c1c1e, #ff6b6b, #0a84ff) als 96-px-PNG nach `client/glyphs/`. Nach jeder Änderung an `CP_ICONS` neu laufen lassen.
+- Der Server schickt sie mit den App-Symbolen (`icons`, Schlüssel `g:<name>_<farbe>`), `cpSvg()` nimmt das PNG, sonst das SVG.
+- Der Auto-Pfeil der Karte (`puck`) und der Ladeblitz sind aus Kästchen und Rand-Dreiecken gebaut.
+
+## Einmessen abbrechen
+
+Esc, Fokusverlust des Fensters und 60 s ohne Klick brechen das Einmessen ab. Der Server merkt sich, welche Leiste einmisst, und nimmt das Ziel auf dem Display weg, wenn diese Verbindung abbricht; eine neu startende Leiste schickt ebenfalls `calib -1`.

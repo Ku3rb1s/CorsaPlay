@@ -164,6 +164,14 @@ Nichts zu sehen? Player starten und etwas abspielen, CorsaPlay erkennt es nach e
 
 **Klang wie im Auto:** unter Einstellungen → Apps → Radio (oder in der Leiste unter *Radio*). Das Radio klingt dann wie aus den Autolautsprechern: weniger Bass und Höhen, leichter Hall wie im Innenraum, der Ton kommt von vorne aus dem Armaturenbrett (mit Kopfhörern am deutlichsten). Mit dem Tempo wird es lauter, damit es den Motor übertönt.
 
+**Radio im Dashboard:** läuft das Radio (und keine andere Musik), zeigt das Musik-Kärtchen im Dashboard den Sender wie bei Spotify: Logo oder Cover, Titel, Sender und LIVE. Die Tasten schalten den Sender weiter oder stoppen ihn, ein Tipp aufs Kärtchen öffnet das Radio.
+
+**Jetzt läuft:** die App wie in CabPlay/CarPlay öffnet die laufende Audio-App (Radio oder Musik), läuft nichts, die zuletzt benutzte.
+
+**Musik-Symbol:** unter Einstellungen → Apps → Musik: *Automatisch* (Spotify-Symbol, wenn Spotify spielt, sonst Apple Music), *Apple Music* oder *Spotify*.
+
+**Handy-Akku und Mobilfunk:** unter Einstellungen → Anzeige & Helligkeit → Statusleiste, wie bei CabPlay: Akku *Aus*, *Anzeigen* (wird langsam leerer) oder *Lädt (Ladekabel)* (grün mit Blitz, ab Werk), dazu *Tankstand*. Mobilfunk *Dynamisch*, *Immer 5G*, *Immer LTE* oder *Aus*. Nur zur Optik.
+
 ![Radio](bilder/de/radio.png)
 
 ## 10. Kalender
