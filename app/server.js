@@ -37,7 +37,6 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
 // App-Symbole (PNG, Stil wie CabPlay): die im Paket (client/icons); Dokumente\CorsaPlay\icons ergaenzt nur fehlende
 const ICON_DIRS = [path.join(__dirname, "..", "client", "icons"), path.join(require("os").homedir(), "Documents", "CorsaPlay", "icons")];
 const ICON_RE = /^(a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/;
-let cockpitInfo = null;
 function iconsMsg() {
   const map = {};
   for (const dir of ICON_DIRS) {
@@ -178,7 +177,6 @@ setTimeout(runInstallCheck, 1500); setInterval(() => { runInstallCheck(); checkG
 function sendDisplayState(c) {
   for (const w of wallpaperMsgs(currentWallpaper())) send(c, w);
   send(c, iconsMsg());
-  if (cockpitInfo) send(c, cockpitInfo);
   if (media.art) send(c, media.art);
   if (trackMap.key) send(c, trackMap.message());
   send(c, calendar.message());
@@ -244,10 +242,6 @@ wss.on("connection", (ws, req) => {
       for (const d of clients) if (d.display) send(d, { t: "ui", cmd: "overview", on: nav.ov });
     }
     else if (m.t === "display-ui") { const u = Object.assign({}, m, { t: "ui" }); for (const d of clients) if (d.display) send(d, u); if (m.cmd !== "hover") console.log(`[${c.id}] Display-Bedienung: ${m.app || m.cmd || ""}`); }
-    // Cockpitbeleuchtung des Spiels: die Seitenleiste (hud.html, dort gibt es ModelCurrentCar) meldet Stufe und Maximum,
-    // das Auto-Display schickt den Wunsch, die Seitenleiste fuehrt ihn mit dem Befehl des Spiels aus
-    else if (m.t === "cockpit-info") { cockpitInfo = { t: "cockpit-info", stage: +m.stage || 0, max: +m.max || 0, min: +m.min || 0 }; for (const d of clients) if (d !== c) send(d, cockpitInfo); }
-    else if (m.t === "cockpit-set" && Number.isFinite(+m.stage)) { const u = { t: "cockpit-set", stage: Math.round(+m.stage) }; for (const d of clients) send(d, u); console.log(`[${c.id}] Cockpitbeleuchtung: Stufe ${u.stage}`); }
     else if (m.t === "display-config-set" && m.cfg && typeof m.cfg === "object") {
       fs.writeFileSync(DISPLAY_CFG, JSON.stringify(m.cfg, null, 2) + "\n"); // fs.watch verteilt es an die Displays
     }

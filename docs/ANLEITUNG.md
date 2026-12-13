@@ -133,8 +133,6 @@ AC EVO liefert selbst keine Sektorzeiten; CorsaPlay misst sie über deine Positi
 
 **Ambiente** (App auf dem Home-Bildschirm) gibt dem CorsaPlay-Bildschirm ein Ambientelicht: eine leuchtende Leiste am oberen und unteren Rand und einen sanften Farbschimmer über dem Hintergrund, wie das Ambiente-Menü im echten Auto. Eine Voreinstellung, **Vom Cover** (folgt dem Cover der laufenden Musik) oder **Eigene** wählen, dazu die Stärke (leicht, mittel, stark). **Eigene** öffnet ein Farbfeld (Farbton von links nach rechts, Sättigung von oben nach unten) mit R/G/B-Reglern und einem Feld, in das du einen Code wie `#3FA9FF` oder `63, 169, 255` tippen oder einfügen kannst; Enter übernimmt ihn. CorsaPlay merkt sich deine letzte eigene Farbe.
 
-**Cockpitbeleuchtung:** Hat das Auto eine, schaltet Ambiente auch die echte Cockpitbeleuchtung des Autos (Aus, 1, 2 …), dieselbe Einstellung wie *Cockpitbeleuchtung* im Auto-Menü des Spiels. Das Spiel bietet dafür nur Stufen.
-
 ![Ambiente](bilder/de/ambient.png)
 
 **Symbol-Stile** (Einstellungen → Darstellung → Symbole) wie in CabPlay: **Farbig**, **Dunkel** (dunkle Kacheln mit farbigen Symbolen) und **Klar** (Glaskacheln mit weißen Symbolen).

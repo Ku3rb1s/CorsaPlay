@@ -37,7 +37,7 @@ Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto 
 
 📅 **Kalender**: Datum, Feiertage und eigene Termine aus einer `.ics`-Datei.
 
-💡 **Ambiente**: Ambientelicht für den Bildschirm in jeder Farbe (Voreinstellungen, Farbfeld oder RGB-Code) oder passend zum Cover, und die echte Cockpitbeleuchtung des Autos schalten.
+💡 **Ambiente**: Ambientelicht für den Bildschirm in jeder Farbe (Voreinstellungen, Farbfeld oder RGB-Code) oder passend zum Cover.
 
 ✨ **Sieht aus wie CarPlay**: Dock, Home-Bildschirm, Dashboard und eine Widget-Seite zum Wischen, hell und dunkel, farbige, dunkle oder klare Glas-Symbole, Seitenpunkte und weiche Übergänge. Deutsch und Englisch. Bei Rechtslenkern wandert das Dock nach rechts.
 
