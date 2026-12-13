@@ -1,0 +1,33 @@
+# Changelog
+
+## 0.2.0 – 2026-12-14
+
+A big update: radio, a settings app, lyrics, a tidier sidebar and many fixes from real in-game testing.
+
+### New
+- **Radio**: over 100 stations (Germany, UK, USA, I LOVE RADIO) with song title and cover from the stream. Optional **car sound**: like the car speakers, from the dashboard, louder with speed.
+- **Radio on the dashboard**: a playing station shows up on the music card like a song (logo or cover, LIVE, controls). A paused station stays there and resumes with Play.
+- **Now Playing** app like in CarPlay: opens whatever is playing (radio or music), otherwise the last used one. Icon in all three styles.
+- **Settings app** on the display like on an iPhone: language, units, light and dark, brightness, icons, widgets, map, software update.
+- **Music**: lyrics that scroll along (LRCLIB), recently played, shuffle and repeat, tap the progress bar to seek.
+- **Status bar like CabPlay**: phone battery (off, shown and slowly draining, or charging with a green bolt, or fuel level) and cellular (dynamic, always 5G, always LTE, off).
+- **Music icon**: automatic (Spotify icon while Spotify plays), Apple Music or Spotify.
+- **Imperial units**: mph, miles, °F, gallons, psi.
+- **Automatic updates**: checks GitHub, verifies the installer (SHA-256) and installs it after you close AC EVO.
+- **Ambient**: colors the car's interior LED lighting live (presets, color field, RGB code or from the album art).
+- Map: CarPlay-style zoom, 2D/3D and sound buttons, speeding warning tone.
+
+### Changed
+- **Sidebar tidied up**: the first tab is now **Start** with Now Playing (music or radio) at the top, then the apps and the status. Settings are split into small groups with a short explanation: General, Display, Home screen, Status bar, Map, Driving aids, Widgets, Radio, Controls.
+- App icons are the CabPlay ones in color, dark and clear glass.
+
+### Fixed
+- **Icons missing in the game**: the game's display engine doesn't show SVG images, so sidebar icons, map plus/minus/sound, shuffle/repeat and settings icons were invisible. All symbols are now PNGs; the car arrow on the map is drawn from shapes.
+- **Calibration**: pressing Esc while re-calibrating left the sidebar and display stuck. Esc, 60 s without a click or closing the sidebar now cancel cleanly, and the server resets the display.
+- **Radio**: the cover of the current song was never shown in the radio app; the heart in I LOVE RADIO showed as an empty box in the game.
+- **Lyrics**: an app error after skipping a track while the lyrics were open.
+- The "car sound" switch always showed off on the display.
+
+## 0.1.0 – 2026-12-13
+
+First public version: dashboard, home screen and widget page like CarPlay; map with Eifel road navigation and race track maps; lap times with sectors; music from your PC; vehicle data; calendar; touch with the mouse; `CorsaPlay.exe` tray app.

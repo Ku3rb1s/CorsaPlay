@@ -15,7 +15,7 @@ A CarPlay-style screen for the center display in the cockpit of **Assetto Corsa 
 
 ### [⬇&nbsp; Download CorsaPlay](../../releases/latest)
 
-English · [Deutsch](README.de.md) · [Guide](docs/GUIDE.md) · [FAQ](docs/FAQ.md) · [Contributing](CONTRIBUTING.md)
+English · [Deutsch](README.de.md) · [Guide](docs/GUIDE.md) · [FAQ](docs/FAQ.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 **Free and open source.** No account, no ads, no telemetry: everything runs on your PC, and every line of code is here.
 
@@ -33,11 +33,11 @@ English · [Deutsch](README.de.md) · [Guide](docs/GUIDE.md) · [FAQ](docs/FAQ.m
 
 🎵 **Music**: whatever is playing on your PC (Spotify, Apple Music, browser and more) with cover, progress and controls, plus **lyrics** that scroll along like in Apple Music (from LRCLIB), **recently played**, shuffle/repeat and tap-to-seek on the progress bar.
 
-📻 **Radio**: over 100 stations (Germany, UK, USA, I LOVE RADIO) with the song title from the stream and its cover. Radio and music never play at the same time. Optional **car sound**: like the car speakers, from the dashboard in front of you, and louder with speed.
+📻 **Radio**: over 100 stations (Germany, UK, USA, I LOVE RADIO) with the song title from the stream and its cover. A playing station shows up on the dashboard like a song, with logo or cover and LIVE, and the **Now Playing** app jumps straight to whatever is playing. Radio and music never play at the same time. Optional **car sound**: like the car speakers, from the dashboard in front of you, and louder with speed.
 
 🚗 **Vehicle**: gear, speed, revs, fuel and range, temperatures, tyres, the drive mode with TC, ABS and ESC. Metric or imperial (mph, miles, °F, gallons).
 
-⚙️ **Settings app**: everything right on the display like on an iPhone: language, units, light and dark, brightness, icons, widgets, map, and software update.
+⚙️ **Settings app**: everything right on the display like on an iPhone, and the same settings neatly grouped in the in-game sidebar: language, units, light and dark, brightness, icons, widgets, map, and software update.
 
 🔄 **Automatic updates**: CorsaPlay checks GitHub for new versions, verifies the installer (SHA-256) and installs it silently after you close AC EVO.
 
@@ -45,7 +45,7 @@ English · [Deutsch](README.de.md) · [Guide](docs/GUIDE.md) · [FAQ](docs/FAQ.m
 
 💡 **Ambient**: changes the color of the car's interior LED lighting live while you drive: presets, color field, RGB code or following the album art.
 
-✨ **Looks like CarPlay**: dock, home screen, dashboard and a widget page to swipe through, light and dark, colored, dark or clear glass icons, page dots and smooth transitions. English and German. The dock moves to the right in right-hand drive cars.
+✨ **Looks like CarPlay**: dock, home screen, dashboard and a widget page to swipe through, light and dark, colored, dark or clear glass icons, page dots and smooth transitions, a status bar with phone battery (charging or draining) and 5G/LTE, and an Apple Music or Spotify icon of your choice. English and German. The dock moves to the right in right-hand drive cars.
 
 🖱️ **Touch with the mouse**: calibrate once and click straight onto the display in the cockpit. Swipe by dragging, zoom the map with the mouse wheel.
 

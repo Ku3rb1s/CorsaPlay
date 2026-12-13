@@ -15,7 +15,7 @@ Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto 
 
 ### [⬇&nbsp; CorsaPlay herunterladen](../../releases/latest)
 
-[English](README.md) · Deutsch · [Anleitung](docs/ANLEITUNG.md) · [Häufige Fragen](docs/FAQ.de.md) · [Mitmachen](CONTRIBUTING.md)
+[English](README.md) · Deutsch · [Anleitung](docs/ANLEITUNG.md) · [Häufige Fragen](docs/FAQ.de.md) · [Änderungen](CHANGELOG.md) · [Mitmachen](CONTRIBUTING.md)
 
 **Kostenlos und Open Source.** Kein Konto, keine Werbung, keine Telemetrie: Alles läuft auf deinem PC, und jede Zeile Code steht hier.
 
@@ -33,11 +33,11 @@ Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto 
 
 🎵 **Musik**: was auf deinem PC läuft (Spotify, Apple Music, Browser und mehr), mit Cover, Fortschritt und Tasten, dazu der **Songtext** mitlaufend wie bei Apple Music (von LRCLIB), **Zuletzt gehört**, Zufall/Wiederholen und Springen per Tipp auf den Fortschritt.
 
-📻 **Radio**: über 100 Sender (Deutschland, UK, USA, I LOVE RADIO) mit dem Titel aus dem Stream und dem passenden Cover. Radio und Musik laufen nie gleichzeitig. Auf Wunsch mit **Klang wie im Auto**: wie aus den Autolautsprechern, von vorne aus dem Armaturenbrett und mit dem Tempo lauter.
+📻 **Radio**: über 100 Sender (Deutschland, UK, USA, I LOVE RADIO) mit dem Titel aus dem Stream und dem passenden Cover. Ein laufender Sender erscheint im Dashboard wie ein Song, mit Logo oder Cover und LIVE, und die App **Jetzt läuft** springt direkt zu dem, was gerade spielt. Radio und Musik laufen nie gleichzeitig. Auf Wunsch mit **Klang wie im Auto**: wie aus den Autolautsprechern, von vorne aus dem Armaturenbrett und mit dem Tempo lauter.
 
 🚗 **Fahrzeug**: Gang, Tempo, Drehzahl, Tank und Reichweite, Temperaturen, Reifen, das Fahrprogramm mit TC, ABS und ESC. Metrisch oder imperial (mph, Meilen, °F, Gallonen).
 
-⚙️ **Einstellungen-App**: alles direkt im Display wie beim iPhone: Sprache, Einheiten, Hell und Dunkel, Helligkeit, Symbole, Widgets, Karte und Softwareupdate.
+⚙️ **Einstellungen-App**: alles direkt im Display wie beim iPhone, dieselben Einstellungen übersichtlich gruppiert auch in der Seitenleiste im Spiel: Sprache, Einheiten, Hell und Dunkel, Helligkeit, Symbole, Widgets, Karte und Softwareupdate.
 
 🔄 **Automatische Updates**: CorsaPlay sucht auf GitHub nach neuen Versionen, prüft den Installer (SHA-256) und installiert ihn still, nachdem du AC EVO beendet hast.
 
@@ -45,7 +45,7 @@ Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto 
 
 💡 **Ambiente**: färbt die LED-Innenbeleuchtung des Autos live beim Fahren: Voreinstellungen, Farbfeld, RGB-Code oder passend zum Cover.
 
-✨ **Sieht aus wie CarPlay**: Dock, Home-Bildschirm, Dashboard und eine Widget-Seite zum Wischen, hell und dunkel, farbige, dunkle oder klare Glas-Symbole, Seitenpunkte und weiche Übergänge. Deutsch und Englisch. Bei Rechtslenkern wandert das Dock nach rechts.
+✨ **Sieht aus wie CarPlay**: Dock, Home-Bildschirm, Dashboard und eine Widget-Seite zum Wischen, hell und dunkel, farbige, dunkle oder klare Glas-Symbole, Seitenpunkte und weiche Übergänge, eine Statusleiste mit Handy-Akku (lädt oder wird leerer) und 5G/LTE, dazu wahlweise das Apple-Music- oder Spotify-Symbol. Deutsch und Englisch. Bei Rechtslenkern wandert das Dock nach rechts.
 
 🖱️ **Touch per Maus**: einmal einmessen und direkt aufs Display im Cockpit klicken. Wischen durch Ziehen, Karte zoomen mit dem Mausrad.
 
