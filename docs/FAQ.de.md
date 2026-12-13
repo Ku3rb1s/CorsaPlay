@@ -34,7 +34,7 @@ Ja. Straßendaten und Ziele gibt es im Spiel nur für das freie Fahren in der Ei
 Das passiert nicht mehr: Auf Strecken mit Ideallinie zeichnet CorsaPlay nur die Linie des Spiels. Nur auf Strecken ohne Ideallinie zeichnet CorsaPlay die Strecke beim Fahren auf; dort gibt eine saubere Runde die beste Karte. Zum Neuanfang die Datei der Strecke in `Dokumente\CorsaPlay\maps` löschen.
 
 ### Kann Ambiente die Innenbeleuchtung des Autos ändern?
-Die Helligkeitsstufe ja: In Autos mit Cockpitbeleuchtung zeigt Ambiente **Cockpitbeleuchtung** (Aus, 1, 2 …), wie im Auto-Menü des Spiels. Die Farbe lässt sich nicht ändern, dafür hat das Spiel keine Einstellung. Die Farbe in Ambiente färbt den CorsaPlay-Bildschirm.
+Die Helligkeitsstufe ja: In Autos mit Cockpitbeleuchtung zeigt Ambiente **Cockpitbeleuchtung** (Aus, 1, 2 …), wie im Auto-Menü des Spiels. Die Farbe lässt sich beim Fahren nicht ändern: Das Spiel bietet sie nur im Fahrzeug-Konfigurator. Die Farbe in Ambiente färbt den CorsaPlay-Bildschirm.
 
 ### Ich fahre einen Rechtslenker, das Dock ist auf der falschen Seite
 Seitenleiste → Einstellungen → Bildschirm → **Rechtslenker**. Gespeichert wird je Auto, das Dock wandert nach rechts.

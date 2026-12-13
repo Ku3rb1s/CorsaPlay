@@ -131,9 +131,9 @@ AC EVO doesn't report sector times itself; CorsaPlay measures them from your pos
 
 ## 8. Ambient and icon styles
 
-**Ambient** (app on the home screen) gives the CorsaPlay screen an ambient light: a glowing strip at the top and bottom edge and a soft tint over the background, like the ambient lighting menu in a real car. Pick a color or **From cover** (follows the album art of what's playing) and the intensity (low, medium, high).
+**Ambient** (app on the home screen) gives the CorsaPlay screen an ambient light: a glowing strip at the top and bottom edge and a soft tint over the background, like the ambient lighting menu in a real car. Pick a preset, **From cover** (follows the album art of what's playing) or **Custom**, and the intensity (low, medium, high). **Custom** opens a color field (hue left to right, saturation top to bottom) with R/G/B sliders and a field where you can type or paste a code such as `#3FA9FF` or `63, 169, 255`; Enter applies it. CorsaPlay remembers your last custom color.
 
-**Cockpit lights:** if the car has them, Ambient also switches the car's real cockpit lighting (Off, 1, 2 …), the same setting as *Cockpit lights* in the game's car menu. The game only offers levels for it, no color.
+**Cockpit lights:** if the car has them, Ambient also switches the car's real cockpit lighting (Off, 1, 2 …), the same setting as *Cockpit lights* in the game's car menu. The game only offers levels for it.
 
 ![Ambient](bilder/en/ambient.png)
 

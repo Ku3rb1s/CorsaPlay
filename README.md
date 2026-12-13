@@ -37,7 +37,7 @@ English · [Deutsch](README.de.md) · [Guide](docs/GUIDE.md) · [FAQ](docs/FAQ.m
 
 📅 **Calendar**: today's date, holidays and your own events from an `.ics` file.
 
-💡 **Ambient**: give the screen an ambient light in any color or following the album art, and switch the car's real cockpit lights.
+💡 **Ambient**: give the screen an ambient light in any color (presets, color field or RGB code) or following the album art, and switch the car's real cockpit lights.
 
 ✨ **Looks like CarPlay**: dock, home screen, dashboard and a widget page to swipe through, light and dark, colored, dark or clear glass icons, page dots and smooth transitions. English and German. The dock moves to the right in right-hand drive cars.
 

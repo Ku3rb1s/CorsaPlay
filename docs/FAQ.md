@@ -34,7 +34,7 @@ Yes. Road data and destinations exist in the game only for the Eifel free roam. 
 It shouldn't anymore: on tracks with racing line data CorsaPlay draws only the game's own line. Only on tracks without it does CorsaPlay record the track while you drive; there a clean lap gives the best map. To start over, delete the track's file in `Documents\CorsaPlay\maps`.
 
 ### Can Ambient change the car's interior lights?
-The brightness level, yes: in cars with cockpit lighting, Ambient shows **Cockpit lights** (Off, 1, 2 …), the same as in the game's car menu. The color can't be changed, the game has no setting for it. The color you pick in Ambient colors the CorsaPlay screen.
+The brightness level, yes: in cars with cockpit lighting, Ambient shows **Cockpit lights** (Off, 1, 2 …), the same as in the game's car menu. The color can't be changed while driving: the game only offers it in the car configurator. The color you pick in Ambient colors the CorsaPlay screen.
 
 ### I drive a right-hand drive car, the dock is on the wrong side
 Sidebar → Settings → Screen → **Right-hand drive**. It's saved per car and puts the dock on the right.
