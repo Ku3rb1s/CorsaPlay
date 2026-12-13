@@ -31,7 +31,7 @@ English · [Deutsch](README.de.md) · [Guide](docs/GUIDE.md) · [FAQ](docs/FAQ.m
 
 ⏱️ **Lap times with sectors**: big lap time with delta, progress through the lap and three sector tiles colored like in motorsport: purple for your best, green for faster than last lap, yellow for slower. Plus your ideal lap from your best sectors.
 
-🎵 **Music**: whatever is playing on your PC (Spotify, Apple Music, browser and more) with cover, progress and controls, plus **lyrics** that scroll along like in Apple Music (from LRCLIB).
+🎵 **Music**: whatever is playing on your PC (Spotify, Apple Music, browser and more) with cover, progress and controls, plus **lyrics** that scroll along like in Apple Music (from LRCLIB), **recently played**, shuffle/repeat and tap-to-seek on the progress bar.
 
 📻 **Radio**: over 100 stations (Germany, UK, USA, I LOVE RADIO) with the song title from the stream and its cover. Radio and music never play at the same time. Optional **car sound**: like the car speakers, from the dashboard in front of you, and louder with speed.
 

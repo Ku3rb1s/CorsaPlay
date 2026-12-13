@@ -5,7 +5,9 @@
 //     {"t":"media","available":true,"app":"Spotify.exe","title":..,"artist":..,"album":..,"playing":true,
 //      "positionMs":..,"durationMs":..,"artId":3}                       (Zustand; Position nur bei Spruengen neu)
 //     {"t":"art","artId":3,"type":"image/jpeg","data":"<base64>"}    (Cover, nur wenn es sich aendert)
-//   stdin:  eine Zeile pro Befehl: toggle | play | pause | next | previous | quit
+//     ... ,"shuffle":0|1|-1,"repeat":0|1|2|-1,"seek":true   (Zufall/Wiederholen: -1 = kann der Player nicht;
+//                                                          Wiederholen 1 = Titel, 2 = Liste; seek = Springen moeglich)
+//   stdin:  eine Zeile pro Befehl: toggle | play | pause | next | previous | shuffle | repeat | seek <ms> | quit
 //
 // Spotify wird bevorzugt, sonst die aktuelle Mediensitzung. Kein API-Key, kein Premium.
 #include <unknwn.h>
@@ -25,6 +27,7 @@
 
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Foundation.Collections.h>
+#include <winrt/Windows.Media.h>
 #include <winrt/Windows.Media.Control.h>
 #include <winrt/Windows.Storage.Streams.h>
 #include <winrt/Windows.Graphics.Imaging.h>
@@ -54,6 +57,8 @@ struct State {
     bool available = false, playing = false;
     std::string app, title, artist, album;
     int64_t positionMs = 0, durationMs = 0;
+    int shuffle = -1, repeat = -1;
+    bool seek = false;
 };
 
 std::string Json(const std::string& s)
@@ -247,6 +252,21 @@ void RunCommand(const GlobalSystemMediaTransportControlsSession& s, const std::s
     else if (c == "pause") s.TryPauseAsync().get();
     else if (c == "next") s.TrySkipNextAsync().get();
     else if (c == "previous") s.TrySkipPreviousAsync().get();
+    else if (c == "shuffle" || c == "repeat") {
+        auto p = s.GetPlaybackInfo(); if (!p) return;
+        if (c == "shuffle") { auto a = p.IsShuffleActive(); s.TryChangeShuffleActiveAsync(!(a && a.Value())).get(); }
+        else {
+            // wie Apple Music: aus -> Liste -> Titel -> aus
+            using M = winrt::Windows::Media::MediaPlaybackAutoRepeatMode;
+            auto r = p.AutoRepeatMode(); M cur = r ? r.Value() : M::None;
+            s.TryChangeAutoRepeatModeAsync(cur == M::None ? M::List : cur == M::List ? M::Track : M::None).get();
+        }
+    } else if (c.rfind("seek ", 0) == 0) {
+        const int64_t ms = std::atoll(c.c_str() + 5);
+        auto t = s.GetTimelineProperties();
+        const int64_t start = t ? t.StartTime().count() : 0; // 100-ns-Ticks
+        s.TryChangePlaybackPositionAsync(start + std::max<int64_t>(0, ms) * 10000).get();
+    }
 }
 }
 
@@ -311,6 +331,14 @@ int main()
                 next.artist = winrt::to_string(props.Artist());
                 next.album = winrt::to_string(props.AlbumTitle());
                 next.playing = playback.PlaybackStatus() == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing;
+                auto ctl = playback.Controls();
+                if (ctl && ctl.IsShuffleEnabled()) { auto a = playback.IsShuffleActive(); next.shuffle = a && a.Value() ? 1 : 0; }
+                if (ctl && ctl.IsRepeatEnabled()) {
+                    auto r = playback.AutoRepeatMode();
+                    using M = winrt::Windows::Media::MediaPlaybackAutoRepeatMode;
+                    next.repeat = !r || r.Value() == M::None ? 0 : r.Value() == M::Track ? 1 : 2;
+                }
+                next.seek = ctl && ctl.IsPlaybackPositionEnabled();
                 using std::chrono::duration_cast;
                 using std::chrono::milliseconds;
                 auto pos = timeline.Position();
@@ -341,14 +369,16 @@ int main()
             const int64_t expected = cur.positionMs + (cur.playing ? 500 : 0);
             const bool seeked = std::llabs(next.positionMs - expected) > 1500;
             const bool changed = first || next.available != cur.available || next.title != cur.title || next.artist != cur.artist ||
-                                 next.album != cur.album || next.playing != cur.playing || next.durationMs != cur.durationMs || seeked;
+                                 next.album != cur.album || next.playing != cur.playing || next.durationMs != cur.durationMs || seeked ||
+                                 next.shuffle != cur.shuffle || next.repeat != cur.repeat || next.seek != cur.seek;
             cur = next;
             if (changed) {
                 first = false;
                 Emit("{\"t\":\"media\",\"available\":" + std::string(cur.available ? "true" : "false") + ",\"app\":" + Json(cur.app) +
                      ",\"title\":" + Json(cur.title) + ",\"artist\":" + Json(cur.artist) + ",\"album\":" + Json(cur.album) +
                      ",\"playing\":" + (cur.playing ? "true" : "false") + ",\"positionMs\":" + std::to_string(cur.positionMs) +
-                     ",\"durationMs\":" + std::to_string(cur.durationMs) + ",\"artId\":" + std::to_string(artKey == trackKey ? artId : 0) + "}");
+                     ",\"durationMs\":" + std::to_string(cur.durationMs) + ",\"artId\":" + std::to_string(artKey == trackKey ? artId : 0) +
+                     ",\"shuffle\":" + std::to_string(cur.shuffle) + ",\"repeat\":" + std::to_string(cur.repeat) + ",\"seek\":" + (cur.seek ? "true" : "false") + "}");
             }
         } catch (const winrt::hresult_error& e) {
             fprintf(stderr, "media session error 0x%08X\n", static_cast<unsigned>(e.code().value));

@@ -89,14 +89,15 @@ if (!process.argv.includes("--no-media") && process.platform === "win32") media.
 // --demo-media: Musik ohne Windows Media Session (fuer Vorschau und Screenshots): eigener Titel und eigenes Cover (app/demo)
 if (process.argv.includes("--demo-media")) {
   const DUR = 214000, covers = [1, 2, 3].map((i) => fs.readFileSync(path.join(__dirname, "demo", "cover-" + i + ".png")).toString("base64"));
-  let playing = true, pos = 64000, at = Date.now(), track = 0;
+  let playing = true, pos = 64000, at = Date.now(), track = 0, shuffle = 1, repeat = 0;
   const TR = [["Night Drive", "CorsaPlay Demo", "Synthwave Laps"], ["Apex", "CorsaPlay Demo", "Synthwave Laps"], ["Pit Lane", "CorsaPlay Demo", "Synthwave Laps"]];
-  const state = () => { const t = TR[track % TR.length]; return { t: "media", available: true, app: "Demo", title: t[0], artist: t[1], album: t[2], playing, positionMs: playing ? pos + Date.now() - at : pos, durationMs: DUR, artId: (track % TR.length) + 1, at: Date.now() }; };
+  const state = () => { const t = TR[track % TR.length]; return { t: "media", available: true, app: "Demo", title: t[0], artist: t[1], album: t[2], playing, positionMs: playing ? pos + Date.now() - at : pos, durationMs: DUR, artId: (track % TR.length) + 1, shuffle, repeat, seek: true, at: Date.now() }; };
   const art = () => ({ t: "art", artId: (track % TR.length) + 1, type: "image/png", data: covers[track % TR.length] });
   media.state = state(); media.art = art();
   media.command = (cmd) => {
     pos = playing ? pos + Date.now() - at : pos; at = Date.now();
-    if (cmd === "toggle") playing = !playing; else if (cmd === "play") playing = true; else if (cmd === "pause") playing = false;
+    if (cmd === "shuffle") shuffle = shuffle ? 0 : 1; else if (cmd === "repeat") repeat = (repeat + 1) % 3; else if (/^seek \d+$/.test(cmd)) pos = Math.min(DUR, +cmd.slice(5));
+    else if (cmd === "toggle") playing = !playing; else if (cmd === "play") playing = true; else if (cmd === "pause") playing = false;
     else if (cmd === "next" || cmd === "previous") { track += cmd === "next" ? 1 : TR.length - 1; pos = 0; media.art = art(); media.emit("art", media.art); }
     media.state = state(); media.emit("media", media.state);
   };

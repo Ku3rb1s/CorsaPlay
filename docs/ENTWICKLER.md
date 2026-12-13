@@ -173,6 +173,12 @@ Nachrichten: `{t:"radio", …}`, `{t:"radio-stations", list}`; Befehle `{t:"radi
 (12 % nass, 0,35 s) → Mono-`AudioSubmixNode` mit `AudioNodeEmitter` vorne/unten (Raumklang braucht Mono) → Ausgabe.
 Öffnen mit 12 s Zeitlimit. `app/radio.js` schickt `gain` aus dem Tempo (bis +45 % bei 180 km/h).
 
+## Musik-Helfer: Zufall, Wiederholen, Springen
+
+`corsaplay-media.exe` meldet zusätzlich `shuffle` (0/1, -1 = kann der Player nicht), `repeat` (0 aus, 1 Titel, 2 Liste, -1) und `seek` (true, wenn der Player Springen erlaubt). Neue Befehle: `shuffle`, `repeat` (aus → Liste → Titel → aus) und `seek <ms>`. Alles über `GlobalSystemMediaTransportControlsSession`, also ohne Spotify-Konto. „Zuletzt gehört“ merkt sich das Display selbst (15 Titel, nur im Speicher).
+
+Screenshots der Seitenleiste: `node tools/hud-shots.js docs/bilder/de de` (bzw. `docs/bilder/en en`), Demo-Server wie bei `tools/screenshots.js`.
+
 ## Songtexte (wie CabPlay)
 
 `app/lyrics.js`: beim Titelwechsel LRCLIB (`/api/get` mit Album und Dauer, sonst `/api/search`), drei Versuche,

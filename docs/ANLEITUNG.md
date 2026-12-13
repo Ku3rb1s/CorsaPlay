@@ -154,6 +154,10 @@ CorsaPlay zeigt über Windows, was auf deinem PC läuft: Spotify, Apple Music, Y
 
 ![Songtext](bilder/de/lyrics.png)
 
+**Zuletzt gehört:** oben rechts antippen: die letzten 15 Titel mit Cover und Uhrzeit, der laufende oben. Die Liste gilt, solange CorsaPlay läuft.
+
+**Zufall, Wiederholen, Springen:** die zwei Tasten unter dem Fortschritt schalten Zufall und Wiederholen (aus → Liste → Titel) im Player um, hervorgehoben = an. Ein Tipp auf den Fortschrittsbalken springt an die Stelle. Das geht über die Windows-Mediensteuerung; kann ein Player etwas davon nicht (z. B. Zufall im Browser), ist die Taste blass.
+
 Nichts zu sehen? Player starten und etwas abspielen, CorsaPlay erkennt es nach ein paar Sekunden.
 
 **Radio:** die App **Radio** spielt über 100 Sender (Deutschland, UK, USA, I LOVE RADIO). Sender antippen startet ihn, noch einmal antippen stoppt ihn. Die Pfeile neben den Tasten schalten zum vorigen/nächsten Sender, darunter die Lautstärke. Titel und Interpret kommen aus dem Stream, das Cover aus der iTunes-Suche. Startest du das Radio, pausiert Spotify & Co.; spielt die Musik wieder, geht das Radio aus. Der Ton kommt aus deinem PC (Windows-Standardgerät), nicht aus dem Soundsystem des Spiels.

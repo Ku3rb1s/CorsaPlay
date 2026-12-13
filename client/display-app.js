@@ -113,6 +113,7 @@ if (isMedia && cfg.grid && document.body) {
 var keep = window.__corsa || (window.__corsa = { app: "dash" });
 if (/[?&]ctl=1/.test(PV)) keep.mapCtlUntil = Date.now() + 864e5; // Screenshots: Kartentasten (Apple) sichtbar
 if (/[?&]lyrics=1/.test(PV)) keep.musicTab = "lyrics"; // Screenshots: Musik mit Songtext
+if (/[?&]hist=1/.test(PV)) keep.musicTab = "history"; // Screenshots: Zuletzt gehört
 if (/[?&]app=(\w+)/.test(PV) && !keep.pvApp) keep.app = keep.pvApp = /app=(\w+)/.exec(PV)[1]; // Vorschau/Screenshots: mit dieser App starten
 // Toene: Gameface spielt WAV (getestet 13.12.); kurzer Zweiklang als data:-URL, einmal erzeugt
 // Warntoene genau wie CabPlay (ui/src/08a-blitzer.js, TONES): [Start s, Frequenz Hz, Dauer s], Dreieckswelle,
@@ -177,7 +178,7 @@ function box(parent, x, y, w, h, css) {
 // textContent-Stellen; Zahlen ohne Buchstaben gehen sofort durch. Erst ganze Texte, dann feste Muster (Kurven, Runden,
 // Zeiten, Datum) – frei uebersetzt wird nichts, damit Songtitel, Orts- und Streckennamen unberuehrt bleiben.
 var DEC = cfg.lang === "de" ? "," : "."; // Dezimalzeichen: Deutsch Komma, Englisch Punkt
-var LANG = cfg.lang, TR_EN = {"Ambiente":"Ambient","Töne":"Sounds","Warnton ein":"Warning on","Softwareupdate verfügbar":"Software Update Available","Info":"About","Name":"Name","Version":"Version","Verbindung":"Connection","Kartenstil":"Map style","CorsaPlay ist ein Fan-Projekt und nicht mit Apple, Google oder KUNOS Simulazioni verbunden.":"CorsaPlay is a fan project and not affiliated with Apple, Google or KUNOS Simulazioni.","Wie CabPlay: zweimal Piep, wenn du mehr als 5 km/h über dem Tempolimit fährst, solange du zu schnell bist alle 8 Sekunden wieder.":"Two beeps when you drive more than 5 km/h over the speed limit, repeated every 8 seconds while you stay too fast.","Softwareupdate":"Software Update","Update":"Update","Suche nach Updates …":"Checking for updates …","Wird geladen …":"Downloading …","Wird installiert, sobald AC EVO beendet ist":"Installs once AC EVO is closed","Geladen und geprüft · bereit zur Installation":"Downloaded and verified · ready to install","Neue Version verfügbar":"New version available","Neue Version auf GitHub (Releases)":"New version on GitHub (Releases)","Wird installiert …":"Installing …","CorsaPlay ist auf dem neuesten Stand":"CorsaPlay is up to date","Prüfen nicht möglich":"Could not check","Noch nicht geprüft":"Not checked yet","Installation abbrechen":"Cancel installation","Nach dem Spielen installieren":"Install after playing","Jetzt suchen":"Check now","CorsaPlay sucht alle 6 Stunden selbst. Der Installer wird geprüft (SHA-256) und erst nach dem Beenden von AC EVO still installiert, danach startet CorsaPlay neu.":"CorsaPlay checks every 6 hours. The installer is verified (SHA-256) and installed silently only after AC EVO is closed, then CorsaPlay restarts.","Radio":"Radio","Deutschland":"Germany","UK":"UK","USA":"USA","I LOVE":"I LOVE","Live":"Live","Verbinde …":"Connecting …","Internetradio":"Internet radio","Radio aus":"Radio off","Sender nicht erreichbar":"Station unreachable","Senderliste wird geladen …":"Loading stations …","Einrichtung":"Setup","Eingemessen":"Calibrated","Nicht eingemessen  ›":"Not calibrated  ›","Auto":"Car","Touch per Maus":"Mouse touch","Die zwei kleinen Kacheln auf der Seite Widgets. Alles hier gibt es auch in der App Einstellungen im Auto-Display.":"The two small tiles on the Widgets page. Everything here is also in the Settings app on the car display.","Verrutscht der Klickpunkt, reicht meist „Mitte nachjustieren“: einmal auf die Mitte des Kreuzes klicken.":"If clicks are off, “Re-center” is usually enough: click once on the center of the cross.","Einmal je Auto die vier Ecken des Displays anklicken. Danach wirken Mausklicks aufs Display wie Touch.":"Click the four corners of the display once per car. After that, mouse clicks on the display work like touch.","Nur nötig, wenn CorsaPlay nicht genau im Display sitzt. Gilt nur für dieses Auto.":"Only needed if CorsaPlay does not fit the display exactly. Applies to this car only.","Die Taste „Display Page Cycle“ schaltet im Spiel auch den Tacho um.":"The “Display Page Cycle” button also switches the gauges in the game.","Allgemein":"General","Anzeige & Helligkeit":"Display & Brightness","Home-Bildschirm & App-Icons":"Home Screen & App Icons","Darstellung":"Appearance","Mit dem Spiel verbunden":"Connected to the game","Nicht verbunden":"Not connected","Metrisch (km/h, km, °C, l)":"Metric (km/h, km, °C, l)","Imperial (mph, mi, °F, gal)":"Imperial (mph, mi, °F, gal)","Nachts (Spielzeit 20 bis 6 Uhr) oder mit Licht zusätzlich dunkler.":"At night (game time 8 pm to 6 am) or with lights on, extra dark.","Die zwei kleinen Kacheln auf der Seite Widgets.":"The two small tiles on the Widgets page.","Der Warnton kommt, wenn man länger deutlich zu schnell fährt.":"The tone plays when you drive clearly too fast for a while.","Metrisch":"Metric","Imperial":"Imperial","EINHEITEN & SPRACHE":"UNITS & LANGUAGE","Einheiten":"Units","Eigene":"Custom","#RRGGBB oder R, G, B":"#RRGGBB or R, G, B","Innenbeleuchtung im Auto":"Car interior lighting","Vom Cover":"From cover","Weiß":"White","Rot":"Red","Orange":"Orange","Gelb":"Yellow","Grün":"Green","Türkis":"Teal","Indigo":"Indigo","Violett":"Purple","Pink":"Pink","Leicht":"Low","Stark":"High","Stärke":"Intensity","Als Nächstes":"Up Next","Rechtslenker":"Right-hand drive","Als Naechstes":"Up Next","Andere Fahrzeuge":"Other cars","Angekommen":"Arrived","Ankunft":"Arrival","Anzeigen":"Show","Apple Karten":"Apple Maps","Apps":"Apps","Art":"Type","Aus":"Off","Auto-Display":"Car display","AUTO-DISPLAY":"CAR DISPLAY","Automatisch":"Automatic","Beenden":"Quit","Bereich anpassen":"Adjust area","Beste Runde":"Best lap","Bitte wenden":"Make a U-turn","Blau":"Blue","Breite":"Width","CorsaPlay verwenden":"Use CorsaPlay","CorsaPlay-Bereich":"CorsaPlay area","Dann":"Then","Der Straße folgen":"Follow the road","Display aus":"Display off","Display-Seite wechseln":"Change display page","Dunkel":"Dark","Einmessen":"Calibrate","Einstellungen":"Settings","Fahrmodus zeigen":"Show drive mode","Fahrzeug":"Vehicle","Farbe":"Color","Farbig":"Color","Favorit":"Favorite","Gang":"Gear","Ganze Seite":"Whole page","Garagen":"Garages","Geradeaus":"Straight ahead","Gesamt":"Total","Griff am Rand":"Edge handle","Hell":"Light","Hell / Dunkel":"Light / Dark","Helligkeit":"Brightness","Heute keine Termine":"No events today","Hintergrund":"Background","Hotels":"Hotels","Höhe":"Height","JETZT LÄUFT":"NOW PLAYING","Jetzt läuft":"Now Playing","Jetzt laeuft":"Now Playing","Kalender":"Calendar","Karte":"Map","Karten":"Maps","Karte aus den Spieldaten nicht verfügbar":"Map from game data not available","Karte wird beim Fahren aufgezeichnet":"Map is recorded while driving","Karte wird geladen …":"Loading map …","Kein Ziel":"No destination","Keine Position vom Spiel":"No position from the game","Keine Termine":"No events","Keine Wiedergabe":"Not playing","Keine weiteren Termine in den nächsten 7 Tagen":"No more events in the next 7 days","Klar":"Clear","Klicks aufs Display":"Clicks on display","Kreisverkehr":"Roundabout","Kurvenhinweise":"Corner hints","Leerlauf":"Neutral","Letzte Runde":"Last lap","Links":"Left","Links abbiegen":"Turn left","Linkskurve":"Left bend","Liter":"Liters","Los":"Go","Maus vom Rand weg schließt die Leiste. Ein Ziel aus der Spielkarte (M) übernimmt CorsaPlay automatisch.":"Move the mouse away to close. A destination set on the game map (M) is used automatically.","Mitte nachjustieren":"Re-center","Mittel":"Medium","Musik":"Music","NAVI · EIFEL":"NAV · EIFEL","Nach Scheinwerfer":"By headlights","Nach Uhrzeit":"By time of day","Nach Update prüfen":"Check for update","Nachts dunkler":"Darker at night","Nah":"Near","Navi":"Nav","Neu einmessen":"Recalibrate","Neue Bestzeit":"New best lap","Neue Strecke":"New track","Oben":"Top","Orte":"Places","Position":"Position","Prognose":"Forecast","Raster zum Einstellen":"Grid for adjusting","Rechts":"Right","Rechts abbiegen":"Turn right","Rechtskurve":"Right bend","Reichweite":"Range","Reifen":"Tires","Restaurants":"Restaurants","Route wird berechnet …":"Calculating route …","Routenübersicht":"Route overview","Runde":"Lap","Runde & Sektoren":"Lap & sectors","Runden":"Laps","Rückwärts":"Reverse","Sehenswertes":"Sights","Seitenleiste":"Sidebar","Sektoren & Bremspunkte":"Sectors & brake points","Spiegeln":"Mirror","Spieldaten nach einem Update nicht lesbar – die Karte ist vom letzten Stand.":"Game data unreadable after an update – the map is from the last version.","Spotify oder einen anderen Player starten":"Start Spotify or another player","Spotify starten":"Start Spotify","Sprit":"Fuel","Sprit wird knapp":"Fuel is running low","Stil":"Style","Strecke":"Track","Symbole":"Icons","TOUCH PER MAUS":"MOUSE TOUCH","Tank":"Fuel","Tankstelle in der Nähe":"Nearby gas station","Tankstellen":"Gas stations","Taste wechselt App":"Button switches app","Tempo":"Speed","Termine":"Events","Treffpunkte":"Meeting points","Uhr":"Clock","Uhr II":"Clock II","Unten":"Bottom","Verbrauch Ø":"Avg consumption","Warnton bei zu schnell":"Speeding warning tone","Warteschlange und Jam":"Queue and Jam","Wasser · Öl":"Water · Oil","Weit":"Far","Weiter auf der Strecke":"Continue on the track","Weiter zum Ziel":"Continue to destination","Wenden":"U-turn","Widget links":"Left widget","Widget rechts":"Right widget","Wie Darstellung":"Match appearance","Zeiger anzeigen":"Show pointer","Ziel":"Destination","Ziel erreicht":"Destination reached","Zuletzt":"Recent","Zuletzt gehört":"Recently played","Min.":"min","Zurück":"Back","alle Autos":"all cars","kein Fahrzeug":"no vehicle","Öldruck":"Oil pressure","Übernehmen":"Apply","Übersicht":"Overview","wird beim Fahren aufgezeichnet":"recorded while driving","Songtext":"Lyrics","Klang wie im Auto":"Car sound","Das Radio klingt wie aus den Autolautsprechern: weniger Bass und Höhen, leichter Hall wie im Innenraum, der Ton kommt von vorne aus dem Armaturenbrett (mit Kopfhörern am deutlichsten). Mit dem Tempo wird es lauter, damit es den Motor übertönt. Der Ton läuft neben dem Spiel her, nicht über dessen Soundsystem.":"The radio sounds like it comes from the car speakers: less bass and treble, a little cabin reverb, and the sound comes from the front, from the dashboard (clearest with headphones). It gets louder with speed so it stays above the engine. The sound plays alongside the game, not through its sound system.","Gerade läuft nichts.":"Nothing is playing.","Songtext wird gesucht …":"Searching for lyrics …","Der Songtext-Dienst ist gerade nicht erreichbar.":"The lyrics service is unavailable right now.","Instrumental – ohne Text.":"Instrumental – no lyrics.","Für diesen Titel gibt es keinen Songtext.":"No lyrics for this song.","Leicht links halten":"Keep slightly left","Leicht rechts halten":"Keep slightly right","Scharf links abbiegen":"Turn sharp left","Scharf rechts abbiegen":"Turn sharp right","Display":"Display","Sprache":"Language","DARSTELLUNG":"APPEARANCE","KARTE":"MAP","WIDGETS":"WIDGETS","LENKRAD":"STEERING WHEEL","NAVI":"NAV","ZIEL":"DESTINATION","Start":"Start","Demo":"Demo","Verbunden":"Connected","Getrennt":"Disconnected"};
+var LANG = cfg.lang, TR_EN = {"Ambiente":"Ambient","Töne":"Sounds","Warnton ein":"Warning on","Softwareupdate verfügbar":"Software Update Available","Info":"About","Name":"Name","Version":"Version","Verbindung":"Connection","Kartenstil":"Map style","CorsaPlay ist ein Fan-Projekt und nicht mit Apple, Google oder KUNOS Simulazioni verbunden.":"CorsaPlay is a fan project and not affiliated with Apple, Google or KUNOS Simulazioni.","Wie CabPlay: zweimal Piep, wenn du mehr als 5 km/h über dem Tempolimit fährst, solange du zu schnell bist alle 8 Sekunden wieder.":"Two beeps when you drive more than 5 km/h over the speed limit, repeated every 8 seconds while you stay too fast.","Softwareupdate":"Software Update","Update":"Update","Suche nach Updates …":"Checking for updates …","Wird geladen …":"Downloading …","Wird installiert, sobald AC EVO beendet ist":"Installs once AC EVO is closed","Geladen und geprüft · bereit zur Installation":"Downloaded and verified · ready to install","Neue Version verfügbar":"New version available","Neue Version auf GitHub (Releases)":"New version on GitHub (Releases)","Wird installiert …":"Installing …","CorsaPlay ist auf dem neuesten Stand":"CorsaPlay is up to date","Prüfen nicht möglich":"Could not check","Noch nicht geprüft":"Not checked yet","Installation abbrechen":"Cancel installation","Nach dem Spielen installieren":"Install after playing","Jetzt suchen":"Check now","CorsaPlay sucht alle 6 Stunden selbst. Der Installer wird geprüft (SHA-256) und erst nach dem Beenden von AC EVO still installiert, danach startet CorsaPlay neu.":"CorsaPlay checks every 6 hours. The installer is verified (SHA-256) and installed silently only after AC EVO is closed, then CorsaPlay restarts.","Radio":"Radio","Deutschland":"Germany","UK":"UK","USA":"USA","I LOVE":"I LOVE","Live":"Live","Verbinde …":"Connecting …","Internetradio":"Internet radio","Radio aus":"Radio off","Sender nicht erreichbar":"Station unreachable","Senderliste wird geladen …":"Loading stations …","Einrichtung":"Setup","Eingemessen":"Calibrated","Nicht eingemessen  ›":"Not calibrated  ›","Auto":"Car","Touch per Maus":"Mouse touch","Die zwei kleinen Kacheln auf der Seite Widgets. Alles hier gibt es auch in der App Einstellungen im Auto-Display.":"The two small tiles on the Widgets page. Everything here is also in the Settings app on the car display.","Verrutscht der Klickpunkt, reicht meist „Mitte nachjustieren“: einmal auf die Mitte des Kreuzes klicken.":"If clicks are off, “Re-center” is usually enough: click once on the center of the cross.","Einmal je Auto die vier Ecken des Displays anklicken. Danach wirken Mausklicks aufs Display wie Touch.":"Click the four corners of the display once per car. After that, mouse clicks on the display work like touch.","Nur nötig, wenn CorsaPlay nicht genau im Display sitzt. Gilt nur für dieses Auto.":"Only needed if CorsaPlay does not fit the display exactly. Applies to this car only.","Die Taste „Display Page Cycle“ schaltet im Spiel auch den Tacho um.":"The “Display Page Cycle” button also switches the gauges in the game.","Allgemein":"General","Anzeige & Helligkeit":"Display & Brightness","Home-Bildschirm & App-Icons":"Home Screen & App Icons","Darstellung":"Appearance","Mit dem Spiel verbunden":"Connected to the game","Nicht verbunden":"Not connected","Metrisch (km/h, km, °C, l)":"Metric (km/h, km, °C, l)","Imperial (mph, mi, °F, gal)":"Imperial (mph, mi, °F, gal)","Nachts (Spielzeit 20 bis 6 Uhr) oder mit Licht zusätzlich dunkler.":"At night (game time 8 pm to 6 am) or with lights on, extra dark.","Die zwei kleinen Kacheln auf der Seite Widgets.":"The two small tiles on the Widgets page.","Der Warnton kommt, wenn man länger deutlich zu schnell fährt.":"The tone plays when you drive clearly too fast for a while.","Metrisch":"Metric","Imperial":"Imperial","EINHEITEN & SPRACHE":"UNITS & LANGUAGE","Einheiten":"Units","Eigene":"Custom","#RRGGBB oder R, G, B":"#RRGGBB or R, G, B","Innenbeleuchtung im Auto":"Car interior lighting","Vom Cover":"From cover","Weiß":"White","Rot":"Red","Orange":"Orange","Gelb":"Yellow","Grün":"Green","Türkis":"Teal","Indigo":"Indigo","Violett":"Purple","Pink":"Pink","Leicht":"Low","Stark":"High","Stärke":"Intensity","Als Nächstes":"Up Next","Rechtslenker":"Right-hand drive","Als Naechstes":"Up Next","Andere Fahrzeuge":"Other cars","Angekommen":"Arrived","Ankunft":"Arrival","Anzeigen":"Show","Apple Karten":"Apple Maps","Apps":"Apps","Art":"Type","Aus":"Off","Auto-Display":"Car display","AUTO-DISPLAY":"CAR DISPLAY","Automatisch":"Automatic","Beenden":"Quit","Bereich anpassen":"Adjust area","Beste Runde":"Best lap","Bitte wenden":"Make a U-turn","Blau":"Blue","Breite":"Width","CorsaPlay verwenden":"Use CorsaPlay","CorsaPlay-Bereich":"CorsaPlay area","Dann":"Then","Der Straße folgen":"Follow the road","Display aus":"Display off","Display-Seite wechseln":"Change display page","Dunkel":"Dark","Einmessen":"Calibrate","Einstellungen":"Settings","Fahrmodus zeigen":"Show drive mode","Fahrzeug":"Vehicle","Farbe":"Color","Farbig":"Color","Favorit":"Favorite","Gang":"Gear","Ganze Seite":"Whole page","Garagen":"Garages","Geradeaus":"Straight ahead","Gesamt":"Total","Griff am Rand":"Edge handle","Hell":"Light","Hell / Dunkel":"Light / Dark","Helligkeit":"Brightness","Heute keine Termine":"No events today","Hintergrund":"Background","Hotels":"Hotels","Höhe":"Height","JETZT LÄUFT":"NOW PLAYING","Jetzt läuft":"Now Playing","Jetzt laeuft":"Now Playing","Kalender":"Calendar","Karte":"Map","Karten":"Maps","Karte aus den Spieldaten nicht verfügbar":"Map from game data not available","Karte wird beim Fahren aufgezeichnet":"Map is recorded while driving","Karte wird geladen …":"Loading map …","Kein Ziel":"No destination","Keine Position vom Spiel":"No position from the game","Keine Termine":"No events","Keine Wiedergabe":"Not playing","Keine weiteren Termine in den nächsten 7 Tagen":"No more events in the next 7 days","Klar":"Clear","Klicks aufs Display":"Clicks on display","Kreisverkehr":"Roundabout","Kurvenhinweise":"Corner hints","Leerlauf":"Neutral","Letzte Runde":"Last lap","Links":"Left","Links abbiegen":"Turn left","Linkskurve":"Left bend","Liter":"Liters","Los":"Go","Maus vom Rand weg schließt die Leiste. Ein Ziel aus der Spielkarte (M) übernimmt CorsaPlay automatisch.":"Move the mouse away to close. A destination set on the game map (M) is used automatically.","Mitte nachjustieren":"Re-center","Mittel":"Medium","Musik":"Music","NAVI · EIFEL":"NAV · EIFEL","Nach Scheinwerfer":"By headlights","Nach Uhrzeit":"By time of day","Nach Update prüfen":"Check for update","Nachts dunkler":"Darker at night","Nah":"Near","Navi":"Nav","Neu einmessen":"Recalibrate","Neue Bestzeit":"New best lap","Neue Strecke":"New track","Oben":"Top","Orte":"Places","Position":"Position","Prognose":"Forecast","Raster zum Einstellen":"Grid for adjusting","Rechts":"Right","Rechts abbiegen":"Turn right","Rechtskurve":"Right bend","Reichweite":"Range","Reifen":"Tires","Restaurants":"Restaurants","Route wird berechnet …":"Calculating route …","Routenübersicht":"Route overview","Runde":"Lap","Runde & Sektoren":"Lap & sectors","Runden":"Laps","Rückwärts":"Reverse","Sehenswertes":"Sights","Seitenleiste":"Sidebar","Sektoren & Bremspunkte":"Sectors & brake points","Spiegeln":"Mirror","Spieldaten nach einem Update nicht lesbar – die Karte ist vom letzten Stand.":"Game data unreadable after an update – the map is from the last version.","Spotify oder einen anderen Player starten":"Start Spotify or another player","Spotify starten":"Start Spotify","Sprit":"Fuel","Sprit wird knapp":"Fuel is running low","Stil":"Style","Strecke":"Track","Symbole":"Icons","TOUCH PER MAUS":"MOUSE TOUCH","Tank":"Fuel","Tankstelle in der Nähe":"Nearby gas station","Tankstellen":"Gas stations","Taste wechselt App":"Button switches app","Tempo":"Speed","Termine":"Events","Treffpunkte":"Meeting points","Uhr":"Clock","Uhr II":"Clock II","Unten":"Bottom","Verbrauch Ø":"Avg consumption","Warnton bei zu schnell":"Speeding warning tone","Warteschlange und Jam":"Queue and Jam","Wasser · Öl":"Water · Oil","Weit":"Far","Weiter auf der Strecke":"Continue on the track","Weiter zum Ziel":"Continue to destination","Wenden":"U-turn","Widget links":"Left widget","Widget rechts":"Right widget","Wie Darstellung":"Match appearance","Zeiger anzeigen":"Show pointer","Ziel":"Destination","Ziel erreicht":"Destination reached","Zuletzt":"Recent","Zuletzt gehört":"Recently played","Min.":"min","Zurück":"Back","alle Autos":"all cars","kein Fahrzeug":"no vehicle","Öldruck":"Oil pressure","Übernehmen":"Apply","Übersicht":"Overview","wird beim Fahren aufgezeichnet":"recorded while driving","Songtext":"Lyrics","Noch nichts gehört.":"Nothing played yet.","Klang wie im Auto":"Car sound","Das Radio klingt wie aus den Autolautsprechern: weniger Bass und Höhen, leichter Hall wie im Innenraum, der Ton kommt von vorne aus dem Armaturenbrett (mit Kopfhörern am deutlichsten). Mit dem Tempo wird es lauter, damit es den Motor übertönt. Der Ton läuft neben dem Spiel her, nicht über dessen Soundsystem.":"The radio sounds like it comes from the car speakers: less bass and treble, a little cabin reverb, and the sound comes from the front, from the dashboard (clearest with headphones). It gets louder with speed so it stays above the engine. The sound plays alongside the game, not through its sound system.","Gerade läuft nichts.":"Nothing is playing.","Songtext wird gesucht …":"Searching for lyrics …","Der Songtext-Dienst ist gerade nicht erreichbar.":"The lyrics service is unavailable right now.","Instrumental – ohne Text.":"Instrumental – no lyrics.","Für diesen Titel gibt es keinen Songtext.":"No lyrics for this song.","Leicht links halten":"Keep slightly left","Leicht rechts halten":"Keep slightly right","Scharf links abbiegen":"Turn sharp left","Scharf rechts abbiegen":"Turn sharp right","Display":"Display","Sprache":"Language","DARSTELLUNG":"APPEARANCE","KARTE":"MAP","WIDGETS":"WIDGETS","LENKRAD":"STEERING WHEEL","NAVI":"NAV","ZIEL":"DESTINATION","Start":"Start","Demo":"Demo","Verbunden":"Connected","Getrennt":"Disconnected"};
 var TR_DAY = { Montag: "Monday", Dienstag: "Tuesday", Mittwoch: "Wednesday", Donnerstag: "Thursday", Freitag: "Friday", Samstag: "Saturday", Sonntag: "Sunday",
   "Mo.": "Mon", "Di.": "Tue", "Mi.": "Wed", "Do.": "Thu", "Fr.": "Fri", "Sa.": "Sat", "So.": "Sun", "MO.": "MON", "DI.": "TUE", "MI.": "WED", "DO.": "THU", "FR.": "FRI", "SA.": "SAT", "SO.": "SUN" };
 var TR_MON = { Januar: "January", Februar: "February", "März": "March", April: "April", Mai: "May", Juni: "June", Juli: "July", August: "August", September: "September",
@@ -1609,6 +1610,7 @@ function musicLyrics() {
   refs.artist = txt(scr, Lx, y + k(3.4), lw, k(2.8), "color:rgba(255,255,255,0.75);text-align:center;font-size:" + k(2.2) + "px;");
   refs.barBg = box(scr, Lx, y + k(8), lw, k(0.8), "background:rgba(255,255,255,0.3);border-radius:" + k(0.4) + "px;");
   refs.bar = box(refs.barBg, 0, 0, 0, k(0.8), "background:#fff;border-radius:" + k(0.4) + "px;"); refs.barW = lw;
+  seekZone(Lx, y + k(8), lw);
   refs.tp = transport(scr, Lx + lw / 2, y + k(14), k(3.4), "#fff", Math.min(lw * 0.3, k(11)));
   // Textbereich: Ausschnitt mit verschiebbarem Inhalt
   var ax = Lx + lw + k(5), aw = AW - Rr - ax, ay = k(2), ah = bottom - ay;
@@ -1626,6 +1628,13 @@ function lyricsState() {
   if (l.synced && l.synced.length) return { synced: l.synced, key: key + "#s" };
   if (l.plain) return { plain: l.plain.split(/\r?\n/), key: key + "#p" };
   return { msg: "Für diesen Titel gibt es keinen Songtext." };
+}
+// Tippen auf den Fortschrittsbalken springt an die Stelle (wenn der Player das kann, Windows-Mediensteuerung)
+function seekZone(x, y, w) {
+  tap(box(scr, x, y - k(2.4), w, k(5.6), "pointer-events:none;"), function (fx) {
+    var m = API.shared.music; if (!m || !m.available || !m.seek || !(m.durationMs > 0)) return;
+    API.send({ t: "media", cmd: "seek " + Math.round(fx * m.durationMs) });
+  });
 }
 function paintLyrics() {
   var L = refs.ly; if (!L) return;
@@ -1657,11 +1666,46 @@ function paintLyrics() {
   var tgt = i < 0 ? L.h * 0.38 : L.lines[i].y + L.lines[i].h / 2;
   L.cont.style.transform = "translateY(" + Math.round(L.h * 0.4 - tgt) + "px)";
 }
+// "Zuletzt gehört" wie CabPlay (07-musik.js renderHistory): die letzten 15 Titel mit Cover und Uhrzeit, der laufende oben
+function noteHist() {
+  var m = API.shared.music; if (!m || !m.available || !m.title) return;
+  var H = keep.hist || (keep.hist = []), key = m.title + "|" + (m.artist || ""), isNew = false;
+  if (!H.length || H[0].key !== key) {
+    for (var i = H.length - 1; i >= 0; i--) if (H[i].key === key) H.splice(i, 1);
+    var d = new Date(); H.unshift({ key: key, title: m.title, artist: m.artist || "", art: "", at: ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) });
+    if (H.length > 15) H.length = 15; isNew = true;
+  }
+  if (!H[0].art && API.shared.coverUrl && m.artId === API.shared.coverId) { H[0].art = API.shared.coverUrl; isNew = true; }
+  if (isNew && root && keep.app === "music" && keep.musicTab === "history") go("music");
+}
+function musicHistory() {
+  refs.bg = box(scr, -k(3), -k(3), AW + k(6), AH + k(6), "background-size:cover;background-position:center;");
+  box(scr, 0, 0, AW, AH, "background:linear-gradient(180deg,rgba(0,0,0,0.42),rgba(0,0,0,0.6));");
+  var glassBtn = "box-sizing:border-box;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);box-shadow:0 " + k(0.4) + "px " + k(1.2) + "px rgba(0,0,0,0.18);";
+  var bs = k(6.2), back = box(scr, FREE + k(1.6), k(1.6), bs, bs, "z-index:5;border-radius:50%;" + glassBtn);
+  box(back, bs * 0.4, bs * 0.49, bs * 0.3, k(0.5), "background:#fff;transform-origin:0 50%;transform:rotate(-45deg);border-radius:" + k(0.25) + "px;");
+  box(back, bs * 0.4, bs * 0.45, bs * 0.3, k(0.5), "background:#fff;transform-origin:0 50%;transform:rotate(45deg);border-radius:" + k(0.25) + "px;");
+  tap(back, function () { keep.musicTab = ""; go("music"); });
+  artBg(refs.bg);
+  var X = FREE + k(1.6) + bs + k(2), W = AW - RFREE - k(3.2) - X;
+  txt(scr, X, k(2.2), W, k(4.6), WHITE + "font-weight:800;font-size:" + k(3.8) + "px;", "Zuletzt gehört");
+  var H = keep.hist || [], y = k(10), rh = k(8.6), cs = k(6.6), maxN = Math.max(1, Math.floor((AH - BOT - k(2) - y) / rh));
+  if (!H.length) { txt(scr, X, y + k(2), W, k(3.4), "color:rgba(255,255,255,0.8);font-size:" + k(2.6) + "px;", "Noch nichts gehört."); return; }
+  H.slice(0, maxN).forEach(function (h, i) {
+    var r = box(scr, X - k(1), y + i * rh, W + k(2), rh - k(0.8), "border-radius:" + k(1.6) + "px;" + (i === 0 ? "background:rgba(255,255,255,0.14);" : ""));
+    box(r, k(1), (rh - k(0.8) - cs) / 2, cs, cs, "border-radius:" + k(0.9) + "px;background-color:rgba(255,255,255,0.14);background-size:cover;background-position:center;" + (h.art ? "background-image:url('" + h.art + "');" : ""));
+    var tx = k(1) + cs + k(1.8), tw = W - tx - k(10);
+    var t1 = txt(r, tx, (rh - k(0.8)) / 2 - k(3.1), tw, k(3), WHITE + "font-weight:bold;font-size:" + k(2.5) + "px;"); fitT(t1, h.title);
+    var t2 = txt(r, tx, (rh - k(0.8)) / 2 + k(0.2), tw, k(2.8), "color:rgba(255,255,255,0.7);font-size:" + k(2.2) + "px;"); fitT(t2, h.artist);
+    txt(r, W - k(8.5), (rh - k(0.8)) / 2 - k(1.4), k(8.5), k(2.8), "color:rgba(255,255,255,0.7);text-align:right;font-size:" + k(2.2) + "px;").textContent = i === 0 ? (LANG === "en" ? "playing" : "läuft") : h.at; // eigenes Wort: "läuft" heisst in Runden "running"
+  });
+}
 // "Jetzt laeuft" wie CarPlay: Zurueck-Knopf und Pille oben, Titel/Interpret/Album links, Cover rechts,
 // grosse Tasten, Fortschritt ueber die ganze Breite, darunter die Reihe Gemerkt/Zufall/Wiederholen/Ausgabe.
 // Hochkant/fast quadratisch: Cover oben. Hintergrund = Cover verwischt, reicht unter die Leiste.
 screens.music = function () {
   if (keep.musicTab === "lyrics") return musicLyrics();
+  if (keep.musicTab === "history") return musicHistory();
   refs.bg = box(scr, -k(3), -k(3), AW + k(6), AH + k(6), "background-size:cover;background-position:center;");
   box(scr, 0, 0, AW, AH, "background:radial-gradient(ellipse at 30% 40%,rgba(0,0,0,0.05) 0%,rgba(0,0,0,0.42) 100%);"); // wie .np-bg::after
   var Lx = FREE + k(3.2), T0 = k(9), Rr = k(3.2) + RFREE;
@@ -1692,18 +1736,18 @@ screens.music = function () {
     px0 = ix; pw = iw;
   }
   refs.cover = box(scr, cx0, cy0, cs, cs, coverCss);
-  // Zurueck-Knopf und Pille als Glas wie CarPlay (Jetzt laeuft); ohne Funktion, solange die Displays keine Eingaben bekommen
+  // Zurueck-Knopf (zum Home) und Pillen (Zuletzt gehört, Songtext) als Glas wie CarPlay (Jetzt laeuft)
   var glassBtn = "box-sizing:border-box;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);box-shadow:0 " + k(0.4) + "px " + k(1.2) + "px rgba(0,0,0,0.18);";
   var bs = k(6.2), back = box(scr, FREE + k(1.6), k(1.6), bs, bs, "border-radius:50%;" + glassBtn);
   box(back, bs * 0.4, bs * 0.49, bs * 0.3, k(0.5), "background:#fff;transform-origin:0 50%;transform:rotate(-45deg);border-radius:" + k(0.25) + "px;");
   box(back, bs * 0.4, bs * 0.45, bs * 0.3, k(0.5), "background:#fff;transform-origin:0 50%;transform:rotate(45deg);border-radius:" + k(0.25) + "px;");
   tap(back, function () { go("home"); });
-  var pills = isSpotify() ? [["Warteschlange und Jam", 27], ["Songtext", 12.5]] : [["Zuletzt gehört", 17], ["Songtext", 12.5]], px2 = AW - RFREE - k(1.6);
+  var pills = [["Zuletzt gehört", 17], ["Songtext", 12.5]], px2 = AW - RFREE - k(1.6);
   pills.forEach(function (p) {
     var w = Math.min(textW(p[0], k(2.4)) + k(4.4), AW * 0.4); px2 -= w;
     var bb = box(scr, px2, k(1.6), w, k(6.2), "border-radius:" + k(3.1) + "px;" + glassBtn);
     txt(bb, 0, k(1.55), w, k(3), WHITE + "text-align:center;font-size:" + k(2.4) + "px;", tr(p[0]));
-    if (p[0] === "Songtext") tap(bb, function () { keep.musicTab = "lyrics"; go("music"); });
+    tap(bb, function () { keep.musicTab = p[0] === "Songtext" ? "lyrics" : "history"; go("music"); });
     px2 -= k(1);
   });
   var ts = Math.min(k(3.6), iw * 0.075);
@@ -1721,29 +1765,33 @@ screens.music = function () {
   refs.barBg = box(scr, px0 + k(7.2), py, bw, k(1), "background:rgba(255,255,255,0.3);border-radius:" + k(0.5) + "px;");
   refs.bar = box(refs.barBg, 0, 0, 0, k(1), "background:#fff;border-radius:" + k(0.5) + "px;"); refs.barW = bw;
   refs.knob = box(refs.barBg, 0, -k(0.75), k(3.8), k(2.5), "border-radius:" + k(1.25) + "px;background:#fff;box-shadow:0 " + k(0.2) + "px " + k(0.6) + "px rgba(0,0,0,0.3);");
+  seekZone(px0 + k(7.2), py, bw);
   musicRow(px0 + pw / 2, rowY, Math.min(k(10.5), pw / 4.4));
 };
-// untere Reihe wie CarPlay: Gemerkt (Haken), Zufall (hervorgehoben), Wiederholen, Ausgabe
+// untere Reihe wie CarPlay/CabPlay: Zufall und Wiederholen, beide ueber die Windows-Mediensteuerung (ohne Konto).
+// Hervorgehoben = an; Wiederholen "Titel" mit kleiner 1; kann der Player es nicht, gedimmt und ohne Wirkung.
 function musicRow(cx, cy, spIn) {
-  var sp = spIn || k(10), s = k(3.4), W = "background:#fff;";
-  // Haken im Kreis
-  var c1 = box(scr, cx - sp * 1.5 - s / 2, cy - s / 2, s, s, "border-radius:50%;background:rgba(255,255,255,0.92);");
-  box(c1, s * 0.24, s * 0.5, s * 0.24, s * 0.1, "background:#2c2c2e;transform-origin:0 50%;transform:rotate(45deg);border-radius:" + k(0.1) + "px;");
-  box(c1, s * 0.38, s * 0.66, s * 0.42, s * 0.1, "background:#2c2c2e;transform-origin:0 50%;transform:rotate(-50deg);border-radius:" + k(0.1) + "px;");
-  // Zufall: hervorgehobene Pille mit gekreuzten Pfeilen
-  var pw = s * 2.6, ph = s * 1.6, p = box(scr, cx - sp * 0.5 - pw / 2, cy - ph / 2, pw, ph, "border-radius:" + Math.round(ph / 2) + "px;background:rgba(255,255,255,0.28);");
-  box(p, pw / 2 - s * 0.45, ph / 2 - k(0.18), s * 0.9, k(0.36), W + "transform:rotate(28deg);");
-  box(p, pw / 2 - s * 0.45, ph / 2 - k(0.18), s * 0.9, k(0.36), W + "transform:rotate(-28deg);");
-  tri(p, pw / 2 + s * 0.36, ph / 2 - s * 0.38, s * 0.3, "#fff"); tri(p, pw / 2 + s * 0.36, ph / 2 + s * 0.08, s * 0.3, "#fff");
-  // Wiederholen: abgerundeter Rahmen mit Pfeil
-  var r = box(scr, cx + sp * 0.5 - s * 0.55, cy - s * 0.38, s * 1.1, s * 0.76, "box-sizing:border-box;border:" + k(0.36) + "px solid #fff;border-radius:" + k(0.8) + "px;");
-  tri(r, s * 0.55, -s * 0.24, s * 0.32, "#fff");
-  // Ausgabe: Punkt mit zwei Boegen
-  var ax = cx + sp * 1.5;
-  box(scr, ax - s * 0.12, cy - s * 0.12, s * 0.24, s * 0.24, W + "border-radius:50%;");
-  [0.62, 1.05].forEach(function (f) {
-    box(scr, ax - s * f / 2, cy - s * f / 2, s * f, s * f, "box-sizing:border-box;border-radius:50%;border:" + k(0.3) + "px solid transparent;border-left-color:#fff;border-right-color:#fff;");
+  var sp = spIn || k(10), s = k(3.6), pw = s * 2.4, ph = s * 1.5;
+  function btn(x, name, cmd) {
+    var p = box(scr, x - pw / 2, cy - ph / 2, pw, ph, "border-radius:" + Math.round(ph / 2) + "px;");
+    var ic = box(p, (pw - s) / 2, (ph - s) / 2, s, s, "background-size:100% 100%;background-image:" + cpSvg(name, "#fff", 2.2) + ";");
+    var one = txt(p, pw / 2 + s * 0.22, ph / 2 - s * 0.36, s * 0.6, s * 0.5, "display:none;color:#fff;text-align:center;font-weight:800;font-size:" + Math.round(s * 0.36) + "px;", "1");
+    tap(p, function () { var m = API.shared.music; if (m && m[cmd] >= 0) API.send({ t: "media", cmd: cmd }); });
+    return { p: p, ic: ic, one: one };
+  }
+  refs.shuf = btn(cx - sp * 0.75, "shuffle", "shuffle");
+  refs.rep = btn(cx + sp * 0.75, "repeat", "repeat");
+}
+function paintRow() {
+  if (!refs.shuf) return;
+  var m = API.shared.music || {};
+  [[refs.shuf, m.shuffle], [refs.rep, m.repeat]].forEach(function (b) {
+    var v = typeof b[1] === "number" ? b[1] : -1, k2 = String(v);
+    if (b[0].k === k2) return; b[0].k = k2;
+    b[0].p.style.background = v > 0 ? "rgba(255,255,255,0.3)" : "transparent";
+    b[0].p.style.opacity = v < 0 ? "0.32" : "1";
   });
+  refs.rep.one.style.display = m.repeat === 1 ? "block" : "none";
 }
 // Fahrzeug: Tempo/Gang/Drehzahl oben, darunter Reifen und Sprit (hochkant untereinander)
 screens.car = function () {
@@ -2256,6 +2304,8 @@ var CP_ICONS = {
   cube: ["l", "M12 3 20 7.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"],
   route: ["l", "M6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 8.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 15.5V12a3 3 0 0 1 3-3h6M15 6.5l3 0"],
   plus: ["l", "M12 4.5v15M4.5 12h15"],
+  shuffle: ["l", "M3.5 7h3.2c2.3 0 3.6 1.2 5 3.6l1.4 2.6c1.4 2.4 2.7 3.8 5 3.8h2.4M3.5 17h3.2c1.4 0 2.4-.5 3.3-1.5M14.4 8.5c.9-1 1.9-1.5 3.3-1.5h2.8M18 4.5 20.5 7 18 9.5M18 14.5l2.5 2.5-2.5 2.5"],
+  repeat: ["l", "M5 11V9.5A3 3 0 0 1 8 6.5h11M16 3.5l3 3-3 3M19 13v1.5a3 3 0 0 1-3 3H5M8 20.5l-3-3 3-3"],
   minus: ["l", "M4.5 12h15"],
   mute: ["f", "M4 9h3.5L12 5v14l-4.5-4H4z", '<path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>'],
   speaker: ["f", "M4 9h3.5L12 5v14l-4.5-4H4z", '<path d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>'],
@@ -2696,16 +2746,16 @@ function paintMusic() {
   if (!m || !m.available) {
     refs.title.textContent = tr("Keine Wiedergabe"); refs.artist.textContent = tr("Spotify oder einen anderen Player starten");
     if (refs.album) refs.album.textContent = ""; refs.bar.style.width = "0"; if (refs.knob) refs.knob.style.left = -k(1.5) + "px";
-    if (refs.tp) { refs.tp.play.style.display = "block"; refs.tp.pause.style.display = "none"; } paintLyrics(); return;
+    if (refs.tp) { refs.tp.play.style.display = "block"; refs.tp.pause.style.display = "none"; } paintLyrics(); paintRow(); return;
   }
   fitT(refs.title, m.title); fitT(refs.artist, m.artist);
-  if (refs.album) fitT(refs.album, m.album ? m.album + "  ›" : "");
+  if (refs.album) fitT(refs.album, m.album || ""); // ohne Pfeil: eine Album-Ansicht gibt es nicht
   var pos = musicPos(m), dur = m.durationMs || 0, f = dur > 0 ? Math.min(1, pos / dur) : 0;
   refs.bar.style.width = Math.round(f * refs.barW) + "px";
   if (refs.knob) refs.knob.style.left = Math.round(f * refs.barW - k(1.5)) + "px";
   if (refs.tPos) { refs.tPos.textContent = tr(mm(pos)); refs.tLeft.textContent = tr("−" + mm(Math.max(0, dur - pos))); }
   if (refs.tp) { refs.tp.play.style.display = m.playing ? "none" : "block"; refs.tp.pause.style.display = m.playing ? "block" : "none"; }
-  paintLyrics();
+  paintLyrics(); paintRow();
 }
 // Leistung: Malzeit je Aufruf messen und alle 30 s ins Server-Log (nur Auto-Display): Elemente, Mittel, Spitze
 function paint() {
@@ -2981,6 +3031,7 @@ API.on(function (m) {
   if (m.t === "route") { keep.route = m; if (m.arrived) keep.arrived = { name: m.arrived, at: Date.now() }; }
   // Radio (app/radio.js): Zustand und Senderliste; die Radio-App baut sich bei Aenderung neu auf
   if (m.t === "update") { keep.upd = m; if (root && keep.app === "settings") go("settings"); }
+  if (m.t === "media" || m.t === "art") noteHist();
   if (m.t === "lyrics") { keep.lyrics = m; if (root && keep.app === "music" && keep.musicTab === "lyrics") paint(); }
   if (m.t === "radio") { keep.radio = m; if (root && keep.app === "radio") go("radio"); }
   if (m.t === "radio-stations") { keep.radioSt = m.list; if (root && keep.app === "radio") go("radio"); }

@@ -15,6 +15,7 @@ const SHOTS = [
   ["map", 1920, 1080, "app=map&theme=light&ctl=1", 8000],
   ["music", 1920, 1080, "app=music&theme=dark", 5000],
   ["lyrics", 1920, 1080, "app=music&theme=dark&lyrics=1", 6000],
+  ["history", 1920, 1080, "app=music&theme=dark&hist=1", 6000],
   ["car", 1920, 1080, "app=car&theme=dark", 5000],
   ["laps", 1920, 1080, "app=laps&theme=dark", 205000],
   ["calendar", 1920, 1080, "app=cal&theme=light", 5000],

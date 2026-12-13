@@ -154,6 +154,10 @@ CorsaPlay shows what's playing on your PC via Windows: Spotify, Apple Music, You
 
 ![Lyrics](bilder/en/lyrics.png)
 
+**Recently played:** tap it at the top right: the last 15 songs with cover and time, the current one on top. The list lasts as long as CorsaPlay is running.
+
+**Shuffle, repeat, seek:** the two buttons below the progress bar toggle shuffle and repeat (off → list → song) in the player; highlighted = on. Tapping the progress bar jumps to that spot. This goes through the Windows media controls; if a player can't do something (e.g. shuffle in a browser), the button is faded.
+
 Nothing showing? Start the player and play something; CorsaPlay picks it up within a few seconds.
 
 **Radio:** the **Radio** app plays over 100 stations (Germany, UK, USA, I LOVE RADIO). Tap a station to start it, tap it again to stop. The arrows next to the play button switch to the previous/next station, the volume is below. Title and artist come from the stream, the cover from the iTunes search. Starting the radio pauses Spotify and the like; when music plays again, the radio stops. The sound comes from your PC (Windows default device), not through the game's sound system.

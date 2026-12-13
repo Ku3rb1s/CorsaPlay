@@ -31,7 +31,7 @@ Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto 
 
 ⏱️ **Rundenzeiten mit Sektoren**: große Rundenzeit mit Delta, Fortschritt auf der Runde und drei Sektor-Kacheln wie im Rennsport: lila für deine Bestzeit, grün für schneller als die letzte Runde, gelb für langsamer. Dazu deine Idealrunde aus den besten Sektoren.
 
-🎵 **Musik**: was auf deinem PC läuft (Spotify, Apple Music, Browser und mehr), mit Cover, Fortschritt und Tasten, dazu der **Songtext** mitlaufend wie bei Apple Music (von LRCLIB).
+🎵 **Musik**: was auf deinem PC läuft (Spotify, Apple Music, Browser und mehr), mit Cover, Fortschritt und Tasten, dazu der **Songtext** mitlaufend wie bei Apple Music (von LRCLIB), **Zuletzt gehört**, Zufall/Wiederholen und Springen per Tipp auf den Fortschritt.
 
 📻 **Radio**: über 100 Sender (Deutschland, UK, USA, I LOVE RADIO) mit dem Titel aus dem Stream und dem passenden Cover. Radio und Musik laufen nie gleichzeitig. Auf Wunsch mit **Klang wie im Auto**: wie aus den Autolautsprechern, von vorne aus dem Armaturenbrett und mit dem Tempo lauter.
 

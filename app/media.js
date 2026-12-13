@@ -1,5 +1,5 @@
 // Musik ueber die Windows Media Session: startet corsaplay-media.exe und haelt den letzten Stand bereit.
-// Ereignisse: "media" (Zustand), "art" (Cover). Befehle: command("toggle" | "play" | "pause" | "next" | "previous").
+// Ereignisse: "media" (Zustand), "art" (Cover). Befehle: command("toggle" | "play" | "pause" | "next" | "previous" | "shuffle" | "repeat" | "seek <ms>").
 "use strict";
 const { spawn } = require("child_process");
 const { EventEmitter } = require("events");
@@ -58,7 +58,7 @@ class Media extends EventEmitter {
     });
   }
   command(cmd) {
-    if (!/^(toggle|play|pause|next|previous)$/.test(cmd) || !this.proc) return;
+    if (!/^(toggle|play|pause|next|previous|shuffle|repeat|seek \d{1,9})$/.test(cmd) || !this.proc) return;
     this.proc.stdin.write(cmd + "\n");
   }
   stop() {
