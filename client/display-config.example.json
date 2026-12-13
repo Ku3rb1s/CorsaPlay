@@ -1,0 +1,44 @@
+{
+  "default": {
+    "media": "display_3.html",
+    "area": {
+      "left": 0,
+      "top": 0,
+      "width": 100,
+      "height": 100
+    }
+  },
+  "cars": {
+    "ks_mercedes_amg_gt_63": {
+      "media": "display_3.html",
+      "area": {
+        "left": 3,
+        "top": 0,
+        "width": 94,
+        "height": 79
+      },
+      "mapMirror": false
+    }
+  },
+  "setup": {
+    "car": "",
+    "grid": false
+  },
+  "theme": "auto",
+  "sidebar": "auto",
+  "widgetL": "laps",
+  "widgetR": "clock",
+  "modePopup": true,
+  "mapStyle": "apple",
+  "mapTheme": "auto",
+  "nightDim": false,
+  "brightness": 100,
+  "iconStyle": "color",
+  "map3d": true,
+  "mapZoom": "auto",
+  "otherCars": false,
+  "wallpaper": "blue",
+  "edgeHandle": true,
+  "lang": "en",
+  "touchMouse": false
+}

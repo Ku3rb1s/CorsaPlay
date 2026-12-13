@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>CorsaPlay · Vorschau Mitteldisplay</title>
+<style>
+  body { margin: 0; background: #111418; color: #e8eaed; font: 14px system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px; }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  button { padding: 7px 12px; border-radius: 8px; border: 1px solid #2a313b; background: #1c2026; color: inherit; cursor: pointer; font: inherit; }
+  #wrap { position: relative; overflow: hidden; border-radius: 10px; border: 1px solid #2a313b; }
+  iframe { border: 0; transform-origin: 0 0; position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<div class="bar" id="apps"></div>
+<div class="bar" id="fmt"></div>
+<div id="wrap"><iframe id="f"></iframe></div>
+<script>
+  var P = new URLSearchParams(location.search), car = P.get("car") || "ks_mercedes_amg_gt_63", page = P.get("page") || "display_3.html";
+  if (P.get("hud")) page = "hud.html";
+  var W = +(P.get("w") || (P.get("hud") ? 1920 : 2048)), H = +(P.get("h") || (P.get("hud") ? 1080 : 2048)), f = document.getElementById("f");
+  var q = P.get("area") ? "?media=1&grid=0&area=" + P.get("area") : (P.get("w") ? "?media=1&grid=0&area=0,0,100,100" : "");
+  if (P.get("theme")) q += (q ? "&" : "?") + "theme=" + P.get("theme");
+  if (P.get("icons")) q += (q ? "&" : "?") + "icons=" + P.get("icons");
+  ["marks", "lang"].forEach(function (k) { if (P.get(k)) q += (q ? "&" : "?") + k + "=" + P.get(k); });
+  f.src = "/preview/cars/" + car + "/displays/" + page + q;
+  function fit() { var wr = document.getElementById("wrap"), s = Math.min((innerWidth - 24) / W, (innerHeight - wr.getBoundingClientRect().top - 12) / H); f.style.width = W + "px"; f.style.height = H + "px";
+    f.style.transform = "scale(" + s + ")"; var w = document.getElementById("wrap"); w.style.width = W * s + "px"; w.style.height = H * s + "px"; }
+  addEventListener("resize", fit); setTimeout(fit, 0);
+  // Formate testen: ganze Seite in diesem Seitenverhaeltnis als CorsaPlay-Bereich
+  [["AMG GT 63", ""], ["16:9", "w=1920&h=1080"], ["21:9", "w=2520&h=1080"], ["32:9 (Leiste)", "w=2048&h=576"], ["4:3", "w=1600&h=1200"], ["1:1", "w=1400&h=1400"], ["Hochkant 3:4", "w=1200&h=1600"], ["Hochkant 9:16", "w=1080&h=1920"], ["Spiel-HUD (Seitenleiste)", "hud=1"], ["Hell", "w=1920&h=1080&theme=light"], ["Dunkel", "w=1920&h=1080&theme=dark"]].forEach(function (a) {
+    var b = document.createElement("button"); b.textContent = a[0]; b.onclick = function () { location.search = a[1]; }; document.getElementById("fmt").appendChild(b);
+  });
+  var ws = new WebSocket("ws://" + location.host + "/corsaplay", "corsaplay.v1");
+  function send(o) { if (ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  [["home", "Home"], ["dash", "Dashboard"], ["widgets", "Widgets"], ["map", "Karte"], ["music", "Musik"], ["car", "Fahrzeug"], ["laps", "Runden"], ["cal", "Kalender"], ["standby", "Display aus"]].forEach(function (a) {
+    var b = document.createElement("button"); b.textContent = a[1]; b.onclick = function () { send({ t: "display-ui", app: a[0] }); }; document.getElementById("apps").appendChild(b);
+  });
+  [["previous", "⏮"], ["toggle", "⏯"], ["next", "⏭"]].forEach(function (a) {
+    var b = document.createElement("button"); b.textContent = a[1]; b.onclick = function () { send({ t: "media", cmd: a[0] }); }; document.getElementById("apps").appendChild(b);
+  });
+</script>
+</body>
+</html>

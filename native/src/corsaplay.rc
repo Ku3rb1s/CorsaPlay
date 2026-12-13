@@ -1,0 +1,26 @@
+// Dateiinfo der version.dll (Eigenschaften -> Details): zeigt CorsaPlay statt einer namenlosen DLL.
+// Der Dateiname muss version.dll bleiben, nur so laedt das Spiel sie.
+#include <winres.h>
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 0,1,0,0
+ PRODUCTVERSION 0,1,0,0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_DLL
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040704b0"
+    BEGIN
+      VALUE "FileDescription", "CorsaPlay native layer (AC EVO)"
+      VALUE "ProductName", "CorsaPlay"
+      VALUE "InternalName", "corsaplay"
+      VALUE "OriginalFilename", "version.dll"
+      VALUE "FileVersion", "0.1.0"
+      VALUE "ProductVersion", "0.1.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x407, 1200
+  END
+END

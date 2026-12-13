@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>CorsaPlay · Display-Bereich einstellen</title>
+<style>
+  :root { color-scheme: dark; --blue: #2af; --line: #2a313b; --muted: #9aa0a6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: #111418; color: #e8eaed; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 340px 1fr; gap: 28px; align-items: start; }
+  header { grid-column: 1 / -1; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .hint { color: var(--muted); margin: 0; }
+  label.cap { display: block; margin: 18px 0 6px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  select { width: 100%; background: #1c2026; color: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; }
+  .edge { display: grid; grid-template-columns: 64px 36px 1fr 36px; gap: 6px; align-items: center; margin: 6px 0; padding: 6px;
+    border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
+  .edge.active { border-color: var(--blue); background: rgba(34,170,255,.08); }
+  .edge span { color: var(--muted); }
+  .edge button { height: 34px; border-radius: 8px; border: 1px solid var(--line); background: #1c2026; color: inherit; font-size: 18px; cursor: pointer; }
+  .edge button:hover { border-color: var(--blue); }
+  .edge input { width: 100%; text-align: center; background: #0d1014; color: inherit; border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px; font: 600 16px system-ui; }
+  .steps { display: flex; gap: 6px; margin-top: 8px; }
+  .steps button, .actions button { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid var(--line); background: #1c2026; color: inherit; cursor: pointer; font: inherit; }
+  .steps button.on { border-color: var(--blue); color: var(--blue); }
+  .actions { display: flex; gap: 8px; margin-top: 18px; }
+  .actions .primary { background: var(--blue); color: #001a2c; border-color: var(--blue); font-weight: 600; }
+  .check { display: flex; gap: 8px; align-items: center; margin-top: 16px; }
+  .keys { color: var(--muted); font-size: 12px; margin-top: 14px; }
+  kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font: 11px ui-monospace, monospace; }
+  .status { margin-top: 10px; color: var(--muted); font-size: 12px; min-height: 1.4em; }
+  #stage { position: relative; background: #000; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; touch-action: none; user-select: none; }
+  .gl { position: absolute; background: rgba(255,220,0,.25); }
+  .gl.major { background: rgba(255,220,0,.55); }
+  .lab { position: absolute; font: 600 11px system-ui; color: #ffdc00; background: rgba(0,0,0,.7); padding: 0 4px; border-radius: 4px; }
+  .shade { position: absolute; background: rgba(0,0,0,.6); }
+  #area { position: absolute; border: 3px solid var(--blue); cursor: move; }
+  #area .e { position: absolute; background: transparent; }
+  #area .e.t, #area .e.b { left: 10px; right: 10px; height: 14px; cursor: ns-resize; }
+  #area .e.l, #area .e.r { top: 10px; bottom: 10px; width: 14px; cursor: ew-resize; }
+  #area .e.t { top: -8px; } #area .e.b { bottom: -8px; } #area .e.l { left: -8px; } #area .e.r { right: -8px; }
+  #area .e.active { background: rgba(34,170,255,.5); }
+  .val { position: absolute; font: 600 12px system-ui; background: var(--blue); color: #001a2c; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+  .empty { color: var(--muted); padding: 60px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>CorsaPlay · Display-Bereich je Auto</h1>
+    <p class="hint">Setz dich im Spiel ins Auto, dann erscheint es hier. Schieb die vier Kanten des blauen Rahmens auf den Teil des
+      Bildschirms, der frei ist, also ohne Klimaleiste oder feste Tasten. Das Auto zeigt dabei live dasselbe Raster und denselben Rahmen.
+      Jede Änderung wird sofort gespeichert.</p>
+  </header>
+  <section>
+    <label class="cap">Auto</label>
+    <select id="car"></select>
+    <label class="cap">Bildschirm für CorsaPlay</label>
+    <select id="media"></select>
+
+    <label class="cap">Kanten (in % der Seite)</label>
+    <div class="edge" data-k="top"><span>oben</span><button data-d="-1">−</button><input id="v-top" inputmode="decimal"><button data-d="1">+</button></div>
+    <div class="edge" data-k="bottom"><span>unten</span><button data-d="-1">−</button><input id="v-bottom" inputmode="decimal"><button data-d="1">+</button></div>
+    <div class="edge" data-k="left"><span>links</span><button data-d="-1">−</button><input id="v-left" inputmode="decimal"><button data-d="1">+</button></div>
+    <div class="edge" data-k="right"><span>rechts</span><button data-d="-1">−</button><input id="v-right" inputmode="decimal"><button data-d="1">+</button></div>
+    <div class="steps" id="steps">
+      <button data-s="0.1">0,1 %</button><button data-s="0.5" class="on">0,5 %</button><button data-s="1">1 %</button><button data-s="5">5 %</button>
+    </div>
+    <div class="check"><input type="checkbox" id="grid"><label for="grid">Raster und Rahmen im Auto zeigen</label></div>
+    <div class="actions">
+      <button id="full">Ganze Seite</button>
+      <button id="done" class="primary">Fertig</button>
+    </div>
+    <div class="keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> verschieben den ganzen Rahmen, mit <kbd>Shift</kbd> nur die gewählte Kante.
+      Kante wählen: anklicken oder <kbd>1</kbd>–<kbd>4</kbd>. Schrittweite oben auswählbar.</div>
+    <div class="status" id="status">verbinde …</div>
+  </section>
+  <section><div id="stage"><div class="empty">Noch kein Auto: im Spiel losfahren.</div></div></section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var ws, cfg = {}, displays = [], sendTimer = null, step = 0.5, active = "bottom";
+  var $ = function (id) { return document.getElementById(id); };
+  var EDGES = ["top", "bottom", "left", "right"];
+
+  function connect() {
+    ws = new WebSocket("ws://" + location.host + "/corsaplay", "corsaplay.v1");
+    ws.onopen = function () { status("verbunden"); ws.send(JSON.stringify({ t: "displays" })); };
+    ws.onmessage = function (ev) {
+      if (typeof ev.data !== "string" || !ev.data) return;
+      var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.t !== "displays") return;
+      displays = m.list || [];
+      if (!sendTimer) cfg = m.cfg || {}; // eigene, noch nicht gesendete Aenderung nicht ueberschreiben
+      render();
+    };
+    ws.onclose = function () { status("getrennt, neuer Versuch …"); setTimeout(connect, 1500); };
+  }
+  function status(t) { $("status").textContent = t; }
+  function fmt(v) { return String(Math.round(v * 10) / 10).replace(".", ","); }
+
+  // --- Modell: gespeichert wird {left, top, width, height}, eingestellt werden die vier Kanten ---
+  function curCar() { return $("car").value; }
+  function carCfg(car) {
+    cfg.cars = cfg.cars || {};
+    var d = cfg["default"] || {};
+    if (!cfg.cars[car]) cfg.cars[car] = { media: d.media || "display_3.html", area: JSON.parse(JSON.stringify(d.area || { left: 0, top: 0, width: 100, height: 100 })) };
+    return cfg.cars[car];
+  }
+  function edges(car) { var A = carCfg(car).area; return { left: A.left, top: A.top, right: A.left + A.width, bottom: A.top + A.height }; }
+  function round(v) { return Math.round(v * 10) / 10; }
+  function setEdges(E) {
+    var min = 5;
+    E.left = Math.max(0, Math.min(E.left, 100 - min)); E.top = Math.max(0, Math.min(E.top, 100 - min));
+    E.right = Math.min(100, Math.max(E.right, E.left + min)); E.bottom = Math.min(100, Math.max(E.bottom, E.top + min));
+    carCfg(curCar()).area = { left: round(E.left), top: round(E.top), width: round(E.right - E.left), height: round(E.bottom - E.top) };
+    showValues(); placeArea(); queueSend();
+  }
+  function moveAll(dx, dy) {
+    var E = edges(curCar()), w = E.right - E.left, h = E.bottom - E.top;
+    E.left = Math.max(0, Math.min(100 - w, E.left + dx)); E.top = Math.max(0, Math.min(100 - h, E.top + dy));
+    E.right = E.left + w; E.bottom = E.top + h;
+    setEdges(E);
+  }
+  function nudge(k, d) { var E = edges(curCar()); E[k] += d * step; setEdges(E); }
+
+  function cars() {
+    var set = {};
+    displays.forEach(function (d) { if (d.car) set[d.car] = 1; });
+    Object.keys(cfg.cars || {}).forEach(function (c) { set[c] = 1; });
+    return Object.keys(set).sort();
+  }
+  function pages(car) {
+    var seen = {}, out = [];
+    displays.forEach(function (d) { if (d.car === car && !seen[d.file]) { seen[d.file] = 1; out.push(d); } });
+    return out.sort(function (a, b) { return a.file < b.file ? -1 : 1; });
+  }
+
+  function render() {
+    var list = cars(), sel = $("car"), cur = sel.value || (cfg.setup && cfg.setup.car) || list[0] || "";
+    sel.innerHTML = list.map(function (c) { return "<option" + (c === cur ? " selected" : "") + ">" + c + "</option>"; }).join("");
+    if (!cur) return;
+    var cc = carCfg(cur), ps = pages(cur), opts = ps.map(function (p) { return p.file; });
+    if (opts.indexOf(cc.media) < 0) opts.push(cc.media);
+    $("media").innerHTML = opts.map(function (f) {
+      var p = ps.filter(function (x) { return x.file === f; })[0];
+      return "<option value='" + f + "'" + (f === cc.media ? " selected" : "") + ">" + f + (p ? "  (" + p.w + "×" + p.h + ")" : "  (nicht verbunden)") + "</option>";
+    }).join("");
+    $("grid").checked = !!(cfg.setup && cfg.setup.grid && cfg.setup.car === cur);
+    drawStage(ps.filter(function (p) { return p.file === cc.media; })[0]);
+    showValues();
+  }
+  function showValues() {
+    var E = edges(curCar());
+    EDGES.forEach(function (k) { if (document.activeElement !== $("v-" + k)) $("v-" + k).value = fmt(E[k]); });
+    Array.prototype.forEach.call(document.querySelectorAll(".edge"), function (r) { r.classList.toggle("active", r.getAttribute("data-k") === active); });
+  }
+
+  // --- Vorschau ---
+  function drawStage(p) {
+    var st = $("stage"), w = st.parentNode.clientWidth, ratio = p ? p.h / p.w : 1;
+    var sw = w, sh = Math.round(w * ratio), maxH = window.innerHeight - 60;
+    if (sh > maxH) { sh = maxH; sw = Math.round(sh / ratio); }
+    st.style.width = sw + "px"; st.style.height = sh + "px";
+    st.innerHTML = "";
+    for (var i = 1; i < 20; i++) {
+      var pct = i * 5, major = i % 2 === 0;
+      add("gl" + (major ? " major" : ""), "left:" + pct + "%;top:0;width:1px;height:100%");
+      add("gl" + (major ? " major" : ""), "top:" + pct + "%;left:0;height:1px;width:100%");
+      if (major) { add("lab", "left:calc(" + pct + "% + 3px);top:3px", pct); add("lab", "top:calc(" + pct + "% + 3px);left:3px", pct); }
+    }
+    ["s1", "s2", "s3", "s4"].forEach(function (id) { add("shade", "", "", id); });
+    var a = add("", "", "", "area");
+    EDGES.forEach(function (k) { var e = document.createElement("div"); e.className = "e " + k[0]; e.setAttribute("data-k", k); a.appendChild(e); });
+    ["vt", "vb", "vl", "vr"].forEach(function (id) { add("val", "", "", id); });
+    placeArea();
+    dragSetup(a, st);
+  }
+  function add(cls, css, text, id) {
+    var d = document.createElement("div");
+    if (cls) d.className = cls; if (css) d.style.cssText = css; if (text !== undefined && text !== "") d.textContent = text; if (id) d.id = id;
+    $("stage").appendChild(d); return d;
+  }
+  function placeArea() {
+    var a = $("area"); if (!a) return;
+    var E = edges(curCar());
+    function box(el, l, t, w, h) { el.style.left = l + "%"; el.style.top = t + "%"; el.style.width = w + "%"; el.style.height = h + "%"; }
+    box(a, E.left, E.top, E.right - E.left, E.bottom - E.top);
+    box($("s1"), 0, 0, 100, E.top); box($("s2"), 0, E.bottom, 100, 100 - E.bottom);
+    box($("s3"), 0, E.top, E.left, E.bottom - E.top); box($("s4"), E.right, E.top, 100 - E.right, E.bottom - E.top);
+    var cx = (E.left + E.right) / 2, cy = (E.top + E.bottom) / 2;
+    pos($("vt"), cx, E.top, "translate(-50%, 6px)", "oben " + fmt(E.top));
+    pos($("vb"), cx, E.bottom, "translate(-50%, calc(-100% - 6px))", "unten " + fmt(E.bottom));
+    pos($("vl"), E.left, cy, "translate(6px, -50%)", "links " + fmt(E.left));
+    pos($("vr"), E.right, cy, "translate(calc(-100% - 6px), -50%)", "rechts " + fmt(E.right));
+    Array.prototype.forEach.call(a.querySelectorAll(".e"), function (e) { e.classList.toggle("active", e.getAttribute("data-k") === active); });
+  }
+  function pos(el, x, y, tr, text) { el.style.left = x + "%"; el.style.top = y + "%"; el.style.transform = tr; el.textContent = text + " %"; }
+
+  function dragSetup(a, st) {
+    var start = null;
+    a.addEventListener("pointerdown", function (ev) {
+      ev.preventDefault();
+      var k = ev.target.getAttribute("data-k");
+      if (k) active = k;
+      start = { x: ev.clientX, y: ev.clientY, E: edges(curCar()), k: k };
+      showValues(); placeArea();
+      window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+    });
+    function move(ev) {
+      var dx = (ev.clientX - start.x) / st.clientWidth * 100, dy = (ev.clientY - start.y) / st.clientHeight * 100;
+      var E = JSON.parse(JSON.stringify(start.E));
+      if (start.k === "left" || start.k === "right") E[start.k] += dx;
+      else if (start.k === "top" || start.k === "bottom") E[start.k] += dy;
+      else {
+        var w = E.right - E.left, h = E.bottom - E.top;
+        E.left = Math.max(0, Math.min(100 - w, E.left + dx)); E.top = Math.max(0, Math.min(100 - h, E.top + dy));
+        E.right = E.left + w; E.bottom = E.top + h;
+      }
+      setEdges(E);
+    }
+    function up() { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); }
+  }
+
+  function queueSend() {
+    clearTimeout(sendTimer);
+    status("speichere …");
+    sendTimer = setTimeout(function () {
+      sendTimer = null;
+      if (ws && ws.readyState === 1) { ws.send(JSON.stringify({ t: "display-config-set", cfg: cfg })); status("gespeichert, im Auto aktualisiert"); }
+    }, 150);
+  }
+  function setGrid(on) { cfg.setup = { car: curCar(), grid: on }; $("grid").checked = on; queueSend(); }
+
+  // --- Bedienung ---
+  $("car").onchange = function () { setGrid($("grid").checked); render(); };
+  $("media").onchange = function () { carCfg(curCar()).media = $("media").value; queueSend(); render(); };
+  $("grid").onchange = function () { setGrid($("grid").checked); };
+  $("full").onclick = function () { setEdges({ left: 0, top: 0, right: 100, bottom: 100 }); };
+  $("done").onclick = function () { setGrid(false); status("fertig: Raster im Auto aus, Bereich gespeichert"); };
+  Array.prototype.forEach.call(document.querySelectorAll(".edge"), function (row) {
+    var k = row.getAttribute("data-k");
+    row.addEventListener("click", function () { active = k; showValues(); placeArea(); });
+    Array.prototype.forEach.call(row.querySelectorAll("button"), function (b) {
+      b.addEventListener("click", function (ev) { ev.stopPropagation(); active = k; nudge(k, +b.getAttribute("data-d")); });
+    });
+    $("v-" + k).addEventListener("change", function () {
+      var v = parseFloat(String(this.value).replace(",", "."));
+      if (!isNaN(v)) { var E = edges(curCar()); E[k] = v; setEdges(E); }
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#steps button"), function (b) {
+    b.addEventListener("click", function () {
+      step = +b.getAttribute("data-s");
+      Array.prototype.forEach.call(document.querySelectorAll("#steps button"), function (x) { x.classList.toggle("on", x === b); });
+    });
+  });
+  window.addEventListener("keydown", function (ev) {
+    if (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT") return;
+    if (ev.key >= "1" && ev.key <= "4") { active = EDGES[+ev.key - 1]; showValues(); placeArea(); return; }
+    var d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[ev.key];
+    if (!d) return;
+    ev.preventDefault();
+    if (ev.shiftKey) nudge(active, (active === "top" || active === "bottom") ? d[1] : d[0]);
+    else moveAll(d[0] * step, d[1] * step);
+  });
+  window.addEventListener("resize", render);
+  connect();
+})();
+</script>
+</body>
+</html>

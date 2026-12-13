@@ -1,0 +1,153 @@
+# CorsaPlay guide
+
+English · [Deutsch](ANLEITUNG.md) · [FAQ](FAQ.md) · [Back to the start](../README.md)
+
+## Contents
+
+1. [Install](#1-install)
+2. [First drive](#2-first-drive)
+3. [The sidebar](#3-the-sidebar)
+4. [Fitting the display of your car](#4-fitting-the-display-of-your-car)
+5. [Touch with the mouse](#5-touch-with-the-mouse)
+6. [Navigation (Eifel)](#6-navigation-eifel)
+7. [Race tracks and lap times](#7-race-tracks-and-lap-times)
+8. [Music](#8-music)
+9. [Calendar](#9-calendar)
+10. [The icon next to the clock](#10-the-icon-next-to-the-clock)
+11. [Updates and uninstalling](#11-updates-and-uninstalling)
+
+## 1. Install
+
+**You need:** Windows 10 or 11 (64-bit) and Assetto Corsa EVO on Steam. Nothing else: Node.js is included.
+
+1. Close AC EVO.
+2. Download `CorsaPlay-Setup-<version>.exe` from the [releases](../../../releases/latest) and run it. No admin rights needed; CorsaPlay goes to `%LOCALAPPDATA%\Programs\CorsaPlay`.
+3. Options:
+   - **Install CorsaPlay into the game** (recommended): copies `version.dll` into the AC EVO folder and two scripts plus the font into `Saved Games\ACE\mods\uiresources`. If you use Mod-Loader, CorsaPlay also adds one line to its in-game loader.
+   - **Start with Windows**: CorsaPlay waits quietly next to the clock and starts its server as soon as AC EVO runs.
+   - **Desktop shortcut**.
+4. At the end, tick **Start CorsaPlay now**.
+
+**Without installing:** download `CorsaPlay-<version>.zip`, unpack it to a fixed folder and double-click `CorsaPlay.exe`. On first start it asks whether to install into the game.
+
+The setup finds the game through Steam. If AC EVO is in an unusual place, start `tools\install-test.ps1 -GameDir "D:\Games\Assetto Corsa EVO"` in PowerShell.
+
+## 2. First drive
+
+Start AC EVO and get into a car with a center display, in cockpit view. A short start logo appears on the display, then the dashboard:
+
+![Dashboard](bilder/en/dashboard-dark.png)
+
+- **Left:** the dock with time, signal and your apps. The grid at the bottom opens the home screen. In a right-hand-drive car, switch on sidebar → Settings → **Screen** → **Right-hand drive** (remembered per car) and the dock moves to the right, on the driver's side. Portrait displays have it at the bottom.
+- **Dashboard:** map, vehicle tile (gear, speed, fuel, revs) and music.
+- **Pages:** swipe from the dashboard to the right for the **widgets**, to the left for the **home screen** with all apps. The dots at the bottom show where you are.
+
+| Home screen | Widgets |
+|---|---|
+| ![Home](bilder/en/home.png) | ![Widgets](bilder/en/widgets.png) |
+
+**Apps:** Maps, Music, Vehicle, Laps, Calendar and Display off (dark screen with clock and fuel).
+
+## 3. The sidebar
+
+Move the mouse to the **right edge of the screen** in the game. The CorsaPlay sidebar slides in; moving away closes it. It has three tabs:
+
+- **Car display:** turn CorsaPlay on or off for this car, open apps, jump to Widgets / Dashboard / Apps, music controls.
+- **Nav:** destinations in the Eifel (see [6](#6-navigation-eifel)).
+- **Settings:**
+  - *Appearance:* language (English/German), light/dark/automatic, icon style, background, sidebar position, brightness, darker at night, edge handle, show drive mode.
+  - *Map:* zoom, style, color, 3D, other cars, speeding warning tone, corner hints, sectors & brake points, mirror.
+  - *Widgets:* which widget goes left and right (clock, fuel, lap & sectors, events, now playing).
+  - *Steering wheel:* the "Display Page Cycle" button switches the CorsaPlay app.
+  - *Mouse touch:* see [5](#5-touch-with-the-mouse).
+  - *Display:* the area CorsaPlay uses on the display of this car (see [4](#4-fitting-the-display-of-your-car)).
+
+## 4. Fitting the display of your car
+
+Every car has its own display. CorsaPlay remembers the area **per car**:
+
+1. Sidebar → Settings → **Display** → **Adjust area**.
+2. A grid appears on the car display. Adjust left, top, width and height until CorsaPlay fills the screen without covering the car's own buttons.
+3. **Apply.** The next time you drive this car, CorsaPlay uses this area again.
+
+Wide displays show map, vehicle and music side by side, portrait displays stack them:
+
+| Ultrawide | Portrait (Mercedes-AMG GT 63) |
+|---|---|
+| ![Ultrawide](bilder/en/ultrawide.png) | ![Portrait](bilder/en/amg-portrait.png) |
+
+## 5. Touch with the mouse
+
+The game doesn't pass mouse clicks to the 3D display in the car. CorsaPlay works around that: you show it once where the display is, then every click on it works like a tap.
+
+1. Cockpit view, head in your normal position.
+2. Sidebar → Settings → **Mouse touch** → **Calibrate**.
+3. Click the four blue crosses on the car display one after another, then the cross in the middle (right-click skips the middle).
+4. Done. Now:
+   - **Click** = tap (apps, dock, buttons, music, tiles).
+   - **Drag sideways** = swipe between widgets, dashboard and home screen.
+   - **Mouse wheel** over the map = zoom; elsewhere = change page.
+   - A white dot shows the pointer, the element under it gets a blue frame (switch off with *Show pointer*).
+
+If you change your seat position, **Re-center** shifts the calibration with one click. The calibration is saved per car.
+
+## 6. Navigation (Eifel)
+
+In free roam in the Eifel CorsaPlay builds a road map from your game files, with speed limits, villages and destinations.
+
+![Navigation](bilder/en/map.png)
+
+- **Set a destination:** sidebar → **Nav** → choose a type (gas stations, meeting points, restaurants, hotels, places, sights …) and a destination. Or set a destination on the game map (M): CorsaPlay takes it over.
+- **Nearby gas station** finds the closest one by driving distance.
+- **Favorites:** the star next to each destination (up to 8). Your last destinations are listed too.
+- On the way: turn arrow with distance at the top, arrival time, minutes and kilometers at the bottom with a progress line. **Route overview** shows the whole route.
+- **Speed limit** at the top right; optionally a warning tone when you're too fast.
+
+## 7. Race tracks and lap times
+
+On race tracks the map shows the track from the game's racing line, with your position.
+
+- **Corner hints** ("Slight left", "Hairpin right" …) in the map banner. Switch off under Settings → Map.
+- **Sectors & brake points** (off by default): timing lines across the track and the braking points in red.
+
+**The Laps app:**
+
+![Laps](bilder/en/laps.png)
+
+- Big lap time with delta to your best lap, a progress bar with the sector boundaries.
+- **S1, S2, S3:** the running sector is blue and counts up. Finished sectors: **purple** = your best sector, **green** = faster than last lap, **yellow** = slower, **grey** = lap invalid. Below: the gap to your best sector.
+- **Ideal (best sectors):** the sum of your three best sectors.
+
+AC EVO doesn't report sector times itself; CorsaPlay measures them from your position on the lap, with the track's own timing lines where the game has them (otherwise thirds). Best sectors only count from valid laps started at the line.
+
+## 8. Music
+
+CorsaPlay shows what's playing on your PC via Windows: Spotify, Apple Music, YouTube in the browser and most other players. Cover, title, progress, and play/pause, back, next work from the display and the sidebar.
+
+![Music](bilder/en/music.png)
+
+Nothing showing? Start the player and play something; CorsaPlay picks it up within a few seconds.
+
+## 9. Calendar
+
+![Calendar](bilder/en/calendar.png)
+
+The calendar shows today's date, holidays and your own events. For your own events, export an `.ics` file from Google Calendar, Outlook or Apple Calendar and put it into `Documents\CorsaPlay\kalender`. CorsaPlay reads it automatically.
+
+## 10. The icon next to the clock
+
+`CorsaPlay.exe` sits in the notification area next to the Windows clock (maybe under the small arrow). Right-click or left-click:
+
+- **Open preview**: the display in your browser, also without the game (click works as touch there).
+- **Setup (display area)**, **Open log**, **Open CorsaPlay folder**.
+- **Install into the game …**: redo the integration (after moving the game, for example).
+- **Start with Windows**, **Run server only while AC EVO runs**.
+- **Start / Restart server**, **Quit**.
+
+If the server crashes, CorsaPlay restarts it up to three times and then shows a message; click it for the log.
+
+## 11. Updates and uninstalling
+
+- **Update:** run the new setup over the old one. Your settings stay.
+- **After a game update:** CorsaPlay checks every 5 minutes whether it's still in the game and repairs that itself. The map is rebuilt from the new game files.
+- **Uninstall:** Windows Settings → Apps → **CorsaPlay** → Uninstall (with AC EVO closed). This removes CorsaPlay, `version.dll`, the scripts and autostart. Your data in `Documents\CorsaPlay` stays; delete the folder if you don't need it.

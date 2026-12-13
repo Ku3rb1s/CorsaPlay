@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CorsaPlay – CarPlay for Assetto Corsa EVO</title>
+<meta name="description" content="A CarPlay-style screen for the center display in Assetto Corsa EVO: map and navigation, lap times with sectors, music, vehicle data. Free and open source.">
+<meta property="og:title" content="CorsaPlay – CarPlay for your race car">
+<meta property="og:description" content="Map, lap times with sectors, music and vehicle data on the center display in Assetto Corsa EVO. Free and open source.">
+<meta property="og:image" content="bilder/en/dashboard-dark.png">
+<link rel="icon" href="bilder/icon.png">
+<style>
+  :root { --bg: #07090d; --card: #11151c; --line: rgba(255,255,255,0.08); --ink: #f5f5f7; --sub: rgba(235,235,245,0.62); --red: #ff3b30; --blue: #0a84ff; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 -apple-system, "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  nav { position: sticky; top: 0; z-index: 10; backdrop-filter: saturate(1.6) blur(18px); background: rgba(7,9,13,0.72); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 22px; height: 58px; }
+  nav .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; margin-right: auto; }
+  nav .brand img { width: 28px; height: 28px; }
+  nav a.l { color: var(--sub); text-decoration: none; font-size: 15px; }
+  nav a.l:hover { color: var(--ink); }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .lang button { background: none; border: 0; color: var(--sub); font: 600 13px/1 inherit; padding: 7px 11px; cursor: pointer; }
+  .lang button.on { background: rgba(255,255,255,0.12); color: var(--ink); }
+  header { text-align: center; padding: 84px 0 40px; background: radial-gradient(900px 420px at 50% -60px, rgba(255,59,48,0.22), transparent 70%); }
+  header img.icon { width: 120px; height: 120px; filter: drop-shadow(0 18px 40px rgba(255,59,48,0.35)); }
+  h1 { font-size: clamp(44px, 7vw, 76px); line-height: 1.02; letter-spacing: -0.035em; margin: 22px 0 14px; }
+  .lead { font-size: clamp(18px, 2.2vw, 22px); color: var(--sub); max-width: 760px; margin: 0 auto; }
+  .cta { display: flex; justify-content: center; gap: 14px; margin: 34px 0 18px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 999px; font-weight: 650; text-decoration: none; font-size: 17px; }
+  .btn.p { background: var(--red); color: #fff; box-shadow: 0 10px 30px rgba(255,59,48,0.35); }
+  .btn.p:hover { background: #ff5147; }
+  .btn.s { background: rgba(255,255,255,0.08); border: 1px solid var(--line); }
+  .meta { color: var(--sub); font-size: 14px; }
+  .hero-shot { margin: 46px auto 0; max-width: 1040px; border-radius: 22px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 40px 120px rgba(0,0,0,0.6); }
+  .hero-shot img { display: block; width: 100%; }
+  section { padding: 80px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: clamp(30px, 4vw, 42px); letter-spacing: -0.025em; margin: 0 0 12px; }
+  .sec-lead { color: var(--sub); margin: 0 0 40px; max-width: 720px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .f { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
+  .f .ic { width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; font-size: 22px; margin-bottom: 14px; }
+  .f h3 { margin: 0 0 6px; font-size: 19px; }
+  .f p { margin: 0; color: var(--sub); font-size: 15.5px; }
+  .shots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .shots figure { margin: 0; }
+  .shots img { width: 100%; display: block; border-radius: 14px; border: 1px solid var(--line); cursor: zoom-in; }
+  .shots figcaption { color: var(--sub); font-size: 14.5px; margin-top: 8px; }
+  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px; }
+  .step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--red); font-weight: 700; margin-bottom: 14px; }
+  .step h3 { margin: 0 0 6px; font-size: 18px; }
+  .step p { margin: 0; color: var(--sub); font-size: 15.5px; }
+  .note { margin-top: 26px; padding: 16px 20px; border-radius: 14px; background: rgba(255,159,10,0.1); border: 1px solid rgba(255,159,10,0.3); color: #ffd28a; font-size: 15px; }
+  .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .links a { text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; display: block; transition: border-color .2s; }
+  .links a:hover { border-color: rgba(255,255,255,0.25); }
+  .links b { display: block; font-size: 18px; margin-bottom: 4px; }
+  .links span { color: var(--sub); font-size: 15px; }
+  code { background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 6px; font-size: 0.9em; }
+  footer { border-top: 1px solid var(--line); padding: 34px 0 50px; color: var(--sub); font-size: 13.5px; }
+  footer p { margin: 4px 0; }
+  #lb { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: none; align-items: center; justify-content: center; z-index: 50; cursor: zoom-out; padding: 24px; }
+  #lb img { max-width: 100%; max-height: 100%; border-radius: 12px; }
+  [data-de] { }
+  @media (max-width: 760px) { .shots { grid-template-columns: 1fr; } nav a.l { display: none; } header { padding-top: 56px; } }
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#"><img src="bilder/icon.png" alt="">CorsaPlay</a>
+  <a class="l" href="#features" data-t="nFeat">Features</a>
+  <a class="l" href="#screens" data-t="nShots">Screenshots</a>
+  <a class="l" href="#install" data-t="nInst">Install</a>
+  <a class="l" href="https://github.com/Ku3rb1s/CorsaPlay">GitHub</a>
+  <div class="lang"><button data-l="en" class="on">EN</button><button data-l="de">DE</button></div>
+</div></nav>
+
+<header><div class="wrap">
+  <img class="icon" src="bilder/icon.png" alt="CorsaPlay">
+  <h1 data-t="h1">CarPlay for your race car.</h1>
+  <p class="lead" data-t="lead">A CarPlay-style screen for the center display in Assetto Corsa EVO: map and navigation, lap times with sectors, music and vehicle data, right in the cockpit.</p>
+  <div class="cta">
+    <a class="btn p" href="https://github.com/Ku3rb1s/CorsaPlay/releases/latest" data-t="dl">⬇&nbsp; Download for Windows</a>
+    <a class="btn s" href="https://github.com/Ku3rb1s/CorsaPlay" data-t="src">View source code</a>
+  </div>
+  <div class="meta" data-t="meta">Free · Open source (MIT) · Windows 10/11 · v0.1.0</div>
+  <div class="hero-shot"><img data-img="dashboard-dark" src="bilder/en/dashboard-dark.png" alt="CorsaPlay dashboard"></div>
+</div></header>
+
+<section id="features"><div class="wrap">
+  <h2 data-t="fH">Everything on the display in the car</h2>
+  <p class="sec-lead" data-t="fL">CorsaPlay runs inside the game's own display pages, so it looks like it was built into the car.</p>
+  <div class="grid">
+    <div class="f"><div class="ic" style="background:#34c759">🗺️</div><h3 data-t="f1h">Map and navigation</h3><p data-t="f1">A road map built from your game in the Eifel, with turn-by-turn directions, speed limits and destinations. On race tracks the track with corner hints, sector lines and braking points.</p></div>
+    <div class="f"><div class="ic" style="background:#ff9f0a">⏱️</div><h3 data-t="f2h">Lap times with sectors</h3><p data-t="f2">Lap time with delta, progress through the lap and sector tiles in motorsport colors: purple, green, yellow. Plus your ideal lap.</p></div>
+    <div class="f"><div class="ic" style="background:#ff375f">🎵</div><h3 data-t="f3h">Music</h3><p data-t="f3">Whatever plays on your PC, from Spotify to the browser, with cover, progress and controls.</p></div>
+    <div class="f"><div class="ic" style="background:#0a84ff">🚗</div><h3 data-t="f4h">Vehicle</h3><p data-t="f4">Gear, speed, revs, fuel and range, temperatures, tyres and the drive mode with TC, ABS and ESC.</p></div>
+    <div class="f"><div class="ic" style="background:#bf5af2">🖱️</div><h3 data-t="f5h">Touch with the mouse</h3><p data-t="f5">Calibrate once, then click straight onto the display in the cockpit. Drag to swipe, wheel to zoom.</p></div>
+    <div class="f"><div class="ic" style="background:#5e5ce6">🧩</div><h3 data-t="f6h">Fits every car</h3><p data-t="f6">Wide, square or portrait: CorsaPlay adapts to the display and remembers its area per car. Light and dark, English and German.</p></div>
+  </div>
+</div></section>
+
+<section id="screens"><div class="wrap">
+  <h2 data-t="sH">Screenshots</h2>
+  <p class="sec-lead" data-t="sL">Taken from the built-in preview with demo data.</p>
+  <div class="shots">
+    <figure><img data-img="map" src="bilder/en/map.png" alt=""><figcaption data-t="c1">Navigation in the Eifel with arrival time and progress</figcaption></figure>
+    <figure><img data-img="laps" src="bilder/en/laps.png" alt=""><figcaption data-t="c2">Lap times with sectors and ideal lap</figcaption></figure>
+    <figure><img data-img="home" src="bilder/en/home.png" alt=""><figcaption data-t="c3">Home screen with all apps</figcaption></figure>
+    <figure><img data-img="widgets" src="bilder/en/widgets.png" alt=""><figcaption data-t="c4">Widget page left of the dashboard</figcaption></figure>
+    <figure><img data-img="music" src="bilder/en/music.png" alt=""><figcaption data-t="c5">Music from your PC</figcaption></figure>
+    <figure><img data-img="car" src="bilder/en/car.png" alt=""><figcaption data-t="c6">Vehicle data and trip computer</figcaption></figure>
+    <figure><img data-img="dashboard-light" src="bilder/en/dashboard-light.png" alt=""><figcaption data-t="c7">Light mode</figcaption></figure>
+    <figure><img data-img="calendar" src="bilder/en/calendar.png" alt=""><figcaption data-t="c8">Calendar with holidays and your own events</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2 data-t="iH">Ready in 3 steps</h2>
+  <p class="sec-lead" data-t="iL">No admin rights, no account, nothing else to install.</p>
+  <div class="steps">
+    <div class="step"><h3 data-t="s1h">Download</h3><p data-t="s1">Get <code>CorsaPlay-Setup.exe</code> from the releases and run it with AC EVO closed.</p></div>
+    <div class="step"><h3 data-t="s2h">Install into the game</h3><p data-t="s2">Keep the option ticked: a small <code>version.dll</code> goes into the game folder, two scripts into your mods folder. Game files stay untouched.</p></div>
+    <div class="step"><h3 data-t="s3h">Get in</h3><p data-t="s3">Start AC EVO. CorsaPlay appears on the center display; move the mouse to the right screen edge for all settings.</p></div>
+  </div>
+  <div class="note" data-t="warn">Unofficial fan project, not affiliated with Kunos Simulazioni, 505 Games or Apple. Use it in single player only: it adds a DLL to the game folder.</div>
+</div></section>
+
+<section><div class="wrap">
+  <h2 data-t="mH">Learn more</h2>
+  <div class="links">
+    <a data-href="guide" href="https://github.com/Ku3rb1s/CorsaPlay/blob/main/docs/GUIDE.md"><b data-t="gB">Guide</b><span data-t="gS">Install, sidebar, display area, touch, navigation, lap times</span></a>
+    <a data-href="faq" href="https://github.com/Ku3rb1s/CorsaPlay/blob/main/docs/FAQ.md"><b data-t="qB">FAQ</b><span data-t="qS">Online play, troubleshooting, updates, uninstalling</span></a>
+    <a href="https://github.com/Ku3rb1s/CorsaPlay"><b data-t="oB">Source code</b><span data-t="oS">Node.js server, display app and C++ parts, MIT license</span></a>
+    <a href="https://github.com/Ku3rb1s/CorsaPlay/issues"><b data-t="bB">Issues</b><span data-t="bS">Report a bug or suggest an idea</span></a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <p data-t="ft1">CorsaPlay is free software under the MIT license. App icons from CabPlay; brand names only describe what an icon stands for. Font: Inter (SIL OFL).</p>
+  <p data-t="ft2">Assetto Corsa EVO is a trademark of its owners. CorsaPlay reads game data only on your PC and never distributes it.</p>
+</div></footer>
+
+<div id="lb"><img alt=""></div>
+<script>
+var DE = {
+  nFeat: "Funktionen", nShots: "Screenshots", nInst: "Installieren",
+  h1: "CarPlay für deinen Rennwagen.",
+  lead: "Eine CarPlay-artige Oberfläche für das Mitteldisplay in Assetto Corsa EVO: Karte und Navi, Rundenzeiten mit Sektoren, Musik und Fahrzeugdaten, direkt im Cockpit.",
+  dl: "⬇&nbsp; Für Windows herunterladen", src: "Quellcode ansehen", meta: "Kostenlos · Open Source (MIT) · Windows 10/11 · v0.1.0",
+  fH: "Alles auf dem Display im Auto", fL: "CorsaPlay läuft in den Display-Seiten des Spiels selbst und sieht deshalb aus wie ab Werk eingebaut.",
+  f1h: "Karte und Navi", f1: "In der Eifel eine Straßenkarte aus deinem Spiel mit Abbiegehinweisen, Tempolimits und Zielen. Auf Rennstrecken die Strecke mit Kurvenhinweisen, Sektorlinien und Bremspunkten.",
+  f2h: "Rundenzeiten mit Sektoren", f2: "Rundenzeit mit Delta, Fortschritt auf der Runde und Sektor-Kacheln in Rennsportfarben: lila, grün, gelb. Dazu deine Idealrunde.",
+  f3h: "Musik", f3: "Was auf deinem PC läuft, von Spotify bis zum Browser, mit Cover, Fortschritt und Tasten.",
+  f4h: "Fahrzeug", f4: "Gang, Tempo, Drehzahl, Tank und Reichweite, Temperaturen, Reifen und das Fahrprogramm mit TC, ABS und ESC.",
+  f5h: "Touch per Maus", f5: "Einmal einmessen, dann direkt aufs Display im Cockpit klicken. Ziehen zum Wischen, Mausrad zum Zoomen.",
+  f6h: "Passt in jedes Auto", f6: "Breit, quadratisch oder hochkant: CorsaPlay passt sich dem Display an und merkt sich den Bereich je Auto. Hell und dunkel, Deutsch und Englisch.",
+  sH: "Screenshots", sL: "Aufgenommen in der eingebauten Vorschau mit Demo-Daten.",
+  c1: "Navi in der Eifel mit Ankunft und Fortschritt", c2: "Rundenzeiten mit Sektoren und Idealrunde", c3: "Home-Bildschirm mit allen Apps", c4: "Widget-Seite links vom Dashboard",
+  c5: "Musik vom PC", c6: "Fahrzeugdaten und Bordcomputer", c7: "Helle Darstellung", c8: "Kalender mit Feiertagen und eigenen Terminen",
+  iH: "In 3 Schritten fertig", iL: "Keine Adminrechte, kein Konto, nichts weiter zu installieren.",
+  s1h: "Herunterladen", s1: "<code>CorsaPlay-Setup.exe</code> von den Releases laden und bei beendetem AC EVO starten.",
+  s2h: "Ins Spiel einbinden", s2: "Die Option angehakt lassen: eine kleine <code>version.dll</code> kommt in den Spielordner, zwei Skripte in deinen mods-Ordner. Spieldateien bleiben unverändert.",
+  s3h: "Einsteigen", s3: "AC EVO starten. CorsaPlay erscheint auf dem Mitteldisplay; Maus an den rechten Bildschirmrand für alle Einstellungen.",
+  warn: "Inoffizielles Fan-Projekt ohne Verbindung zu Kunos Simulazioni, 505 Games oder Apple. Nur im Einzelspieler verwenden: es legt eine DLL in den Spielordner.",
+  mH: "Mehr erfahren", gB: "Anleitung", gS: "Installieren, Seitenleiste, Display-Bereich, Touch, Navi, Rundenzeiten",
+  qB: "Häufige Fragen", qS: "Online-Spiel, Fehlersuche, Updates, Deinstallieren", oB: "Quellcode", oS: "Node.js-Server, Display-App und C++-Teile, MIT-Lizenz",
+  bB: "Issues", bS: "Fehler melden oder Idee vorschlagen",
+  ft1: "CorsaPlay ist freie Software unter der MIT-Lizenz. App-Symbole aus CabPlay; Markennamen beschreiben nur, wofür ein Symbol steht. Schrift: Inter (SIL OFL).",
+  ft2: "Assetto Corsa EVO ist eine Marke der jeweiligen Inhaber. CorsaPlay liest Spieldaten nur auf deinem PC und gibt sie nie weiter."
+};
+var EN = {}, HREF = { en: { guide: "GUIDE.md", faq: "FAQ.md" }, de: { guide: "ANLEITUNG.md", faq: "FAQ.de.md" } };
+document.querySelectorAll("[data-t]").forEach(function (e) { EN[e.dataset.t] = e.innerHTML; });
+function setLang(l) {
+  document.documentElement.lang = l;
+  document.querySelectorAll("[data-t]").forEach(function (e) { var v = (l === "de" ? DE : EN)[e.dataset.t]; if (v != null) e.innerHTML = v; });
+  document.querySelectorAll("[data-img]").forEach(function (e) { e.src = "bilder/" + l + "/" + e.dataset.img + ".png"; });
+  document.querySelectorAll("[data-href]").forEach(function (e) { e.href = "https://github.com/Ku3rb1s/CorsaPlay/blob/main/docs/" + HREF[l][e.dataset.href]; });
+  document.querySelectorAll(".lang button").forEach(function (b) { b.classList.toggle("on", b.dataset.l === l); });
+  document.title = l === "de" ? "CorsaPlay – CarPlay für Assetto Corsa EVO" : "CorsaPlay – CarPlay for Assetto Corsa EVO";
+  try { localStorage.setItem("corsaplay-lang", l); } catch (e) {}
+}
+document.querySelectorAll(".lang button").forEach(function (b) { b.onclick = function () { setLang(b.dataset.l); }; });
+var saved = null; try { saved = localStorage.getItem("corsaplay-lang"); } catch (e) {}
+setLang(saved || "en");
+var lb = document.getElementById("lb");
+document.querySelectorAll(".shots img, .hero-shot img").forEach(function (i) { i.onclick = function () { lb.firstChild.src = i.src; lb.style.display = "flex"; }; });
+lb.onclick = function () { lb.style.display = "none"; };
+</script>
+</body>
+</html>

@@ -1,0 +1,2979 @@
+/* CorsaPlay Display-App: der sichtbare Teil auf den Auto-Bildschirmen. Kommt live vom Server und wird bei jeder
+ * Aenderung an dieser Datei oder an display-config.json sofort ausgetauscht (kein Neustart des Spiels).
+ * Laeuft als Funktionsrumpf mit API (siehe corsaplay-display.js); muss {destroy} zurueckgeben. ES5. */
+// Einstellungen je Auto (display-config.json, auf http://127.0.0.1:47811/setup.html einstellbar):
+//   { default: {media, area}, cars: { <auto-ordner>: {media, area} }, setup: {car, grid} }
+//   media = Display-Seite fuer CorsaPlay, area = sichtbarer Bereich dafuer in Prozent {left, top, width, height}
+// Im Spiel kommt der Code manchmal, bevor die Display-Seite ihren <body> hat (Fehler "reading 'appendChild'"):
+// dann kurz warten und den Code neu anfordern, statt mit einem leeren Display zu enden
+if (!document.body) {
+  var bodyWait = setTimeout(function () { API.log("Display-Seite noch ohne body, Code neu anfordern"); API.send({ t: "code-only" }); }, 400);
+  return { destroy: function () { clearTimeout(bodyWait); } };
+}
+var all = API.cfg();
+var car = (/\/cars\/([^/]+)\//.exec(API.page) || [])[1] || "";
+var def = all["default"] || {};
+var mine = (all.cars && all.cars[car]) || {};
+var cfg = {
+  lang: all.lang === "de" ? "de" : "en", // Sprache der Oberflaeche: Englisch (ab Werk) oder Deutsch
+  media: mine.media || def.media || "display_3.html",
+  area: mine.area || def.area || { left: 0, top: 0, width: 100, height: 100 },
+  mapMirror: !!(mine.mapMirror || def.mapMirror), // Karte spiegeln, falls links/rechts vertauscht
+  rhd: !!(mine.rhd || def.rhd), // Rechtslenker (je Auto): Leiste bei "Automatisch" rechts, auf der Fahrerseite
+  mapStyle: all.mapStyle === "google" ? "google" : "apple", // Kartenstil wie CabPlay: Apple Karten oder Google Maps
+  mapTheme: all.mapTheme === "light" || all.mapTheme === "dark" ? all.mapTheme : "auto", // Kartenfarbe: wie Darstellung, immer hell oder immer dunkel
+  speedWarn: all.speedWarn === true, // Warnton, wenn man deutlich zu schnell faehrt
+  trackTurns: all.trackTurns !== false, // Rennstrecke: Kurvenhinweise ("Leicht links", "Haarnadel rechts") – abschaltbar
+  trackMarks: all.trackMarks === true, // Rennstrecke: Sektorgrenzen und Bremspunkte aus den Spieldaten einzeichnen
+  pageCycle: all.pageCycle === true, // Lenkradtaste "Display Page Cycle" wechselt die CorsaPlay-App (schaltet auch den Tacho um)
+  mapZoom: { auto: 1, near: 1, mid: 1, far: 1 }[all.mapZoom] ? all.mapZoom : "auto", // Kartenzoom: auto (nach Tempo), near, mid, far
+  otherCars: all.otherCars === true, // andere Fahrzeuge (Multiplayer/KI) auf der Karte
+  map3d: all.map3d !== false, // Karte leicht gekippt (3D) wie im Navi; aus = flach von oben
+  brightness: Math.max(30, Math.min(100, +all.brightness || 100)), // Helligkeit in % (dunkle Schicht ueber dem Display)
+  nightDim: all.nightDim === true, // wie CabPlay "Nachts dunkler": nachts (Spielzeit 20-6 Uhr) oder mit Licht zusaetzlich dunkler
+  modePopup: all.modePopup !== false, // beim Fahrmodus-Wechsel kurz die Fahrprogramm-Seite zeigen (gilt fuer alle Autos)
+  theme: all.theme || def.theme || "auto", // Darstellung wie CabPlay: auto (Uhrzeit im Spiel), lights (Scheinwerfer), light, dark
+  iconStyle: all.iconStyle || "color", // Symbole: color (Farbig), dark (Dunkel), clear (Klar) wie CabPlay
+  sidebar: all.sidebar || "auto", // Seitenleiste: auto (Fahrerseite: links, beim Rechtslenker rechts; hochkant unten), left, bottom, right
+  wallpaper: all.wallpaper || "blue", // Hintergrund wie CabPlay (Bildpaare hell/dunkel oder Verlauf)
+  widgetL: all.widgetL || "clock", widgetR: all.widgetR || "fuel", // Widget-Seite: clock, fuel, laps, cal, music
+  grid: !!(all.setup && all.setup.grid && (all.setup.car === car || !all.setup.car))
+};
+// Nur Browser-Vorschau (preview.html): ?media=1&area=links,oben,breite,hoehe&grid=0 (im Spiel haben die Seiten keine Abfrage)
+var PV = String(location.search || "");
+if (/[?&]media=1/.test(PV)) cfg.media = API.name;
+if (/[?&]area=([\d.]+),([\d.]+),([\d.]+),([\d.]+)/.test(PV)) { var pa = /area=([\d.]+),([\d.]+),([\d.]+),([\d.]+)/.exec(PV); cfg.area = { left: +pa[1], top: +pa[2], width: +pa[3], height: +pa[4] }; }
+if (/[?&]grid=0/.test(PV)) cfg.grid = false;
+if (/[?&]mapstyle=(apple|google)/.test(PV)) cfg.mapStyle = /mapstyle=(\w+)/.exec(PV)[1];
+if (/[?&]icons=(color|dark|clear)/.test(PV)) cfg.iconStyle = /icons=(\w+)/.exec(PV)[1];
+if (/[?&]theme=(light|dark|auto|lights)/.test(PV)) cfg.theme = /theme=(\w+)/.exec(PV)[1];
+if (/[?&]marks=1/.test(PV)) cfg.trackMarks = true;
+if (/[?&]lang=(en|de)/.test(PV)) cfg.lang = /lang=(\w+)/.exec(PV)[1]; // Vorschau: Englisch ansehen, ohne die Einstellung zu aendern
+// CorsaPlay aus (Seitenleiste, gilt fuer alle Autos): nichts zeichnen, das Spiel zeigt sein eigenes Display
+cfg.off = all.off === true;
+var isMedia = API.name === cfg.media && !cfg.off;
+var nodes = [];
+
+function el(tag, css, parent) {
+  var d = document.createElement(tag);
+  d.style.cssText = css;
+  (parent || document.body).appendChild(d);
+  if (!parent) nodes.push(d);
+  return d;
+}
+
+// --- Einstell-Ansicht (cfg.grid): Raster, abgedunkelter Rest und Rahmen mit seinen Kantenwerten ---
+// Alles in Pixeln: Prozent-Angaben verarbeitet Gameface hier nicht zuverlaessig (Karte war damit 0x0).
+var W = window.innerWidth || 1024, H = window.innerHeight || 1024;
+function X(p) { return Math.round(p * W / 100); }
+function Y(p) { return Math.round(p * H / 100); }
+function fmt(v) { return String(Math.round(v * 10) / 10).replace(".", DEC) + " %"; }
+if (isMedia && cfg.grid && document.body) {
+  var A = cfg.area, R = A.left + A.width, B = A.top + A.height;
+  var layer = el("div", "position:absolute;left:0;top:0;width:" + W + "px;height:" + H + "px;z-index:100000;pointer-events:none;");
+  var u = Math.max(12, Math.round(Math.min(W, H) / 70)); // Grundgroesse fuer Schrift (16 px auf 1024)
+  var pill = "position:absolute;padding:" + Math.round(u * 0.25) + "px " + Math.round(u * 0.5) + "px;border-radius:" + u + "px;" +
+    "font:bold " + u + "px sans-serif;white-space:nowrap;";
+  // ausserhalb des Bereichs abdunkeln
+  [[0, 0, W, Y(A.top)], [0, Y(B), W, H - Y(B)], [0, Y(A.top), X(A.left), Y(B) - Y(A.top)], [X(R), Y(A.top), W - X(R), Y(B) - Y(A.top)]]
+    .forEach(function (r) { el("div", "position:absolute;background:rgba(0,0,0,0.6);left:" + r[0] + "px;top:" + r[1] + "px;width:" + r[2] + "px;height:" + r[3] + "px;", layer); });
+  // Linien alle 5 %, kraeftiger alle 10 %; Beschriftung alle 10 % am oberen und linken Rand
+  for (var i = 1; i < 20; i++) {
+    var pct = i * 5, major = i % 2 === 0, col = major ? "rgba(255,220,0,0.75)" : "rgba(255,220,0,0.3)", th = major ? 3 : 1;
+    el("div", "position:absolute;top:0;height:" + H + "px;left:" + X(pct) + "px;width:" + th + "px;background:" + col + ";", layer);
+    el("div", "position:absolute;left:0;width:" + W + "px;top:" + Y(pct) + "px;height:" + th + "px;background:" + col + ";", layer);
+    if (!major) continue;
+    el("div", pill + "background:rgba(0,0,0,0.75);color:#ffdc00;left:" + (X(pct) + 4) + "px;top:4px;", layer).textContent = tr(pct + "");
+    el("div", pill + "background:rgba(0,0,0,0.75);color:#ffdc00;left:4px;top:" + (Y(pct) + 4) + "px;", layer).textContent = tr(pct + "");
+  }
+  // Rahmen
+  var bw = Math.max(4, Math.round(u * 0.4));
+  el("div", "position:absolute;box-sizing:border-box;border:" + bw + "px solid #2af;left:" + X(A.left) + "px;top:" + Y(A.top) +
+    "px;width:" + (X(R) - X(A.left)) + "px;height:" + (Y(B) - Y(A.top)) + "px;", layer);
+  // Kantenwerte innen an jeder Kante, dazu Titel in der Mitte
+  var cx = Math.round((X(A.left) + X(R)) / 2), cy = Math.round((Y(A.top) + Y(B)) / 2), blue = pill + "background:#2af;color:#001a2c;";
+  function tag(text, css) { var d = el("div", blue + css, layer); d.textContent = tr(text); return d; }
+  tag("oben " + fmt(A.top), "left:" + (cx - u * 4) + "px;top:" + (Y(A.top) + bw + 6) + "px;");
+  tag("unten " + fmt(B), "left:" + (cx - u * 4) + "px;top:" + (Y(B) - bw - u * 2 - 6) + "px;");
+  tag("links " + fmt(A.left), "left:" + (X(A.left) + bw + 6) + "px;top:" + (cy - u) + "px;");
+  tag("rechts " + fmt(R), "left:" + (X(R) - bw - u * 8 - 6) + "px;top:" + (cy - u) + "px;");
+  var title = el("div", "position:absolute;color:#fff;text-align:center;font:bold " + Math.round(u * 1.6) + "px sans-serif;" +
+    "text-shadow:0 0 6px #000;left:" + X(A.left) + "px;width:" + (X(R) - X(A.left)) + "px;top:" + (cy - u * 4) + "px;", layer);
+  title.textContent = tr("CorsaPlay-Bereich");
+}
+
+// --- CorsaPlay-Oberflaeche wie CabPlay (iOS-27-CarPlay): Seitenleiste mit Uhr und Dock, Glas-Karten, Karte, Musik ---
+// Alles absolut in Pixeln; k(1) entspricht 1rem in CabPlay (10 px bei 1280x720 Bereichsgroesse).
+var keep = window.__corsa || (window.__corsa = { app: "dash" });
+if (/[?&]app=(\w+)/.test(PV) && !keep.pvApp) keep.app = keep.pvApp = /app=(\w+)/.exec(PV)[1]; // Vorschau/Screenshots: mit dieser App starten
+// Toene: Gameface spielt WAV (getestet 13.12.); kurzer Zweiklang als data:-URL, einmal erzeugt
+function chime(freqs, vol) {
+  try {
+    var sr = 22050, per = Math.round(sr * 0.16), n = per * freqs.length, buf = new Uint8Array(44 + n), dv = new DataView(buf.buffer), q, j;
+    var wr = function (o, t) { for (var i = 0; i < t.length; i++) buf[o + i] = t.charCodeAt(i); };
+    wr(0, "RIFF"); dv.setUint32(4, 36 + n, true); wr(8, "WAVEfmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); wr(36, "data"); dv.setUint32(40, n, true);
+    for (j = 0; j < freqs.length; j++) for (q = 0; q < per; q++) { var env = Math.min(1, q / 200) * Math.exp(-q / (per * 0.45)); buf[44 + j * per + q] = 128 + Math.round(90 * env * Math.sin(q * 2 * Math.PI * freqs[j] / sr)); }
+    var bs = ""; for (q = 0; q < buf.length; q++) bs += String.fromCharCode(buf[q]);
+    var au = new Audio("data:audio/wav;base64," + btoa(bs)); au.volume = vol || 0.5; var pr = au.play(); if (pr && pr.catch) pr.catch(function () {});
+  } catch (e) {}
+} // bleibt beim Live-Austausch erhalten (App, Cover-Hintergrund, Karte)
+// Fehlen die Startdaten (Symbole, Karte, Navi ...), weil sie vor dem Start der App ankamen und verloren gingen:
+// beim Server neu anfordern (sonst Ersatzsymbole und Rennstrecken-Karte statt Eifel-Karte, bis man 450 m faehrt)
+if ((isMedia || API.name === "hud.html") && !keep.icons && (!keep.stateAt || Date.now() - keep.stateAt > 5000)) {
+  keep.stateAt = Date.now();
+  setTimeout(function () { if (!keep.icons) { API.log("Startdaten fehlen, neu anfordern"); API.send({ t: "display-state" }); } }, 600);
+}
+var root = null, scr = null, refs = {}, side = {}, lastPaint = 0;
+// Schrift: Roboto aus dem Spiel (uiresources\fonts). Ohne Angabe nimmt das Spiel im HUD eine Schrift ohne Umlaute.
+(function () {
+  if (window.__corsaFont || !document.head) return; window.__corsaFont = true;
+  // Inter wie CabPlay (OFL-Lizenz, liegt im mods-Ordner bzw. beim Server); geht sie im Spiel nicht, nimmt es Roboto
+  var st = document.createElement("style"), f = "coui://uiresources/fonts/roboto-";
+  st.textContent = "@font-face{font-family:CorsaInter;src:url(coui://uiresources/fonts/corsaplay/InterVariable.woff2),url(http://127.0.0.1:47811/InterVariable.woff2);font-weight:100 900;}" +
+    "@font-face{font-family:CorsaFont;src:url(" + f + "regular.ttf);font-weight:normal;}" +
+    "@font-face{font-family:CorsaFont;src:url(" + f + "bold.ttf);font-weight:bold;}";
+  document.head.appendChild(st);
+})();
+var FONT = "font-family:CorsaInter,CorsaFont,Inter,sans-serif;";
+// Gameface erkennen (Browser-Vorschau verhaelt sich teils anders, z. B. beim Mausrad)
+var GAME = !/Chrome|Firefox|Safari/.test(navigator.userAgent || "");
+var AX = X(cfg.area.left), AY = Y(cfg.area.top);
+var AW = X(cfg.area.left + cfg.area.width) - AX, AH = Y(cfg.area.top + cfg.area.height) - AY;
+var PORT = AH > AW * 1.1; // hochkant: Einheit nach der Breite, Leiste unten
+var KU = Math.max(6, PORT ? Math.min(AW / 72, AH / 128) : Math.min(AW / 128, AH / 72));
+function k(v) { return Math.round(v * KU); }
+function box(parent, x, y, w, h, css) {
+  return el("div", "position:absolute;left:" + Math.round(x) + "px;top:" + Math.round(y) + "px;width:" + Math.round(w) +
+    "px;height:" + Math.round(h) + "px;" + (css || ""), parent);
+}
+// --- Sprache: Englisch ueber eine Tabelle (Deutsch ist der Grundtext im Code). tr() sitzt in txt(), fitT() und an den
+// textContent-Stellen; Zahlen ohne Buchstaben gehen sofort durch. Erst ganze Texte, dann feste Muster (Kurven, Runden,
+// Zeiten, Datum) – frei uebersetzt wird nichts, damit Songtitel, Orts- und Streckennamen unberuehrt bleiben.
+var DEC = cfg.lang === "de" ? "," : "."; // Dezimalzeichen: Deutsch Komma, Englisch Punkt
+var LANG = cfg.lang, TR_EN = {"Als Nächstes":"Up Next","Rechtslenker":"Right-hand drive","Als Naechstes":"Up Next","Andere Fahrzeuge":"Other cars","Angekommen":"Arrived","Ankunft":"Arrival","Anzeigen":"Show","Apple Karten":"Apple Maps","Apps":"Apps","Art":"Type","Aus":"Off","Auto-Display":"Car display","AUTO-DISPLAY":"CAR DISPLAY","Automatisch":"Automatic","Beenden":"Quit","Bereich anpassen":"Adjust area","Beste Runde":"Best lap","Bitte wenden":"Make a U-turn","Blau":"Blue","Breite":"Width","CorsaPlay verwenden":"Use CorsaPlay","CorsaPlay-Bereich":"CorsaPlay area","Dann":"Then","Der Straße folgen":"Follow the road","Display aus":"Display off","Display-Seite wechseln":"Change display page","Dunkel":"Dark","Einmessen":"Calibrate","Einstellungen":"Settings","Fahrmodus zeigen":"Show drive mode","Fahrzeug":"Vehicle","Farbe":"Color","Farbig":"Color","Favorit":"Favorite","Gang":"Gear","Ganze Seite":"Whole page","Garagen":"Garages","Geradeaus":"Straight ahead","Gesamt":"Total","Griff am Rand":"Edge handle","Hell":"Light","Hell / Dunkel":"Light / Dark","Helligkeit":"Brightness","Heute keine Termine":"No events today","Hintergrund":"Background","Hotels":"Hotels","Höhe":"Height","JETZT LÄUFT":"NOW PLAYING","Jetzt läuft":"Now Playing","Jetzt laeuft":"Now Playing","Kalender":"Calendar","Karte":"Map","Karten":"Maps","Karte aus den Spieldaten nicht verfügbar":"Map from game data not available","Karte wird beim Fahren aufgezeichnet":"Map is recorded while driving","Karte wird geladen …":"Loading map …","Kein Ziel":"No destination","Keine Position vom Spiel":"No position from the game","Keine Termine":"No events","Keine Wiedergabe":"Not playing","Keine weiteren Termine in den nächsten 7 Tagen":"No more events in the next 7 days","Klar":"Clear","Klicks aufs Display":"Clicks on display","Kreisverkehr":"Roundabout","Kurvenhinweise":"Corner hints","Leerlauf":"Neutral","Letzte Runde":"Last lap","Links":"Left","Links abbiegen":"Turn left","Linkskurve":"Left bend","Liter":"Liters","Los":"Go","Maus vom Rand weg schließt die Leiste. Ein Ziel aus der Spielkarte (M) übernimmt CorsaPlay automatisch.":"Moving the mouse away from the edge closes the panel. A destination from the game map (M) is picked up by CorsaPlay automatically.","Mitte nachjustieren":"Re-center","Mittel":"Medium","Musik":"Music","NAVI · EIFEL":"NAV · EIFEL","Nach Scheinwerfer":"By headlights","Nach Uhrzeit":"By time of day","Nach Update prüfen":"Check for update","Nachts dunkler":"Darker at night","Nah":"Near","Navi":"Nav","Neu einmessen":"Recalibrate","Neue Bestzeit":"New best lap","Neue Strecke":"New track","Oben":"Top","Orte":"Places","Position":"Position","Prognose":"Forecast","Raster zum Einstellen":"Grid for adjusting","Rechts":"Right","Rechts abbiegen":"Turn right","Rechtskurve":"Right bend","Reichweite":"Range","Reifen":"Tires","Restaurants":"Restaurants","Route wird berechnet …":"Calculating route …","Routenübersicht":"Route overview","Runde":"Lap","Runde & Sektoren":"Lap & sectors","Runden":"Laps","Rückwärts":"Reverse","Sehenswertes":"Sights","Seitenleiste":"Sidebar","Sektoren & Bremspunkte":"Sectors & brake points","Spiegeln":"Mirror","Spieldaten nach einem Update nicht lesbar – die Karte ist vom letzten Stand.":"Game data unreadable after an update – the map is from the last version.","Spotify oder einen anderen Player starten":"Start Spotify or another player","Spotify starten":"Start Spotify","Sprit":"Fuel","Sprit wird knapp":"Fuel is running low","Stil":"Style","Strecke":"Track","Symbole":"Icons","TOUCH PER MAUS":"MOUSE TOUCH","Tank":"Fuel","Tankstelle in der Nähe":"Nearby gas station","Tankstellen":"Gas stations","Taste wechselt App":"Button switches app","Tempo":"Speed","Termine":"Events","Treffpunkte":"Meeting points","Uhr":"Clock","Uhr II":"Clock II","Unten":"Bottom","Verbrauch Ø":"Avg consumption","Warnton bei zu schnell":"Speeding warning tone","Warteschlange und Jam":"Queue and Jam","Wasser · Öl":"Water · Oil","Weit":"Far","Weiter auf der Strecke":"Continue on the track","Weiter zum Ziel":"Continue to destination","Wenden":"U-turn","Widget links":"Left widget","Widget rechts":"Right widget","Wie Darstellung":"Match appearance","Zeiger anzeigen":"Show pointer","Ziel":"Destination","Ziel erreicht":"Destination reached","Zuletzt":"Recent","Zuletzt gehört":"Recently played","Min.":"min","Zurück":"Back","alle Autos":"all cars","kein Fahrzeug":"no vehicle","Öldruck":"Oil pressure","Übernehmen":"Apply","Übersicht":"Overview","wird beim Fahren aufgezeichnet":"recorded while driving","Songtext":"Lyrics","Leicht links halten":"Keep slightly left","Leicht rechts halten":"Keep slightly right","Scharf links abbiegen":"Turn sharp left","Scharf rechts abbiegen":"Turn sharp right","Display":"Display","Sprache":"Language","DARSTELLUNG":"APPEARANCE","KARTE":"MAP","WIDGETS":"WIDGETS","LENKRAD":"STEERING WHEEL","NAVI":"NAV","ZIEL":"DESTINATION","Start":"Start","Demo":"Demo","Verbunden":"Connected","Getrennt":"Disconnected"};
+var TR_DAY = { Montag: "Monday", Dienstag: "Tuesday", Mittwoch: "Wednesday", Donnerstag: "Thursday", Freitag: "Friday", Samstag: "Saturday", Sonntag: "Sunday",
+  "Mo.": "Mon", "Di.": "Tue", "Mi.": "Wed", "Do.": "Thu", "Fr.": "Fri", "Sa.": "Sat", "So.": "Sun", "MO.": "MON", "DI.": "TUE", "MI.": "WED", "DO.": "THU", "FR.": "FRI", "SA.": "SAT", "SO.": "SUN" };
+var TR_MON = { Januar: "January", Februar: "February", "März": "March", April: "April", Mai: "May", Juni: "June", Juli: "July", August: "August", September: "September",
+  Oktober: "October", November: "November", Dezember: "December", "Jan.": "Jan", "Feb.": "Feb", "Apr.": "Apr", "Aug.": "Aug", "Sep.": "Sep", "Okt.": "Oct", "Nov.": "Nov", "Dez.": "Dec" };
+var TR_SIDE = { links: "left", rechts: "right" };
+(function () {
+  var x = { "Ganztägig": "All day", "Ganztaegig": "All day", MORGEN: "TOMORROW",
+    // Feiertage aus app/calendar.js
+    "Neujahr": "New Year's Day", "Karfreitag": "Good Friday", "Ostersonntag": "Easter Sunday", "Ostermontag": "Easter Monday", "Tag der Arbeit": "Labour Day", "Christi Himmelfahrt": "Ascension Day", "Pfingstsonntag": "Whit Sunday", "Pfingstmontag": "Whit Monday", "Tag der Deutschen Einheit": "German Unity Day", "Heiligabend": "Christmas Eve", "1. Weihnachtstag": "Christmas Day", "2. Weihnachtstag": "Boxing Day", "Silvester": "New Year's Eve", "1. Advent": "1st Advent", "2. Advent": "2nd Advent", "3. Advent": "3rd Advent", "4. Advent": "4th Advent", "Rosenmontag": "Shrove Monday", "Valentinstag": "Valentine's Day", "Termin": "Event", Tankstelle: "Gas station", Treffpunkt: "Meeting point", "Sehenswürdigkeit": "Sight", FAHRPROGRAMM: "DRIVE MODE", Fahrprogramm: "Drive mode", HEUTE: "TODAY", Heute: "Today", Morgen: "Tomorrow",
+    "Ideal (Bestsektoren)": "Ideal (best sectors)", "Runde ungültig": "Lap invalid", "Bestzeit": "Best", "läuft": "running", "letzte Runde": "last lap",
+    "Eigene Termine: .ics-Datei (Google, Outlook, Apple) nach Dokumente\\CorsaPlay\\kalender": "Your own events: .ics file (Google, Outlook, Apple) in Documents\\CorsaPlay\\kalender" }, k2;
+  for (k2 in x) TR_EN[k2] = x[k2];
+  for (k2 in TR_DAY) if (k2.length > 3 && !/\./.test(k2)) TR_EN[k2.toUpperCase()] = TR_DAY[k2].toUpperCase(); // SONNTAG -> SUNDAY
+})();
+// Einheiten und feste Woerter in Texten mit Zahlen ("7282 U/min", "reicht fuer 7,3 Runden · 5,8 l/Runde", "· Bremse 340 °C")
+var TR_UNITS = [[/ U\/min\b/g, " rpm"], [/\bl\/Runde\b/g, "l/lap"], [/ Runden\b/g, " laps"], [/ Runde\b/g, " lap"], [/·(\s+)Bremse(\s)/g, "·$1Brake$2"],
+  [/·(\s+)Beste(\s)/g, "·$1Best$2"], [/·(\s+)Letzte(\s)/g, "·$1Last$2"], [/\bStd\./g, "h"], [/ Min\./g, " min"], [/\bnoch /g, ""], [/ Uhr\b/g, ""]];
+var TR_RULES = [
+  // Ortsnamen vom Server: "Treffpunkt Adenau" -> "Meeting point Adenau"
+  [/^(Tankstelle|Treffpunkt|Sehenswürdigkeit|Ort) (.+)$/, function (m) { return { Tankstelle: "Gas station", Treffpunkt: "Meeting point", "Sehenswürdigkeit": "Sight", Ort: "Place" }[m[1]] + " " + m[2]; }],
+  [/^(.*?)(\s+›)$/, function (m) { return tr(m[1]) + m[2]; }],
+  [/^Klick auf das blaue Kreuz (.*) im Display \((\d)\/4\) · Rechtsklick bricht ab$/, function (m) { return "Click the blue cross " + ({ "OBEN LINKS": "TOP LEFT", "OBEN RECHTS": "TOP RIGHT", "UNTEN RECHTS": "BOTTOM RIGHT", "UNTEN LINKS": "BOTTOM LEFT" }[m[1]] || m[1]) + " on the display (" + m[2] + "/4) · right-click cancels"; }],
+  [/^Klick genau auf die Mitte des blauen Kreuzes im Display · Rechtsklick: (.*)$/, function (m) { return "Click exactly on the center of the blue cross · right-click: " + (m[1] === "abbrechen" ? "cancel" : "save without center"); }],
+  [/^(Leicht|Scharf|Haarnadel) (links|rechts)$/, function (m) { return { Leicht: "Slight ", Scharf: "Sharp ", Haarnadel: "Hairpin " }[m[1]] + TR_SIDE[m[2]]; }],
+  [/^Im Kreisverkehr (\d+)\. Ausfahrt nehmen$/, function (m) { return "At the roundabout, take exit " + m[1]; }],
+  [/^(\d+)\. Ausfahrt$/, function (m) { return "Exit " + m[1]; }],
+  [/^(RUNDE|Runde) (.*)$/, function (m) { return (m[1] === "RUNDE" ? "LAP " : "Lap ") + tr(m[2]); }],
+  [/^(Beste|Letzte)(\s+)(.*)$/, function (m) { return (m[1] === "Beste" ? "Best" : "Last") + m[2] + m[3]; }],
+  [/^(noch |reicht noch für |reicht für |reicht )(.*)$/, function (m) { return { "noch ": "", "reicht noch für ": "enough for ", "reicht für ": "enough for ", "reicht ": "enough for " }[m[1]] + tr(m[2]); }],
+  [/^(.*?) Runden$/, function (m) { return m[1] + " laps"; }],
+  [/^in (.*)$/, function (m) { return "in " + tr(m[1]); }],
+  [/^(\d+) Min\.(.*)$/, function (m) { return m[1] + " min" + tr(m[2]); }],
+  [/^ · Ankunft (.*)$/, function (m) { return " · arrival " + m[1]; }],
+  [/^(.*) Std\.$/, function (m) { return m[1] + " h"; }],
+  [/^(.*) Uhr$/, function (m) { return m[1]; }],
+  [/^Morgen, (.*)$/, function (m) { return "Tomorrow, " + tr(m[1]); }],
+  [/^Heute, (.*)$/, function (m) { return "Today, " + tr(m[1]); }],
+  [/^Nächster Termin (.*)$/, function (m) { return "Next event " + tr(m[1]); }],
+  [/^Übersicht · (.*)$/, function (m) { return "Overview · " + m[1]; }],
+  [/^Richtung (.*)$/, function (m) { return "Toward " + m[1]; }],
+  [/^Dann (.*)$/, function (m) { return "Then " + tr(m[1]); }],
+  [/^(.*) zur Bestzeit$/, function (m) { return m[1] + " to best"; }],
+  [/^(.*) von (.*)$/, function (m) { return /\d/.test(m[1]) ? m[1] + " of " + m[2] : null; }],
+  [/^BILDSCHIRM · (.*)$/, function (m) { return "SCREEN · " + m[1]; }],
+  // Datum: "Sonntag, 13. Dezember" -> "Sunday, December 13"; "So. 13. Dez." -> "Sun Dec 13"
+  [/^([A-Za-zÄÖÜäöü]+\.?),? (\d+)\. ([A-Za-zÄÖÜäöü]+\.?)(.*)$/, function (m) { return TR_DAY[m[1]] && TR_MON[m[3]] ? TR_DAY[m[1]] + ", " + TR_MON[m[3]] + " " + m[2] + m[4] : null; }],
+  [/^([A-Z]{2}) (\d+)\. ([A-ZÄÖÜ]+\.?)$/, function (m) { var d = TR_DAY[m[1].charAt(0) + m[1].charAt(1).toLowerCase() + "."], mo = null, kk; for (kk in TR_MON) if (kk.toUpperCase() === m[3]) mo = TR_MON[kk]; return d && mo ? d.toUpperCase() + " " + mo.toUpperCase() + " " + m[2] : null; }],
+  [/^(\d+)\. ([A-Za-zÄÖÜäöü]+\.?)(.*)$/, function (m) { return TR_MON[m[2]] ? TR_MON[m[2]] + " " + m[1] + m[3] : null; }]
+];
+var trCache = {}, trN = 0;
+function tr(t) {
+  if (LANG !== "en" || t == null) return t;
+  t = String(t);
+  if (!/[A-Za-zÄÖÜäöüß]/.test(t)) return t;
+  var c = trCache[t]; if (c != null) return c;
+  var out = TR_EN[t] || TR_DAY[t] || TR_MON[t];
+  for (var i = 0; out == null && i < TR_RULES.length; i++) { var m = TR_RULES[i][0].exec(t); if (m) out = TR_RULES[i][1](m); }
+  if (out == null) out = t;
+  if (/\d/.test(out)) for (var u = 0; u < TR_UNITS.length; u++) out = out.replace(TR_UNITS[u][0], TR_UNITS[u][1]);
+  if (++trN > 3000) { trCache = {}; trN = 0; }
+  trCache[t] = out;
+  return out;
+}
+function txt(parent, x, y, w, size, css, t) {
+  var d = el("div", "position:absolute;left:" + Math.round(x) + "px;top:" + Math.round(y) + "px;width:" + Math.round(w) +
+    "px;font-size:" + Math.round(size) + "px;line-height:1.25;white-space:nowrap;overflow:hidden;" + FONT + (css || ""), parent);
+  if (t != null) d.textContent = tr(t);
+  return d;
+}
+// Text auf die Breite kuerzen ("…"): Gameface bricht lange Zeilen trotz nowrap um, dann ueberlappen Titel und Interpret
+// Breite eines Textes schaetzen (Inter): je Zeichenart eigene Breite in Schriftgroessen, fett ~6 % breiter
+function textW(t, fs2, bold) {
+  var w = 0, i, c;
+  for (i = 0; i < t.length; i++) {
+    c = t.charAt(i);
+    w += /[ilI.,:;'|!]/.test(c) ? 0.27 : c === " " ? 0.27 : /[mwMW]/.test(c) ? 0.86 : /[A-ZÄÖÜ]/.test(c) ? 0.68 : /[0-9]/.test(c) ? 0.6 : /[ftrj]/.test(c) ? 0.36 : 0.55;
+  }
+  return w * fs2 * (bold ? 1.06 : 1);
+}
+function fitT(d, t) {
+  t = tr(t || ""); var w = parseFloat(d.style.width) || 0, fs2 = parseFloat(d.style.fontSize) || 16, bold = /bold|[6-9]00/.test(d.style.fontWeight || d.style.cssText);
+  if (textW(t, fs2, bold) <= w) { d.textContent = tr(t); return; }
+  var n = t.length; while (n > 1 && textW(t.slice(0, n) + "…", fs2, bold) > w) n--;
+  d.textContent = tr(t.slice(0, n).replace(/\s+$/, "") + "…");
+}
+var SHADOW = "box-shadow:0 " + k(0.8) + "px " + k(2.4) + "px rgba(0,0,0,0.2);";
+var GLASS = "background:rgba(255,255,255,0.6);border:1px solid rgba(255,255,255,0.85);" + SHADOW;
+var DARK = "color:#000;", MUTED = "color:rgba(0,0,0,0.5);", WHITE = "color:#fff;", WHITE2 = "color:rgba(255,255,255,0.8);";
+// --- Hell/Dunkel wie CabPlay ([data-theme]): Farben je Schema; beim Wechsel wird alles neu aufgebaut ---
+var TH = "", MTHEME = "", INK, TRACK, SEPC, MAPBG, MAPEDGE, MAPROAD, SIDEBG, SIDEWIN;
+function applyTheme(th) {
+  TH = th; var d = th === "dark";
+  // Karte eigenes Hell/Dunkel (Einstellung Kartenfarbe), sonst wie die Darstellung
+  MTHEME = cfg.mapTheme === "light" || cfg.mapTheme === "dark" ? cfg.mapTheme : th; var md = MTHEME === "dark";
+  INK = d ? "#fff" : "#000";
+  DARK = "color:" + INK + ";"; MUTED = d ? "color:rgba(235,235,245,0.64);" : "color:rgba(0,0,0,0.5);";
+  GLASS = (d ? "background:rgba(36,36,42,0.55);border:1px solid rgba(255,255,255,0.16);" : "background:rgba(255,255,255,0.6);border:1px solid rgba(255,255,255,0.85);") + SHADOW;
+  TRACK = d ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.1)";
+  SEPC = d ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)";
+  MAPBG = md ? "#1d2027" : "#f2f1ed"; MAPEDGE = md ? "#2c3038" : "#cdc8be"; MAPROAD = md ? "#5d6371" : "#ffffff";
+  SIDEBG = d ? "background:rgba(26,26,32,0.6);border:1px solid rgba(255,255,255,0.14);" : "background:rgba(250,250,253,0.45);border:1px solid rgba(255,255,255,0.75);";
+  SIDEWIN = d ? "rgba(38,38,44,0.95)" : "rgba(250,250,253,0.9)";
+}
+// Kartenstil wie CabPlay (maplayers.js STYLES): Apple Karten oder Google Maps, je hell/dunkel
+function MS() { return cfg.mapStyle === "google" ? "google" : "apple"; }
+function MTH() { return MS() + "-" + MTHEME; }
+var MAPSTY = {
+  "apple-light": { road: "#ffffff", edge: "#c9c2b6", bg: "#f4f2ee", route: ["#0b5bd3", "#2f8bff"], banner: "rgba(24,24,27,0.92)" },
+  "apple-dark": { road: "#64768d", edge: "#283849", bg: "#334459", route: ["#0a5fd8", "#3d8bff"], banner: "rgba(24,24,27,0.92)" },
+  "google-light": { road: "#ffffff", edge: "#aeb7c8", bg: "#f6f6f2", route: ["#2a00a8", "#3e06e6"], banner: "#0b5f5c" },
+  "google-dark": { road: "#667aa0", edge: "#4f6386", bg: "#18334f", route: ["#005872", "#00d6ec"], banner: "#0b5f5c" }
+};
+function MSTY() { return MAPSTY[MTH()] || MAPSTY["apple-light"]; }
+function wantTheme() {
+  var m = cfg.theme || "auto", t = API.shared.telemetry;
+  if (m === "light" || m === "dark") return m;
+  if (m === "lights") return t && t.car && t.car.lights ? "dark" : "light";
+  // nach Uhrzeit: im Spiel die Spielzeit, sonst die PC-Uhr; dunkel von 20 bis 6 Uhr (wie CabPlay)
+  var h = t && t.source === "acevo" && t.session && t.session.clock ? t.session.clock[0] : new Date().getHours();
+  return h >= 20 || h < 6 ? "dark" : "light";
+}
+applyTheme(wantTheme());
+function card(x, y, w, h, css) { return box(scr, x, y, w, h, GLASS + "border-radius:" + k(2.6) + "px;overflow:hidden;" + (css || "")); }
+
+// Cover-Hintergrund: verwischtes Mini-Bild und Grundfarbe kommen vom Musik-Helfer (wie CabPlay np-bg und --art)
+function artBg(d) {
+  var want = keep.blur || "";
+  if (d.__u !== want) { d.__u = want; d.style.backgroundImage = want ? "url('" + want + "')" : "none"; }
+  d.style.backgroundColor = keep.color || "#2a2a2a";
+}
+function setCover(d) {
+  var want = API.shared.coverUrl && API.shared.music && API.shared.music.artId === API.shared.coverId ? API.shared.coverUrl : "";
+  if (d.__url !== want) { d.__url = want; d.style.backgroundImage = want ? "url('" + want + "')" : "none"; }
+}
+// Verlaeufe aus CabPlays Hintergrund-Katalog (die Bildpaare schickt der Server)
+var WPCSS = {
+  liquid: "radial-gradient(70% 90% at 15% 20%, #3a7bd5 0%, transparent 60%), radial-gradient(60% 80% at 85% 75%, #b24bd8 0%, transparent 60%), radial-gradient(50% 60% at 60% 15%, #2fd1c5 0%, transparent 60%), linear-gradient(160deg, #0a1030, #120822)",
+  aurora: "radial-gradient(120% 90% at 15% 10%, #2b6f6a 0%, transparent 55%), radial-gradient(90% 80% at 85% 30%, #3b2a7a 0%, transparent 60%), linear-gradient(160deg, #06121c, #0b0b1a)",
+  ocean: "radial-gradient(100% 80% at 80% 0%, #1b6fb5 0%, transparent 60%), linear-gradient(180deg, #062644, #020b16)",
+  sunset: "radial-gradient(110% 80% at 50% 110%, #ff7a3d 0%, transparent 55%), linear-gradient(180deg, #2a1240, #5a1e3a 60%, #8a3b2a)",
+  dune: "radial-gradient(90% 70% at 20% 100%, #e0894a 0%, transparent 60%), radial-gradient(80% 70% at 90% 10%, #7a4bb0 0%, transparent 55%), linear-gradient(170deg, #2a1a2e, #160d14)",
+  forest: "radial-gradient(100% 90% at 20% 100%, #1f6b3a 0%, transparent 60%), linear-gradient(170deg, #0b1f14, #050c08)",
+  graphite: "linear-gradient(160deg, #2c2c2e, #0c0c0d)",
+  night: "#000000",
+  dawn: "radial-gradient(120% 90% at 70% 0%, #ffd9a8 0%, transparent 60%), linear-gradient(180deg, #a8c8f0, #e8eef8)"
+};
+// Farbpaare wie CabPlays GitHub-Version (dort ohne die Apple-Bilder): je hell und dunkel ein eigener Verlauf
+// [Licht, Mitte, Rand]; gleiche Formel wie CabPlay "soft()"
+var WPPAIR = {
+  blue: [["#cfe0f5", "#8fb1dd", "#5d86bd"], ["#2c5490", "#132a52", "#060d1c"]],
+  lavender: [["#e6def6", "#b7a8e0", "#8a78bf"], ["#4a4280", "#231f45", "#0c0a1c"]],
+  rose: [["#f3e1de", "#d7aba6", "#a87a76"], ["#6e2a2a", "#3a1414", "#140606"]],
+  aqua: [["#e0f0f3", "#9fc7cf", "#6a98a3"], ["#2f5a63", "#14292e", "#050c0e"]],
+  green: [["#e5f0d8", "#aac698", "#7a9a68"], ["#4a6b3a", "#1f3018", "#080f06"]],
+  gold: [["#f2e6d2", "#c8a77d", "#7d7f9c"], ["#4d4a78", "#24223f", "#0b0a16"]],
+  silver: [["#eef2f6", "#b7c4d1", "#8796a6"], ["#3c4a5c", "#1a222d", "#07090d"]],
+  mauve: [["#efdfe3", "#c7a6b4", "#8e7690"], ["#6a5679", "#352a40", "#140f19"]]
+};
+function wpSoft(c) { return "radial-gradient(85% 75% at 28% 18%, " + c[0] + " 0%, transparent 62%), radial-gradient(70% 70% at 88% 82%, " + c[1] + " 0%, transparent 65%), linear-gradient(155deg, " + c[1] + ", " + c[2] + ")"; }
+function paintWallpaper() {
+  if (!side.wp) return;
+  var name = cfg.wallpaper || "blue", W = keep.wps || {}, want, css = WPCSS[name] || (WPPAIR[name] ? wpSoft(WPPAIR[name][TH === "dark" ? 1 : 0]) : "");
+  want = css ? "" : (TH === "dark" ? W[name + "|dark"] || W[name + "|light"] : W[name + "|light"] || W[name + "|dark"]) || "";
+  var k2 = css || want;
+  if (side.wp.__u === k2) return;
+  side.wp.__u = k2;
+  side.wp.style.background = css || "none";
+  if (!css) { side.wp.style.backgroundImage = want ? "url('" + want + "')" : "none"; side.wp.style.backgroundSize = "cover"; side.wp.style.backgroundPosition = "center"; }
+}
+function isSpotify() { var m = API.shared.music; return !!(m && /spotify/i.test(m.app || "")); }
+
+// --- App-Symbole (eigene CSS-Zeichnungen im Stil der CabPlay-Symbole) ---
+// Apps im Raster und Dock. Dashboard und Widgets sind wie in CarPlay Seiten (Wischen bzw. "Display Page Cycle" am Lenkrad)
+var APPS = [
+  { id: "map", name: "Karte", kind: "nav" }, { id: "music", name: "Musik", kind: "audio" }, { id: "car", name: "Fahrzeug", kind: "other" },
+  { id: "laps", name: "Runden", kind: "other" }, { id: "cal", name: "Kalender", kind: "other" }, { id: "standby", name: "Display aus", kind: "other" }
+];
+var PAGE_NAMES = { home: "Home", dash: "Dashboard", widgets: "Widgets" };
+function appInfo(id) { return APPS.filter(function (a) { return a.id === id; })[0]; }
+function appName(id) { if (id === "map") return MS() === "google" ? "Google Maps" : "Karten"; return id === "music" && isSpotify() ? "Spotify" : PAGE_NAMES[id] || (appInfo(id) || {}).name; }
+// Seitenleiste wie CarPlay/CabPlay: Navi und Audio fest, darunter die zwei zuletzt benutzten anderen Apps;
+// eine neu geoeffnete App ersetzt die laenger nicht benutzte der beiden, Apps behalten ihren Platz
+var REC = keep.rec || (keep.rec = { nav: "map", audio: "music", other: "car", other2: "laps", next: "other2" });
+function dockApps() { return [REC.nav, REC.audio, REC.other, REC.other2]; }
+function rememberRecent(id) {
+  var a = appInfo(id); if (!a || id === "standby") return false;
+  if (a.kind !== "other") { if (REC[a.kind] === id) return false; REC[a.kind] = id; return true; }
+  if (REC.other === id || REC.other2 === id) { REC.next = REC.other === id ? "other2" : "other"; return false; }
+  REC[REC.next] = id; REC.next = REC.next === "other" ? "other2" : "other";
+  return true;
+}
+// CabPlay-Symbole (vom Server als PNG; einmal aus CabPlay gerendert): Karte, Musik, Fahrzeug, Dashboard, Display aus
+// Symbol-Stil wie CabPlay (Farbig / Dunkel / Klar), unabhaengig von Hell/Dunkel der Oberflaeche
+function iconStyle() { return cfg.iconStyle === "dark" || cfg.iconStyle === "clear" ? cfg.iconStyle : "color"; }
+function cabIcon(id) {
+  var I = keep.icons, st = iconStyle(); if (!I) return "";
+  var sp = isSpotify(), n;
+  // Karten-Symbol nach Kartenstil: Apple Karten (a-maps, c-/d-amaps) oder Google Maps (b-maps, c-/d-maps), wie CabPlay
+  var ap = MS() === "apple";
+  if (st === "color") n = { map: ap ? "a-maps" : "b-maps", music: sp ? "b-music" : "a-music", car: "b-ultra", dash: "b-dashboard", standby: "b-standby", laps: "b-laps" }[id];
+  else { var p = st === "dark" ? "d-" : "c-"; n = { map: p + (ap ? "amaps" : "maps"), music: sp ? p + "music" : p + "amusic", car: p + "ultra", dash: p + "dashboard", standby: p + "standby", laps: p + "laps" }[id]; }
+  return (n && I[n]) || "";
+}
+function icon(parent, id, x, y, s) {
+  var png = cabIcon(id), ist = iconStyle();
+  var glassBg = "background-color:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.35);box-sizing:border-box;";
+  if (png) return box(parent, x, y, s, s, "border-radius:" + Math.round(s * 0.24) + "px;" + (ist === "clear" ? glassBg : "") + "background-image:url(\x27" + png + "\x27);background-size:cover;background-position:center;" +
+    "box-shadow:0 " + Math.round(s * 0.05) + "px " + Math.round(s * 0.12) + "px rgba(0,0,0,0.25);");
+  if (id === "music" && isSpotify()) id = "spotify";
+  var bg = { standby: "#3a3a3c,#000000", dash: "#48484a,#1c1c1e", music: "#ff6a7d,#e5194a", car: "#64d2ff,#0a84ff", laps: "#ffc04d,#ff7a00", map: "#ffffff,#eef1f4", cal: "#ffffff,#f2f2f5", widgets: "#5e5ce6,#2c2a8f", spotify: "#1a1a1a,#000000" }[id];
+  var b = box(parent, x, y, s, s, "border-radius:" + Math.round(s * 0.24) + "px;" + (ist === "dark" ? "background:linear-gradient(180deg,#2c2c30,#0e0e10);" : ist === "clear" ? glassBg : "background:linear-gradient(180deg," + bg + ");") +
+    "box-shadow:0 " + Math.round(s * 0.05) + "px " + Math.round(s * 0.12) + "px rgba(0,0,0,0.25);overflow:hidden;");
+  function p(x2, y2, w2, h2, css) { return box(b, s * x2, s * y2, s * w2, s * h2, css); }
+  function rr(f) { return "border-radius:" + Math.round(s * f) + "px;"; }
+  var gc = ist === "dark" ? { laps: "#ff9f0a", car: "#0a84ff", music: "#ff375f" }[id] || "#fff" : "#fff", w = "background:" + gc + ";";
+  if (id === "dash") { p(0.2, 0.2, 0.27, 0.27, w + rr(0.06)); p(0.53, 0.2, 0.27, 0.27, w + "opacity:.7;" + rr(0.06)); p(0.2, 0.53, 0.27, 0.27, w + "opacity:.7;" + rr(0.06)); p(0.53, 0.53, 0.27, 0.27, w + rr(0.06)); }
+  if (id === "music") { p(0.24, 0.6, 0.2, 0.17, w + "border-radius:50%;"); p(0.6, 0.53, 0.2, 0.17, w + "border-radius:50%;");
+    p(0.38, 0.24, 0.06, 0.45, w); p(0.74, 0.18, 0.06, 0.45, w); p(0.38, 0.2, 0.42, 0.09, w + "transform:skewY(-11deg);"); }
+  if (id === "spotify") {
+    var g = p(0.15, 0.15, 0.7, 0.7, "background:#1ed760;border-radius:50%;overflow:hidden;"), gs = s * 0.7;
+    [[0.15, 0.25, 0.7, 0.1], [0.2, 0.43, 0.6, 0.085], [0.26, 0.59, 0.48, 0.07]].forEach(function (a) {
+      box(g, gs * a[0], gs * a[1], gs * a[2], gs * a[2] * 0.8, "box-sizing:border-box;border-radius:50%;border:" + Math.max(1, Math.round(gs * a[3])) +
+        "px solid transparent;border-top-color:#000;");
+    });
+  }
+  if (id === "car") { p(0.17, 0.22, 0.66, 0.66, "box-sizing:border-box;border:" + Math.round(s * 0.07) + "px solid #fff;border-radius:50%;border-bottom-color:transparent;");
+    p(0.475, 0.3, 0.05, 0.25, w + "transform-origin:50% 100%;transform:rotate(40deg);" + rr(0.03)); p(0.44, 0.5, 0.12, 0.12, w + "border-radius:50%;"); }
+  if (id === "laps") {
+    // Stoppuhr wie bei iOS: Ring, Krone oben, Knopf schraeg rechts, Zeiger auf 2 Uhr, Mittelpunkt
+    p(0.21, 0.27, 0.58, 0.58, "box-sizing:border-box;border:" + Math.round(s * 0.075) + "px solid " + gc + ";border-radius:50%;");
+    p(0.41, 0.12, 0.18, 0.08, w + rr(0.03)); p(0.475, 0.18, 0.05, 0.1, w);
+    p(0.71, 0.21, 0.09, 0.06, w + rr(0.02) + "transform:rotate(45deg);");
+    p(0.475, 0.37, 0.05, 0.2, w + rr(0.025) + "transform-origin:50% 100%;transform:rotate(40deg);");
+    p(0.455, 0.535, 0.09, 0.09, w + "border-radius:50%;");
+  }
+  if (id === "standby") { var sc = p(0.2, 0.28, 0.6, 0.44, "box-sizing:border-box;border:" + Math.max(1, Math.round(s * 0.03)) + "px solid rgba(255,255,255,0.6);" + rr(0.08));
+    txt(sc, 0, s * 0.08, s * 0.56, s * 0.2, "color:#fff;text-align:center;font-weight:bold;", "9:41"); p(0.66, 0.16, 0.12, 0.12, "background:#ffd60a;border-radius:50%;"); }
+  if (id === "widgets") {
+    p(0.16, 0.16, 0.32, 0.68, "background:rgba(255,255,255,0.9);" + rr(0.07));
+    p(0.24, 0.42, 0.16, 0.16, "box-sizing:border-box;border:" + Math.max(1, Math.round(s * 0.03)) + "px solid #1c1c1e;border-radius:50%;");
+    p(0.54, 0.16, 0.3, 0.32, "background:#30d158;" + rr(0.07)); p(0.54, 0.52, 0.3, 0.32, "background:rgba(255,255,255,0.55);" + rr(0.07)); }
+  if (id === "cal") { var nd = new Date();
+    txt(b, 0, s * 0.11, s, s * 0.16, "color:#ff3b30;text-align:center;font-weight:600;letter-spacing:0.02em;", ["SO.", "MO.", "DI.", "MI.", "DO.", "FR.", "SA."][nd.getDay()]);
+    txt(b, 0, s * 0.27, s, s * 0.56, "color:" + (ist === "color" ? "#1c1c1e" : "#fff") + ";text-align:center;font-weight:300;letter-spacing:-0.03em;", String(nd.getDate())); }
+  if (id === "map") { p(-0.1, 0.55, 1.2, 0.16, "background:#ffd60a;transform:rotate(-28deg);"); p(0.45, -0.1, 0.14, 1.2, "background:#c7d3df;transform:rotate(18deg);");
+    p(0.3, 0.12, 0.4, 0.4, "background:#ea4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg);"); p(0.43, 0.25, 0.14, 0.14, w + "border-radius:50%;"); }
+  return b;
+}
+// Wiedergabe-Symbole (Dreiecke aus Rahmen, Pause aus zwei Balken) wie in CabPlay: Zurueck, Wiedergabe, Weiter
+function tri(parent, x, y, s, col) { return box(parent, x, y, 0, 0, "border-style:solid;border-color:transparent;border-left-color:" + col +
+  ";border-width:" + Math.round(s / 2) + "px 0 " + Math.round(s / 2) + "px " + Math.round(s * 0.85) + "px;"); }
+function triL(parent, x, y, s, col) { return box(parent, x, y, 0, 0, "border-style:solid;border-color:transparent;border-right-color:" + col +
+  ";border-width:" + Math.round(s / 2) + "px " + Math.round(s * 0.85) + "px " + Math.round(s / 2) + "px 0;"); }
+function transport(parent, cx, cy, s, col, gap) {
+  var o = {}, g2 = gap || s * 2.6;
+  triL(parent, cx - g2 - s * 0.85, cy - s * 0.35, s * 0.7, col); triL(parent, cx - g2 - s * 0.25, cy - s * 0.35, s * 0.7, col);
+  o.play = tri(parent, cx - s * 0.35, cy - s * 0.5, s, col);
+  o.pause = box(parent, cx - s * 0.4, cy - s * 0.5, s * 0.8, s, "");
+  box(o.pause, 0, 0, s * 0.28, s, "background:" + col + ";border-radius:" + Math.round(s * 0.06) + "px;");
+  box(o.pause, s * 0.52, 0, s * 0.28, s, "background:" + col + ";border-radius:" + Math.round(s * 0.06) + "px;");
+  tri(parent, cx + g2 - s * 0.35, cy - s * 0.35, s * 0.7, col); tri(parent, cx + g2 + s * 0.25, cy - s * 0.35, s * 0.7, col);
+  // Tippflaechen fuer Touch per Maus (Zurueck / Wiedergabe / Weiter)
+  if (isMedia) [["previous", -g2], ["toggle", 0], ["next", g2]].forEach(function (b) {
+    tap(box(parent, cx + b[1] - s * 1.3, cy - s * 1.1, s * 2.6, s * 2.2, "pointer-events:none;"), function () { API.send({ t: "media", cmd: b[0] }); });
+  });
+  return o;
+}
+
+// --- Werte ---
+function T() { return API.shared.telemetry || null; }
+function lapTime(ms) {
+  if (!(ms > 0) || ms > 36e6) return "–:––.–––";
+  var m = Math.floor(ms / 60000), sec = Math.floor(ms / 1000) % 60, t = ms % 1000;
+  return m + ":" + (sec < 10 ? "0" : "") + sec + "." + ("00" + t).slice(-3);
+}
+function delta(ms) { if (typeof ms !== "number" || Math.abs(ms) > 600000) return "±0.000"; return (ms > 0 ? "+" : ms < 0 ? "−" : "±") + (Math.abs(ms) / 1000).toFixed(3); }
+function deltaCol(ms) { return !ms ? (TH === "dark" ? "rgba(235,235,245,0.6)" : "rgba(0,0,0,0.45)") : ms > 0 ? "#ff3b30" : "#28b84c"; }
+function gearText(g) { return g == null ? "–" : g < 0 ? "R" : g === 0 ? "N" : String(g); }
+function mm(ms) { if (!(ms >= 0)) ms = 0; var s2 = Math.floor(ms / 1000); return Math.floor(s2 / 60) + ":" + ("0" + s2 % 60).slice(-2); }
+function tyreCol(c) { return !(c > 0) ? "#8e8e93" : c < 60 ? "#0a84ff" : c < 100 ? "#30d158" : c < 115 ? "#ff9f0a" : "#ff453a"; }
+function musicPos(m) { return m.positionMs + (m.playing ? Date.now() - m.recv : 0); }
+
+// --- Karte: lernt beim Fahren mit (Punkte vom Server), Fahrtrichtung oben wie im Navi ---
+// Strasse = gedrehte Balken (Rand grau, Fahrbahn weiss), nur das Stueck um das Auto; Gameface braucht dafuer kein Canvas.
+// --- Navi wie CarPlay: Karte dreht mit (Fahrtrichtung oben), Strassen mit Rand, blaue Route voraus,
+// Abbiegehinweis oben links (aus der aufgezeichneten Strecke berechnet), im Vollbild leicht gekippt (3D) ---
+function makeMap(parent, x, y, w, h, metersAcross, carX, carY, opt) {
+  opt = opt || {};
+  var m = { w: w, h: h, s: w / metersAcross, segs: [], carX: carX, carY: carY, tilt: cfg.map3d, idx: -1 };
+  m.el = box(parent, x, y, w, h, "overflow:hidden;background:" + (keep.gmap ? MSTY().bg : MAPBG) + ";");
+  var host = m.el;
+  // 3D: Gameface kennt perspective() und die perspective-Eigenschaft nicht (Karte wurde nur gestaucht) ->
+  // Perspektive als matrix3d (m34 = -1/Abstand), dann rotateX
+  if (m.tilt) {
+    host = box(m.el, 0, 0, w, h, "transform-origin:" + Math.round(carX) + "px " + Math.round(carY) + "px;transform:matrix3d(1,0,0,0,0,1,0,0,0,0,1," + (-1 / Math.round(h * 1.2)).toFixed(6) + ",0,0,0,1) rotateX(" + (opt.tilt ? 40 : 30) + "deg);");
+  }
+  m.layer = box(host, carX, carY, 0, 0, ""); // dreht sich um das Auto
+  m.empty = txt(m.el, 0, h * 0.3, w, k(1.9), MUTED + "text-align:center;", "");
+  m.puckEl = box(m.el, 0, 0, w, h, ""); puck(m.puckEl, carX, carY);
+  m.host = host; m.hostT = host === m.el ? "" : host.style.transform;
+  if (opt.maneuver) m.mv = maneuverCard(m.el, opt.maneuver);
+  return m;
+}
+// Positionspfeil wie in CabPlay (04-route-zeichnen.js drawTruck):
+//  Apple: weisser Ring, blaue Scheibe mit Verlauf, weisser Pfeil mit Kerbe
+//  Google: grosse, leicht durchsichtige Scheibe mit Schatten, Pfeil blau (hell) bzw. blaue Scheibe mit weissem Pfeil (dunkel)
+function chevron(p, cx, cy, w, hgt, col, notchCol) {
+  box(p, cx - w / 2, cy - hgt * 0.55, 0, 0, "border-style:solid;border-color:transparent;border-bottom-color:" + col + ";border-width:0 " + Math.round(w / 2) + "px " + Math.round(hgt) + "px " + Math.round(w / 2) + "px;");
+  var nw = w * 0.92, nh = hgt * 0.3;
+  box(p, cx - nw / 2, cy + hgt * 0.45 - nh + 1, 0, 0, "border-style:solid;border-color:transparent;border-bottom-color:" + notchCol + ";border-width:0 " + Math.round(nw / 2) + "px " + Math.round(nh) + "px " + Math.round(nw / 2) + "px;");
+}
+function puck(parent, cx, cy) {
+  var st = MS(), d = MTHEME === "dark", a;
+  if (st === "google") {
+    var g = k(2.9), R = g * 1.15, bg = d ? "rgba(26,92,214,0.9)" : "rgba(255,255,255,0.82)";
+    a = box(parent, cx - R, cy - R, 2 * R, 2 * R, "border-radius:50%;background:" + bg + ";box-shadow:0 0 " + Math.round(g * 0.5) + "px rgba(0,0,0,0.3);");
+    chevron(a, R, R, g * 1.1, g * 1.3, d ? "#ffffff" : "#1a73e8", d ? "#1a5cd6" : "#ffffff");
+    return a;
+  }
+  var Rr = k(2.5);
+  a = box(parent, cx - Rr, cy - Rr, 2 * Rr, 2 * Rr, "border-radius:50%;background:#fff;box-shadow:0 " + k(0.2) + "px " + k(0.8) + "px rgba(0,0,0,0.25);");
+  var ri = Rr * 0.84, b = box(a, Rr - ri, Rr - ri, 2 * ri, 2 * ri, "border-radius:50%;background:linear-gradient(180deg,#47a2ff,#0a6cf0);");
+  chevron(b, ri, ri, Rr * 0.84, Rr * 0.98, "#ffffff", "#2a88f7");
+  return a;
+}
+// Abbiegekarte wie CarPlay/Apple Karten: dunkle Karte, Pfeil links, Entfernung gross, darunter der Hinweis
+function maneuverCard(parent, o) {
+  var g = MS() === "google", w = o.w, h = k(10.4), c = box(parent, o.x, o.y, w, h, "border-radius:" + (g ? k(3.2) : k(2.6)) + "px;background:" + MSTY().banner + ";box-shadow:0 " + k(1) + "px " + k(3) + "px rgba(0,0,0,0.35);display:none;");
+  var r = { el: c, h: h, as: k(7.2), w: w };
+  // "Dann": naechste Abbiegung kurz danach, als Lasche unter der Karte (wie CabPlay .mv-then)
+  r.then = box(parent, o.x + k(2), o.y + h - k(0.6), k(13), k(4.6), "border-radius:0 0 " + k(1.6) + "px " + k(1.6) + "px;background:" + (g ? "#084744" : "rgba(40,40,44,0.92)") + ";display:none;");
+  txt(r.then, k(1.4), k(1.6), k(6), k(2.4), "color:rgba(255,255,255,0.8);font-size:" + k(1.9) + "px;font-weight:bold;", "Dann");
+  r.thenA = box(r.then, k(7.6), k(0.9), k(3.6), k(3.6), "");
+  r.arrow = box(c, k(1.6), (h - r.as) / 2, r.as, r.as, "");
+  r.dist = txt(c, k(1.6) + r.as + k(1.6), k(1.5), w - r.as - k(4.4), k(4), "color:#fff;font-weight:bold;font-size:" + k(3.6) + "px;");
+  r.text = txt(c, k(1.6) + r.as + k(1.6), k(6), w - r.as - k(4.4), k(2.8), "color:rgba(255,255,255,0.75);font-size:" + k(2.2) + "px;");
+  return r;
+}
+// Pfeil: Schaft von unten, dann um "ang" Grad abgeknickt (0 = geradeaus, + rechts, - links), mit Spitze
+function drawArrow(p, s, ang, col) { p.innerHTML = ""; bentArrow(p, s, ang, col || "#fff"); }
+function seg(m, i, x1, y1, x2, y2, wpx, col) {
+  var d = m.segs[i];
+  if (!d) d = m.segs[i] = box(m.layer, 0, 0, 0, 0, "transform-origin:0 50%;");
+  var L = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)), r = Math.atan2(y2 - y1, x2 - x1);
+  var st = d.style;
+  st.display = "block"; st.background = col;
+  st.left = Math.round(x1 - wpx / 2 * Math.cos(r)) + "px";
+  st.top = Math.round(y1 - wpx / 2 * Math.sin(r) - wpx / 2) + "px";
+  st.width = Math.round(L + wpx) + "px"; st.height = Math.round(wpx) + "px";
+  st.borderRadius = Math.round(wpx / 2) + "px";
+  st.transform = "rotate(" + (r * 180 / Math.PI).toFixed(1) + "deg)";
+}
+// naechster Punkt entlang der Strecke; am Ende eines Stuecks weiter am Anschluss (z. B. Rundenanfang)
+var JUMPS = { v: null, j: {} };
+function stepNext(pts, i) {
+  if (pts[i + 1]) return i + 1;
+  var M = keep.map; if (JUMPS.v !== (M && M.version)) JUMPS = { v: M && M.version, j: {} };
+  if (JUMPS.j[i] !== undefined) return JUMPS.j[i];
+  var best = -1, bd = 625, p = pts[i];
+  if (p) for (var j = 0; j < pts.length; j++) if (pts[j] && pts[j + 1] && Math.abs(j - i) > 40) { var d = dist2(pts[j], { x: p[0], z: p[1] }); if (d < bd) { bd = d; best = j; } }
+  return (JUMPS.j[i] = best);
+}
+function dist2(p, P) { var dx = p[0] - P.x, dz = p[1] - P.z; return dx * dx + dz * dz; }
+// naechster Streckenpunkt (zuerst rund um den letzten, sonst alles)
+function nearestIdx(pts, P, hint) {
+  var best = -1, bd = 1e18, i;
+  if (hint >= 0) for (i = Math.max(0, hint - 60); i < Math.min(pts.length, hint + 400); i++) { if (pts[i]) { var d = dist2(pts[i], P); if (d < bd) { bd = d; best = i; } } }
+  if (best < 0 || bd > 900) { best = -1; bd = 1e18; for (i = 0; i < pts.length; i++) if (pts[i]) { var d2 = dist2(pts[i], P); if (d2 < bd) { bd = d2; best = i; } } }
+  return bd < 3600 ? best : -1; // weiter als 60 m weg: nicht auf der Strecke
+}
+function headingAt(pts, i, ahead) { // Richtung ueber die naechsten "ahead" Meter
+  var j = i, acc = 0, nx, guard = 0;
+  while ((nx = stepNext(pts, j)) >= 0 && acc < ahead && guard++ < 400) { acc += Math.sqrt(dist2(pts[nx], { x: pts[j][0], z: pts[j][1] })); j = nx; }
+  if (j === i) return null;
+  return Math.atan2(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]) * 180 / Math.PI;
+}
+function angDiff(a, b) { var d = b - a; while (d > 180) d -= 360; while (d < -180) d += 360; return d; }
+// naechste Kurve voraus: Entfernung, Winkel (+ rechts)
+function aheadIdx(pts, i, meters) { var j = i, acc = 0, nx, g = 0; while ((nx = stepNext(pts, j)) >= 0 && acc < meters && g++ < 400) { acc += Math.sqrt(dist2(pts[nx], { x: pts[j][0], z: pts[j][1] })); j = nx; } return acc >= meters * 0.8 ? j : -1; }
+// naechste Kurve voraus: Richtung hier gegen Richtung 90 m weiter; Entfernung bis Kurvenbeginn, Gesamtwinkel (+ rechts)
+function nextCurve(pts, i0) {
+  var acc = 0, i = i0, g = 0, nx;
+  if (headingAt(pts, i0, 20) == null) return null;
+  while (acc < 1500 && g++ < 3000) {
+    var hA = headingAt(pts, i, 20), j = aheadIdx(pts, i, 90), hB = j >= 0 ? headingAt(pts, j, 20) : null;
+    if (hA == null || hB == null) break;
+    var d = angDiff(hA, hB);
+    if (Math.abs(d) > 28) {
+      var j2 = aheadIdx(pts, i, 200), hC = j2 >= 0 ? headingAt(pts, j2, 20) : null, tot = hC != null ? angDiff(hA, hC) : d;
+      if (Math.abs(tot) < Math.abs(d) || (tot > 0) !== (d > 0)) tot = d;
+      return { dist: acc + 25, ang: tot };
+    }
+    for (var st = 0; st < 3 && (nx = stepNext(pts, i)) >= 0; st++) { acc += Math.sqrt(dist2(pts[nx], { x: pts[i][0], z: pts[i][1] })); i = nx; }
+    if (nx < 0) break;
+  }
+  return { dist: acc, ang: 0, end: stepNext(pts, i) < 0 || aheadIdx(pts, i, 90) < 0 };
+}
+// Entfernung wie CabPlay/CarPlay: unter 300 m in 10-m-Schritten, bis 975 m in 50-m-Schritten, dann km mit Komma, ab 10 km ganze km
+function fmtDist(m) {
+  if (m >= 9950) return Math.round(m / 1000) + " km";
+  if (m >= 975) return (Math.round(m / 100) / 10).toString().replace(".", DEC) + " km";
+  return (m < 300 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / 50) * 50) + " m";
+}
+function curveName(a) {
+  var r = a > 0 ? "rechts" : "links", A = Math.abs(a);
+  if (A > 135) return "Haarnadel " + r;
+  if (A > 80) return "Scharf " + r;
+  if (A > 50) return (a > 0 ? "Rechtskurve" : "Linkskurve");
+  return "Leicht " + r;
+}
+// --- Navi aus den Spieldaten (Eifel): Strassen und Ziele vom Server, einmal je Kartenausschnitt als Ebene gebaut,
+// beim Fahren nur verschoben/gedreht. Route blau, Ziel als Stecknadel, keine Abbiegehinweise. ---
+var themeSent = "";
+// Google Maps: Farben der Ortsmarken (Tanken blau, Essen orange, Hotel pink, Sehenswertes tuerkis, Werkstatt grau)
+var POICOL_G = { gas: "#1a73e8", meet: "#f29900", garage: "#5f6368", landmark: "#12b5cb", statue: "#12b5cb", restaurant: "#f57c00", hotel: "#e8467c", pin: "#ea4335" };
+// weisses Symbol im Kreis je Art (aus Kaestchen gebaut, damit es in Gameface ohne Bilder geht)
+function poiGlyph(c, cat, d) {
+  var W = "position:absolute;background:#fff;";
+  function q(x, y, w, h, extra) { box(c, d * x - d / 2 + d / 2, d * y, d * w, d * h, W + (extra || "")); }
+  var r1 = "border-radius:" + Math.max(1, Math.round(d * 0.05)) + "px;";
+  if (cat === "gas") { q(0.27, 0.24, 0.3, 0.52, r1); box(c, d * 0.32, d * 0.3, d * 0.2, d * 0.13, "position:absolute;background:" + (POICOL[cat]) + ";opacity:0.55;"); q(0.6, 0.36, 0.07, 0.3, r1); q(0.55, 0.33, 0.12, 0.06, ""); }
+  else if (cat === "restaurant") { q(0.3, 0.22, 0.05, 0.22, ""); q(0.38, 0.22, 0.05, 0.22, ""); q(0.46, 0.22, 0.05, 0.22, ""); q(0.3, 0.42, 0.21, 0.06, ""); q(0.37, 0.44, 0.07, 0.34, r1); q(0.6, 0.22, 0.1, 0.56, "border-radius:" + Math.round(d * 0.06) + "px " + Math.round(d * 0.06) + "px 1px 1px;"); }
+  else if (cat === "hotel") { q(0.2, 0.3, 0.08, 0.44, r1); q(0.2, 0.52, 0.6, 0.12, r1); q(0.33, 0.4, 0.16, 0.1, r1); q(0.72, 0.6, 0.08, 0.14, r1); }
+  else if (cat === "landmark" || cat === "statue") { box(c, d * 0.22, d * 0.14, 0, 0, "position:absolute;border-style:solid;border-color:transparent;border-bottom-color:#fff;border-width:0 " + Math.round(d * 0.28) + "px " + Math.round(d * 0.16) + "px " + Math.round(d * 0.28) + "px;"); q(0.27, 0.36, 0.08, 0.3, ""); q(0.46, 0.36, 0.08, 0.3, ""); q(0.65, 0.36, 0.08, 0.3, ""); q(0.2, 0.68, 0.6, 0.09, ""); }
+  else if (cat === "meet") { q(0.3, 0.2, 0.07, 0.6, r1); q(0.37, 0.22, 0.35, 0.24, "border-radius:0 " + Math.round(d * 0.04) + "px " + Math.round(d * 0.04) + "px 0;"); }
+  else if (cat === "garage") { q(0.2, 0.42, 0.6, 0.2, "border-radius:" + Math.round(d * 0.06) + "px;"); q(0.3, 0.3, 0.4, 0.16, "border-radius:" + Math.round(d * 0.08) + "px " + Math.round(d * 0.08) + "px 0 0;"); q(0.27, 0.6, 0.14, 0.14, "border-radius:50%;"); q(0.59, 0.6, 0.14, 0.14, "border-radius:50%;"); }
+  else q(0.38, 0.38, 0.24, 0.24, "border-radius:50%;");
+}
+var POICOL = { gas: "#0a84ff", meet: "#ff9f0a", garage: "#8e8e93", landmark: "#af52de", statue: "#af52de", restaurant: "#ff9500", hotel: "#5e5ce6" };
+function segEl(p, x1, y1, x2, y2, wpx, col) {
+  var L = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)), r = Math.atan2(y2 - y1, x2 - x1);
+  return box(p, x1 - wpx / 2 * Math.cos(r), y1 - wpx / 2 * Math.sin(r) - wpx / 2, L + wpx, wpx,
+    "background:" + col + ";border-radius:" + Math.round(wpx / 2) + "px;transform-origin:0 50%;transform:rotate(" + (r * 180 / Math.PI).toFixed(1) + "deg);");
+}
+function gmBuild(m) {
+  var G = keep.gmap, s = m.s, mir = cfg.mapMirror ? 1 : -1;
+  if (m.world && m.world.parentNode) m.world.parentNode.removeChild(m.world);
+  m.world = box(m.layer, 0, 0, 0, 0, ""); m.gk = G; m.rk = null; m.labels = [];
+  var X = function (x) { return (x - G.cx) * s * mir; }, Y = function (z) { return -(z - G.cz) * s; };
+  // Breite je Art: beide Richtungen 11 m, eine Linie 8 m, Kreuzungsverbindung 9 m; Rand zuerst, dann Fahrbahn,
+  // damit Kreuzungen ohne Naht ineinander laufen
+  // Uebersicht: Strassen in festen Bildpunkten (sonst beim Herauszoomen unsichtbar duenn)
+  var wf = G.ov ? 1 / Math.max(0.05, m.ovZ || 0.3) : 1;
+  var road = Math.max(k(0.9), 11 * s) * (G.ov ? 0.6 : 1) * wf, W = [Math.max(k(0.8), 9 * s) * (G.ov ? 0.5 : 1) * wf, Math.max(k(0.7), 8 * s) * (G.ov ? 0.5 : 1) * wf, road], ew = Math.max(2, k(0.45)) * wf, L = [];
+  G.roads.forEach(function (r) { var w = W[r[0]] || road; for (var i = 3; i + 1 < r.length; i += 2) L.push([X(r[i - 2]), Y(r[i - 1]), X(r[i]), Y(r[i + 1]), w]); });
+  // Kacheln (Ingame-Minimap) zuunterst; die Strassen aus dem Verkehrsnetz nur, solange keine Kachel da ist
+  m.tileEl = box(m.world, 0, 0, 0, 0, ""); m.tk = -1;
+  m.roadEl = box(m.world, 0, 0, 0, 0, "");
+  L.forEach(function (q) { segEl(m.roadEl, q[0], q[1], q[2], q[3], q[4] + ew, MAPEDGE); });
+  L.forEach(function (q) { segEl(m.roadEl, q[0], q[1], q[2], q[3], q[4], MAPROAD); });
+  // Bruecken: die Kartenkacheln aus dem Spiel zeigen sie schon richtig; kein eigenes Zeichnen (sah falsch aus)
+  m.routeEl = box(m.world, 0, 0, 0, 0, "");
+  m.road = road;
+  // Ziele: Punkt in Kategoriefarbe mit Namen, Orte als Schrift (Schrift dreht beim Malen gegen die Karte)
+  var P2 = keep.pois || [], small = m.w < k(70);
+  // Schrift mit Rand in Kartenfarbe (wie Apple/Google), damit sie auf hellen Flaechen und Strassen lesbar bleibt
+  var mdk = MTHEME === "dark", halo = mdk ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.95)", hw = Math.max(1, Math.round(k(0.14)));
+  var haloCss = "text-shadow:" + [[hw, 0], [-hw, 0], [0, hw], [0, -hw], [hw, hw], [-hw, -hw], [hw, -hw], [-hw, hw]].map(function (o) { return o[0] + "px " + o[1] + "px 0 " + halo; }).join(",") + ";";
+  var gcol = MS() === "google" ? POICOL_G : POICOL;
+  P2.forEach(function (p) {
+    if (Math.abs(p.x - G.cx) > G.R || Math.abs(p.z - G.cz) > G.R) return;
+    if (G.ov && p.cat !== "label") return; // Uebersicht: nur Ortsnamen (Ziel hat die Stecknadel)
+    var x = X(p.x), y = Y(p.z), lb = box(m.world, x, y, 0, 0, "");
+    if (p.cat === "label") txt(lb, -k(15), -k(1.4), k(30), k(2.8), "color:" + (mdk ? "#e5e5ea" : "#3a3a3c") + ";" + haloCss + "text-align:center;font-weight:bold;letter-spacing:0.02em;font-size:" + k(small ? 1.7 : 2.2) + "px;", p.name);
+    else {
+      if (small) return;
+      var d = k(2.9), col = gcol[p.cat] || "#8e8e93";
+      var c0 = box(lb, -d / 2, -d / 2, d, d, "box-sizing:border-box;border-radius:50%;background:" + col + ";border:" + Math.max(2, k(0.25)) + "px solid #fff;box-shadow:0 " + k(0.15) + "px " + k(0.5) + "px rgba(0,0,0,0.3);");
+      poiGlyph(c0, p.cat, d);
+      txt(lb, d / 2 + k(0.6), -k(1.05), k(26), k(2.2), "color:" + (mdk ? "#f2f2f7" : col) + ";" + haloCss + "font-size:" + k(1.55) + "px;font-weight:bold;", p.name);
+    }
+    m.labels.push(lb);
+  });
+}
+// Kacheln: 512 m je Kachel, Bildzeile 0 = kleinstes z; gespiegelt/gedreht wie die Karte (scale(mir, -1))
+var TILES = keep.tiles || (keep.tiles = { v: 0, map: {} });
+function gmTiles(m) {
+  var G = keep.gmap, s = m.s, mir = cfg.mapMirror ? 1 : -1, S = 512, n = 0, key;
+  m.tileEl.innerHTML = ""; m.tk = TILES.v + "|" + MTH();
+  for (key in TILES.map) {
+    var t = TILES.map[key]; if (t.theme !== MTH()) continue;
+    if (Math.abs((t.x + 0.5) * S - G.cx) > G.R + S || Math.abs((t.y + 0.5) * S - G.cz) > G.R + S) continue;
+    var xa = (t.x * S - G.cx) * s * mir, xb = ((t.x + 1) * S - G.cx) * s * mir, sz = S * s + 1;
+    box(m.tileEl, Math.min(xa, xb), -((t.y + 1) * S - G.cz) * s, sz, sz,
+      "background-image:url(" + t.url + ");background-size:100% 100%;transform:scale(" + mir + ",-1);");
+    n++;
+  }
+  m.roadEl.style.display = n && !G.ov ? "none" : "block"; // Uebersicht: Kacheln aus, eigene Strassen an
+}
+// Route ab dem Auto: Position auf die Route projizieren (Suche ab dem letzten Abschnitt), gefahrene Abschnitte
+// ausblenden, den aktuellen Abschnitt ab dem Auto neu zeichnen. Neben der Route (> 40 m) bleibt alles sichtbar.
+function routeTrim(m, P) {
+  var R = keep.route; if (!m.rsegs || !R || !R.pts) return;
+  var p = R.pts, n = m.rsegs.length, best = -1, bd = 1600, bt = 0, j;
+  for (j = Math.max(0, m.ri - 3); j < n && j < m.ri + 60; j++) {
+    var ax = p[j * 2], az = p[j * 2 + 1], dx = p[j * 2 + 2] - ax, dz = p[j * 2 + 3] - az, L2 = dx * dx + dz * dz || 1;
+    var t = Math.max(0, Math.min(1, ((P.x - ax) * dx + (P.z - az) * dz) / L2)), ex = ax + dx * t - P.x, ez = az + dz * t - P.z, d = ex * ex + ez * ez;
+    if (d < bd) { bd = d; best = j; bt = t; }
+  }
+  if (best < 0) return;
+  if (best !== m.ri || !m.rcut) {
+    for (j = 0; j < n; j++) { var v = j <= best ? "none" : "block"; if (m.rsegs[j][0].style.display !== v) { m.rsegs[j][0].style.display = v; m.rsegs[j][1].style.display = v; } }
+    m.ri = best;
+  }
+  var cx = p[best * 2] + (p[best * 2 + 2] - p[best * 2]) * bt, cz = p[best * 2 + 1] + (p[best * 2 + 3] - p[best * 2 + 1]) * bt;
+  if (m.rcut && Math.abs(m.rcut.x - cx) < 0.8 && Math.abs(m.rcut.z - cz) < 0.8 && m.rcut.j === best) return;
+  if (m.rcut) { m.rcut.e.forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); }); }
+  var X = m.rX, Y = m.rY, bx = p[best * 2 + 2], bz = p[best * 2 + 3];
+  m.rcut = { x: cx, z: cz, j: best, e: [segEl(m.rOuter, X(cx), Y(cz), X(bx), Y(bz), m.rw + Math.max(3, k(0.45)), MSTY().route[0]), segEl(m.rInner, X(cx), Y(cz), X(bx), Y(bz), m.rw, MSTY().route[1])] };
+}
+function gmRoute(m) {
+  var G = keep.gmap, R = keep.route, s = m.s, mir = cfg.mapMirror ? 1 : -1;
+  m.routeEl.innerHTML = ""; m.rk = R; m.rsegs = null; m.ri = 0; m.rcut = null;
+  if (!R || !R.id || !R.pts) return;
+  var X = function (x) { return (x - G.cx) * s * mir; }, Y = function (z) { return -(z - G.cz) * s; }, p = R.pts, i;
+  var rw = Math.max(k(0.75), m.road * 0.7);
+  if (!R.none) {
+    // Rand und Fahrbahn je Abschnitt merken: beim Malen werden gefahrene Abschnitte ausgeblendet (routeTrim)
+    var outer = box(m.routeEl, 0, 0, 0, 0, ""), inner = box(m.routeEl, 0, 0, 0, 0, "");
+    m.rsegs = []; m.rX = X; m.rY = Y; m.rw = rw; m.rOuter = outer; m.rInner = inner;
+    for (i = 2; i + 1 < p.length; i += 2) m.rsegs.push([segEl(outer, X(p[i - 2]), Y(p[i - 1]), X(p[i]), Y(p[i + 1]), rw + Math.max(3, k(0.45)), MSTY().route[0]),
+      segEl(inner, X(p[i - 2]), Y(p[i - 1]), X(p[i]), Y(p[i + 1]), rw, MSTY().route[1])]);
+  }
+  // Stecknadel am Ziel
+  var ex = X(p[p.length - 2]), ey = Y(p[p.length - 1]), pin = box(m.routeEl, ex, ey, 0, 0, ""), ps = k(3.4);
+  box(pin, -ps / 2, -ps / 2, ps, ps, "box-sizing:border-box;border-radius:50%;background:#ff3b30;border:" + Math.max(2, k(0.4)) + "px solid #fff;box-shadow:0 " + k(0.3) + "px " + k(0.9) + "px rgba(0,0,0,0.35);");
+  box(pin, -ps * 0.14, -ps * 0.14, ps * 0.28, ps * 0.28, "border-radius:50%;background:#fff;");
+  m.labels.push(pin);
+}
+// Abbiegehinweise: der Server schickt je Route [x, z, Art, Seite, Richtung]; hier Weg bis zur Stelle entlang der Route
+var TURNTXT = { slight: ["Leicht links halten", "Leicht rechts halten"], turn: ["Links abbiegen", "Rechts abbiegen"], sharp: ["Scharf links abbiegen", "Scharf rechts abbiegen"], uturn: ["Wenden", "Wenden"] };
+// Kreisverkehr: "Im Kreisverkehr 2. Ausfahrt nehmen" (kurz im Widget: "2. Ausfahrt")
+function turnText(t) { return t.kind === "roundabout" ? "Im Kreisverkehr " + (t.exit || 1) + ". Ausfahrt" : (TURNTXT[t.kind] || TURNTXT.turn)[t.side === "left" ? 0 : 1]; }
+function turnExtra(t) { return t && t.kind === "roundabout" ? { a: t.xa || 0, arms: t.arms || [] } : null; }
+var TURNANG = { slight: 45, turn: 90, sharp: 135, uturn: 180 };
+function routeCum(R) {
+  if (R.__cum) return R.__cum;
+  var p = R.pts, c = [0], i, T = [], j;
+  for (i = 2; i + 1 < p.length; i += 2) c.push(c[c.length - 1] + Math.sqrt((p[i] - p[i - 2]) * (p[i] - p[i - 2]) + (p[i + 1] - p[i - 1]) * (p[i + 1] - p[i - 1])));
+  (R.turns || []).forEach(function (t) {
+    var bi = 0, bd = 1e18; for (j = 0; j + 1 < p.length; j += 2) { var d = (p[j] - t[0]) * (p[j] - t[0]) + (p[j + 1] - t[1]) * (p[j + 1] - t[1]); if (d < bd) { bd = d; bi = j / 2; } }
+    T.push({ s: c[bi], kind: t[2], side: t[3], to: t[4], exit: t[5], arms: t[6], xa: t[7] });
+  });
+  T.sort(function (a, b) { return a.s - b.s; });
+  R.__cum = { c: c, turns: T, total: c[c.length - 1] };
+  return R.__cum;
+}
+// Abbiegepfeile als glatte Linienzuege (gedrehte Balken mit runden Enden, Gelenke rund) und Spitze aus einem
+// Rahmen-Dreieck; Koordinaten 0..1 im Quadrat, Winkel: 0 = geradeaus, + = rechts
+function arrowLine(el, size, pts, col, lw) {
+  for (var i = 0; i + 3 < pts.length; i += 2) segEl(el, pts[i] * size, pts[i + 1] * size, pts[i + 2] * size, pts[i + 3] * size, lw, col);
+}
+function arrowHead(el, size, x, y, dir, col, hs) {
+  // Spitze bei (x,y), zeigt in Richtung dir (Grad, 0 = oben)
+  var h = hs * 0.82, wrap = box(el, x * size - hs / 2, y * size, hs, h, "transform-origin:50% 0;transform:rotate(" + dir.toFixed(1) + "deg);");
+  box(wrap, 0, 0, 0, 0, "border-style:solid;border-color:transparent;border-bottom-color:" + col + ";border-width:0 " + Math.round(hs / 2) + "px " + Math.round(h) + "px " + Math.round(hs / 2) + "px;transform:translateY(-" + Math.round(h) + "px);");
+}
+function turnArrow(el, size, kind, side, col, extra) {
+  var key = kind + side + size + (col || "") + (extra ? JSON.stringify(extra) : ""); if (el.__k === key) return; el.__k = key;
+  el.innerHTML = ""; col = col || "#fff";
+  var lw = Math.max(3, Math.round(size * 0.12)), hs = Math.round(size * 0.34), i, n;
+  if (kind === "arrive") { var ps = size * 0.62; box(el, (size - ps) / 2, (size - ps) / 2, ps, ps, "box-sizing:border-box;border-radius:50%;background:#ff3b30;border:" + Math.max(2, Math.round(size * 0.07)) + "px solid #fff;"); return; }
+  if (kind === "uturn") {
+    // Wenden (Rechtsverkehr: ueber links): rechts hoch, Halbkreis nach links, links runter mit Spitze nach unten
+    var R = 0.17, cx = 0.47, cy = 0.36, pts = [cx + R, 0.92, cx + R, cy];
+    for (i = 1; i <= 12; i++) { var t = Math.PI * i / 12; pts.push(cx + R * Math.cos(t), cy - R * Math.sin(t)); }
+    pts.push(cx - R, 0.6);
+    arrowLine(el, size, pts, col, lw); arrowHead(el, size, cx - R, 0.6, 180, col, hs);
+    return;
+  }
+  if (kind === "roundabout") {
+    // Kreisverkehr: Ring, andere Ausfahrten als kurze Stummel, Weg von unten gegen den Uhrzeigersinn zur Ausfahrt
+    var ex = extra || {}, xa = ex.a != null ? ex.a : 0, rc = 0.2, ox = 0.5, oy = 0.42, dim = col, dl = box(el, 0, 0, size, size, "opacity:0.38;");
+    var ring = []; for (i = 0; i <= 24; i++) { var q = 2 * Math.PI * i / 24; ring.push(ox + rc * Math.cos(q), oy + rc * Math.sin(q)); }
+    arrowLine(dl, size, ring, dim, Math.max(2, Math.round(lw * 0.55)));
+    (ex.arms || []).forEach(function (am) {
+      if (Math.abs(am - xa) < 8 || Math.abs(Math.abs(am) - 180) < 8) return;
+      var rr = am * Math.PI / 180; arrowLine(dl, size, [ox + Math.sin(rr) * rc, oy - Math.cos(rr) * rc, ox + Math.sin(rr) * (rc + 0.16), oy - Math.cos(rr) * (rc + 0.16)], dim, Math.max(2, Math.round(lw * 0.55)));
+    });
+    var p2 = [ox, 0.95, ox, oy + rc], from = 180, to = xa <= -179 ? -179 : xa; n = Math.max(2, Math.round((from - to) / 12));
+    for (i = 1; i <= n; i++) { var ph = (from - (from - to) * i / n) * Math.PI / 180; p2.push(ox + Math.sin(ph) * rc, oy - Math.cos(ph) * rc); }
+    var xr = to * Math.PI / 180, L2 = rc + 0.13;
+    p2.push(ox + Math.sin(xr) * L2, oy - Math.cos(xr) * L2);
+    arrowLine(el, size, p2, col, lw);
+    arrowHead(el, size, ox + Math.sin(xr) * (L2 + 0.02), oy - Math.cos(xr) * (L2 + 0.02), to, col, Math.round(hs * 0.85));
+    return;
+  }
+  bentArrow(el, size, kind === "straight" ? 0 : (TURNANG[kind] || 90) * (side === "left" ? -1 : 1), col);
+}
+function bentArrow(el, size, ang, col) {
+  var lw = Math.max(3, Math.round(size * 0.12)), hs = Math.round(size * 0.34), i, n;
+  ang = Math.max(-150, Math.min(150, Math.round(ang)));
+  // Stamm von unten, dann Bogen (Radius 0.14) in die neue Richtung, dann gerader Arm bis zur Spitze
+  var rad = ang * Math.PI / 180, sx = 0.5 - Math.sin(rad) * 0.1, base = 0.62, Rb = 0.14, p3 = [sx, 0.94, sx, base];
+  if (ang !== 0) {
+    var sg = ang > 0 ? 1 : -1, ccx = sx + sg * Rb; // Kreismittelpunkt seitlich vom Stamm
+    n = Math.max(3, Math.round(Math.abs(ang) / 12));
+    for (i = 1; i <= n; i++) { var u = Math.abs(rad) * i / n; p3.push(ccx - sg * Rb * Math.cos(u), base - Rb * Math.sin(u)); }
+  }
+  var lx = p3[p3.length - 2], ly = p3[p3.length - 1], arm = ang === 0 ? 0.3 : 0.17;
+  var tx = lx + Math.sin(rad) * arm, ty = ly - Math.cos(rad) * arm;
+  p3.push(tx, ty);
+  // ganzen Pfeil (mit Spitze) mittig ins Quadrat schieben
+  var hx = tx + Math.sin(rad) * (0.02 + hs * 0.82 / size), hy = ty - Math.cos(rad) * (0.02 + hs * 0.82 / size), x0 = hx, x1 = hx, y0 = hy, y1 = hy;
+  for (i = 0; i + 1 < p3.length; i += 2) { x0 = Math.min(x0, p3[i]); x1 = Math.max(x1, p3[i]); y0 = Math.min(y0, p3[i + 1]); y1 = Math.max(y1, p3[i + 1]); }
+  var ox2 = 0.5 - (x0 + x1) / 2, oy2 = 0.5 - (y0 + y1) / 2;
+  for (i = 0; i + 1 < p3.length; i += 2) { p3[i] += ox2; p3[i + 1] += oy2; }
+  arrowLine(el, size, p3, col, lw);
+  arrowHead(el, size, tx + ox2 + Math.sin(rad) * 0.02, ty + oy2 - Math.cos(rad) * 0.02, ang, col, hs);
+}
+// naechster Hinweis: { dist, kind, side, what (Aktion), to (Richtung/Ziel), then (Abbiegung kurz danach) } oder null
+// Falsche Richtung: Route an der Position zeigt nach hinten (in Kartenansicht, Fahrtrichtung = oben). Nach 1,5 s
+// "Bitte wenden" wie im echten Navi; nur bis 40 m neben der Route
+function wrongWay(P) {
+  var R = keep.route, p = R && R.pts; if (!p || p.length < 4 || P.bearing == null) return false;
+  var bd = 1600, bj = -1, j;
+  for (j = 0; j + 3 < p.length; j += 2) {
+    var ax = p[j], az = p[j + 1], dx = p[j + 2] - ax, dz = p[j + 3] - az, L2 = dx * dx + dz * dz || 1;
+    var t = Math.max(0, Math.min(1, ((P.x - ax) * dx + (P.z - az) * dz) / L2)), ex = ax + dx * t - P.x, ez = az + dz * t - P.z, d = ex * ex + ez * ez;
+    if (d < bd) { bd = d; bj = j; }
+  }
+  var bad = false;
+  if (bj >= 0) {
+    var mir = cfg.mapMirror ? 1 : -1, vx = (p[bj + 2] - p[bj]) * mir, vy = -(p[bj + 3] - p[bj + 1]), L = Math.sqrt(vx * vx + vy * vy) || 1;
+    var th = -P.bearing * mir * Math.PI / 180, sy = vx * Math.sin(th) + vy * Math.cos(th);
+    bad = -sy / L < -0.5; // Bildschirm-"oben" ist -y
+  }
+  var now = Date.now();
+  // Hysterese: kurze Ausreisser (neue Route alle 2 s, Kreuzung) setzen nicht gleich zurueck
+  if (!bad) { if (!keep.wwOk) keep.wwOk = now; if (now - keep.wwOk > 1000) keep.wwSince = 0; return keep.wwSince && now - keep.wwSince > 1500 && now - keep.wwOk < 1000; }
+  keep.wwOk = 0;
+  if (!keep.wwSince) keep.wwSince = now;
+  return now - keep.wwSince > 1500;
+}
+function turnInfo(P) {
+  var R = keep.route;
+  if (!P || !R || !R.id || !R.pts || R.none) return null;
+  if (wrongWay(P)) return { dist: 0, kind: "uturn", side: "left", what: "Bitte wenden", to: "", then: null, uturn: true };
+  var C = routeCum(R), left = routeLeft(P); if (left == null) return null;
+  var here = C.total - left, nx = null, nx2 = null, i;
+  for (i = 0; i < C.turns.length; i++) if (C.turns[i].s > here + 5) { nx = C.turns[i]; nx2 = C.turns[i + 1] || null; break; }
+  if (!nx || left < nx.s - here) return { dist: left, kind: left < 300 ? "arrive" : "straight", side: "", what: left < 300 ? "Ziel erreicht" : "Weiter zum Ziel", to: R.name, then: null };
+  if (nx.s - here > 2000) return { dist: nx.s - here, kind: "straight", side: "", what: "Der Straße folgen", to: nx.to ? "Richtung " + nx.to : "", then: nx };
+  return { dist: nx.s - here, kind: nx.kind, side: nx.side, exit: nx.exit, arms: nx.arms, xa: nx.xa, what: turnText(nx), to: nx.to ? "Richtung " + nx.to : "", then: nx2 && nx2.s - nx.s <= 400 ? nx2 : null };
+}
+function paintTurn(m, P) {
+  var mv = m.mv; if (!mv) return;
+  if (m.ovOn) { mv.el.style.display = "none"; mv.then.style.display = "none"; return; } // Uebersicht hat eigene Karte oben
+  var I = turnInfo(P);
+  // Dashboard mit Navi-Widget rechts oben: Banner in der Karte aus (wie CabPlay/CarPlay)
+  if (!I || (m === refs.map && refs.navW)) { mv.el.style.display = "none"; mv.then.style.display = "none"; return; }
+  var dist = I.dist, kind = I.kind, side = I.side, line = I.what + (I.to ? " · " + I.to.replace(/^Richtung /, "") : ""), nx2 = I.then;
+  mv.el.style.display = "block";
+  if (isMedia && !mv.el.__tap) tap(mv.el, function () { setOverview(true); });
+  turnArrow(mv.arrow, mv.as, kind, side, null, turnExtra(I));
+  var dt = I.uturn ? "Wenden" : fmtDist(dist); if (mv.lastD !== dt) { mv.lastD = dt; mv.dist.textContent = tr(dt); }
+  if (I.uturn) line = "wenn möglich";
+  if (mv.lastT !== line) { mv.lastT = line; fitT(mv.text, line); }
+  if (nx2) { mv.then.style.display = "block"; turnArrow(mv.thenA, k(3.6), nx2.kind, nx2.side, null, turnExtra(nx2)); } else mv.then.style.display = "none";
+}
+// Restweg entlang der Route ab dem naechsten Punkt
+function routeLeft(P) {
+  var R = keep.route; if (!R || !R.id || !R.pts) return null;
+  var p = R.pts, bi = 0, bd = 1e18, i, d;
+  for (i = 0; i + 1 < p.length; i += 2) { d = (p[i] - P.x) * (p[i] - P.x) + (p[i + 1] - P.z) * (p[i + 1] - P.z); if (d < bd) { bd = d; bi = i; } }
+  var acc = Math.sqrt(bd);
+  for (i = bi + 2; i + 1 < p.length; i += 2) acc += Math.sqrt((p[i] - p[i - 2]) * (p[i] - p[i - 2]) + (p[i + 1] - p[i - 1]) * (p[i + 1] - p[i - 1]));
+  return acc;
+}
+// Kartenzoom: fest (Nah/Mittel/Weit) oder automatisch nach Tempo wie im Navi (langsam nah, schnell weit);
+// weich nachgefuehrt, als Massstab auf der drehenden Ebene um das Auto
+var ZOOMS = { near: 1.45, mid: 1, far: 0.68 };
+function mapZoom(m, t) {
+  var v = t && t.car ? Math.abs(t.car.speed || 0) : 0, tg;
+  if (cfg.mapZoom === "auto") tg = Math.max(0.6, Math.min(1.35, 1.35 - (v - 30) * 0.0065));
+  else tg = ZOOMS[cfg.mapZoom] || 1;
+  // Mausrad-Zoom (Touch per Maus): gilt 60 s nach der letzten Drehung, dann wieder der eingestellte Zoom
+  if (keep.zoomMul && keep.zoomMul !== 1) { if (Date.now() - (keep.zoomAt || 0) > 60000) keep.zoomMul = 1; else tg *= keep.zoomMul; }
+  if (m.z == null || Math.abs(tg - m.z) < 0.004) m.z = tg; else m.z += (tg - m.z) * 0.08;
+  return m.z;
+}
+// Routenuebersicht (aus der Seitenleiste): Ausschnitt und Massstab, damit die ganze Route ins Bild passt
+function overviewBox(m) {
+  var R = keep.route; if (!keep.overview || !R || !R.id || !R.pts || R.pts.length < 4) return null;
+  var p = R.pts, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, i;
+  for (i = 0; i + 1 < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
+  var w = Math.max(200, x1 - x0), h = Math.max(200, z1 - z0);
+  var z = Math.min((m.w - FREE - k(6)) * 0.85 / (w * m.s), m.h * 0.62 / (h * m.s));
+  return { cx: (x0 + x1) / 2 - (FREE / 2) / (m.s * z) * (cfg.mapMirror ? 1 : -1), cz: (z0 + z1) / 2, z: Math.max(0.05, Math.min(2, z)) };
+}
+function paintGameMap(m, t, P) {
+  var G = keep.gmap, s = m.s, mir = cfg.mapMirror ? 1 : -1, n;
+  m.empty.textContent = "";
+  for (n = 0; n < m.segs.length; n++) m.segs[n].style.display = "none";
+  var ovb = G.ov ? overviewBox(m) : null;
+  if (ovb && (!m.ovZ || Math.abs(ovb.z / m.ovZ - 1) > 0.25)) { m.ovZ = ovb.z; m.gk = null; }
+  if (m.gk !== G || m.gmir !== mir || m.gth !== MTH()) { m.gmir = mir; m.gth = MTH(); gmBuild(m); }
+  if (m.rk !== keep.route) gmRoute(m);
+  routeTrim(m, P);
+  if (m.tk !== TILES.v + "|" + MTH()) gmTiles(m);
+  if (themeSent !== MTH() && isMedia) { themeSent = MTH(); API.send({ t: "map-theme", theme: MTH() }); }
+  paintTurn(m, P);
+  var b = P.bearing != null ? P.bearing : (m.lastB || 0); m.lastB = b;
+  var zm = mapZoom(m, t), ov = overviewBox(m), cx0 = P.x, cz0 = P.z;
+  // Routenuebersicht: ganze Route eingepasst, Norden oben, flach, Auto als Punkt; sonst Navi-Ansicht ums Auto
+  if (ov) { b = 0; zm = ov.z; cx0 = ov.cx; cz0 = ov.cz; }
+  if (m.ovOn !== !!ov) {
+    m.ovOn = !!ov;
+    m.layer.style.left = Math.round(ov ? m.w / 2 : m.carX) + "px"; m.layer.style.top = Math.round(ov ? m.h * 0.52 : m.carY) + "px";
+    if (m.host !== m.el) m.host.style.transform = ov ? "none" : m.hostT;
+    m.puckEl.style.display = ov ? "none" : "block"; m.tileEl.style.display = ov ? "none" : "block";
+    if (!ov && m.ovCar) m.ovCar.style.display = "none";
+    if (m.ovCard) m.ovCard.el.style.display = ov ? "block" : "none";
+  }
+  // Uebersicht: Karte oben mittig mit Ziel, Restzeit, Strecke und Ankunft (gross, wie Apple Karten "Übersicht")
+  if (ov) {
+    if (!m.ovCard) {
+      var ocw = Math.min(m.w - FREE - k(6), k(62)), och = k(11.5), ocx = FREE + (m.w - FREE - ocw) / 2, dk = MTHEME === "dark";
+      var oe = box(m.el, ocx, k(1.6), ocw, och, "z-index:5;border-radius:" + k(2.8) + "px;background:" + (dk ? "rgba(28,28,32,0.94)" : "rgba(255,255,255,0.95)") + ";box-shadow:0 " + k(0.3) + "px " + k(1.4) + "px rgba(0,0,0,0.28);");
+      if (isMedia) tap(oe, function () { setOverview(false); });
+      m.ovCard = { el: oe, name: txt(oe, k(2.6), k(1.5), ocw - k(5.2), k(2.6), "color:" + (dk ? "rgba(235,235,245,0.7)" : "rgba(60,60,67,0.7)") + ";font-weight:600;font-size:" + k(2.2) + "px;"),
+        big: txt(oe, k(2.6), k(4.6), ocw - k(5.2), k(5.4), "color:" + (dk ? "#fff" : "#000") + ";font-weight:bold;letter-spacing:-0.02em;font-size:" + k(4.6) + "px;") };
+    }
+    var EN = keep.etaNow;
+    if (EN) { var t1 = "Übersicht · " + (EN.name || "Ziel"), t2 = EN.mn + " Min. · " + EN.km + " km · Ankunft " + EN.hh;
+      if (m.ovCard.name.__t !== t1) { m.ovCard.name.__t = t1; fitT(m.ovCard.name, t1); } if (m.ovCard.big.__t !== t2) { m.ovCard.big.__t = t2; fitT(m.ovCard.big, t2); } }
+    if (m.mv) { m.mv.el.style.display = "none"; m.mv.then.style.display = "none"; }
+  }
+  m.layer.style.transform = "rotate(" + (-b * mir).toFixed(1) + "deg) scale(" + zm.toFixed(3) + ")";
+  m.world.style.display = "block";
+  m.world.style.left = Math.round(-(cx0 - G.cx) * s * mir) + "px";
+  m.world.style.top = Math.round((cz0 - G.cz) * s) + "px";
+  if (ov) {
+    var cd = k(2.6) / zm;
+    if (!m.ovCar || m.ovCar.parentNode !== m.world) m.ovCar = box(m.world, 0, 0, cd, cd, "box-sizing:border-box;border-radius:50%;background:#0a84ff;border:" + Math.max(2, Math.round(k(0.45) / zm)) + "px solid #fff;box-shadow:0 0 " + Math.round(k(0.8) / zm) + "px rgba(0,0,0,0.35);");
+    m.ovCar.style.width = m.ovCar.style.height = Math.round(cd) + "px";
+    m.ovCar.style.left = Math.round((P.x - G.cx) * s * mir - cd / 2) + "px"; m.ovCar.style.top = Math.round(-(P.z - G.cz) * s - cd / 2) + "px"; m.ovCar.style.display = "block";
+  }
+  var rot = "rotate(" + (b * mir).toFixed(1) + "deg) scale(" + (1 / zm).toFixed(3) + ")"; // Schrift bleibt gleich gross
+  for (n = 0; n < m.labels.length; n++) m.labels[n].style.transform = rot;
+  paintOthers(m, t, m.world, function (x) { return (x - G.cx) * s * mir; }, function (z) { return -(z - G.cz) * s; });
+}
+// andere Fahrzeuge (Multiplayer/KI) als orange Punkte, nur wenn in der Seitenleiste eingeschaltet
+function paintOthers(m, t, parent, fx, fz) {
+  var list = cfg.otherCars && t && t.others ? t.others : [], d = k(1.9), i;
+  if (m.ocP !== parent) { (m.oc || []).forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); }); m.oc = []; m.ocP = parent; }
+  for (i = 0; i < list.length && i < 60; i++) {
+    var e = m.oc[i] || (m.oc[i] = box(parent, 0, 0, d, d, "box-sizing:border-box;border-radius:50%;background:#ff9f0a;border:" + Math.max(2, k(0.3)) + "px solid #fff;box-shadow:0 0 " + k(0.5) + "px rgba(0,0,0,0.35);"));
+    e.style.left = Math.round(fx(list[i][0]) - d / 2) + "px"; e.style.top = Math.round(fz(list[i][1]) - d / 2) + "px"; e.style.display = "block";
+  }
+  for (; i < m.oc.length; i++) m.oc[i].style.display = "none";
+}
+function paintMap(m, t) {
+  var P = t && t.pos, M = keep.map, pts = M && M.pts, mir = cfg.mapMirror ? 1 : -1, n = 0;
+  if (P && keep.gmap && keep.gmap.roads) { paintGameMap(m, t, P); return; }
+  if (m.world) m.world.style.display = "none";
+  if (!P || !pts || pts.length < 2) {
+    m.empty.textContent = tr(P ? "Karte wird beim Fahren aufgezeichnet" : "Keine Position vom Spiel");
+    for (; n < m.segs.length; n++) m.segs[n].style.display = "none";
+    if (m.mv) m.mv.el.style.display = "none";
+    return;
+  }
+  m.empty.textContent = "";
+  var b = P.bearing != null ? P.bearing : (m.lastB || 0); m.lastB = b;
+  var zm = mapZoom(m, t);
+  m.layer.style.transform = "rotate(" + (-b * mir).toFixed(1) + "deg) scale(" + zm.toFixed(3) + ")";
+  var R = Math.sqrt(m.w * m.w + m.h * m.h) / m.s * (m.tilt ? 1.1 : 0.6) / Math.min(1, zm), s = m.s, list = [];
+  var road = Math.max(k(1.1), 13 * s), edge = road + Math.max(2, k(0.5));
+  // dichte Strecken (Ideallinie alle 3 m): bei mehr als 420 Punkten im Bild nur jeden n-ten verbinden, sonst fehlt ein Teil
+  var cnt = 0, i;
+  for (i = 0; i < pts.length; i++) { var c0 = pts[i]; if (c0 && Math.abs(c0[0] - P.x) <= R && Math.abs(c0[1] - P.z) <= R) cnt++; }
+  var stp = Math.max(1, Math.ceil(cnt / 420));
+  for (i = stp; i < pts.length && list.length < 440; i += stp) {
+    var p = pts[i - stp], q = pts[i], gap = false;
+    for (var gi = i - stp + 1; gi < i; gi++) if (!pts[gi]) { gap = true; break; }
+    if (!p || !q || gap) { if (stp > 1) i = i - stp + 1; continue; }
+    var dx = p[0] - P.x, dz = p[1] - P.z;
+    if (Math.abs(dx) > R || Math.abs(dz) > R) continue;
+    list.push([dx * s * mir, -dz * s, (q[0] - P.x) * s * mir, -(q[1] - P.z) * s]);
+  }
+  var j, L;
+  for (j = 0; j < list.length; j++) { L = list[j]; seg(m, n++, L[0], L[1], L[2], L[3], edge, MAPEDGE); }
+  for (j = 0; j < list.length; j++) { L = list[j]; seg(m, n++, L[0], L[1], L[2], L[3], road, MAPROAD); }
+  // Route voraus (blau mit dunklerem Rand), bis ~700 m bzw. Bildrand
+  var idx = nearestIdx(pts, P, m.idx); m.idx = idx;
+  if (idx >= 0) {
+    var acc = 0, rw = Math.max(k(0.7), road * 0.62), lim = Math.min(700, R * 1.4);
+    var nb, g3 = 0;
+    for (i = idx; (nb = stepNext(pts, i)) >= 0 && acc < lim && n < 1200 && g3++ < 600; i = nb) {
+      var A = pts[i], B = pts[nb];
+      var x1 = (i === idx ? 0 : (A[0] - P.x) * s * mir), y1 = (i === idx ? 0 : -(A[1] - P.z) * s);
+      seg(m, n++, x1, y1, (B[0] - P.x) * s * mir, -(B[1] - P.z) * s, rw + Math.max(2, k(0.3)), "#0062d1");
+      seg(m, n++, x1, y1, (B[0] - P.x) * s * mir, -(B[1] - P.z) * s, rw, "#1a8cff");
+      acc += Math.sqrt(dist2(B, { x: A[0], z: A[1] }));
+    }
+  }
+  // Rennstrecke (optional): Zeitlinien quer ueber die Strecke (Start/Ziel weiss, Sektorgrenzen gelb) und Bremspunkte
+  // als rote Querstriche; Daten aus dem Spiel (timelines*.scene, trackcontrolpoints), siehe gamemap.js
+  var MK = cfg.trackMarks && M.marks;
+  if (MK) {
+    var mark = function (o, half, col) {
+      var dx = o.x - P.x, dz = o.z - P.z; if (Math.abs(dx) > R || Math.abs(dz) > R || !o.t) return;
+      var cx = dx * s * mir, cy = -dz * s, px = -o.t[1] * mir, py = -o.t[0];
+      seg(m, n++, cx - px * half, cy - py * half, cx + px * half, cy + py * half, Math.max(k(0.9), road * 0.42), "rgba(0,0,0,0.55)");
+      seg(m, n++, cx - px * half, cy - py * half, cx + px * half, cy + py * half, Math.max(k(0.5), road * 0.24), col);
+    };
+    (MK.brakes || []).forEach(function (o) { mark(o, road * 0.75, "#ff453a"); });
+    (MK.sectors || []).forEach(function (o, si) { mark(o, road * 1.25, si === 0 ? "#ffffff" : "#ffd60a"); });
+  }
+  for (; n < m.segs.length; n++) m.segs[n].style.display = "none";
+  paintOthers(m, t, m.layer, function (x) { return (x - P.x) * s * mir; }, function (z) { return -(z - P.z) * s; });
+  // Abbiegehinweis
+  if (m.mv) {
+    var cv = idx >= 0 ? nextCurve(pts, idx) : null, mv = m.mv;
+    if (!cv || !cfg.trackTurns) { mv.el.style.display = "none"; refs.trackTurn = null; return; }
+    var ang = Math.max(-150, Math.min(150, Math.round(cv.ang * mir / 5) * 5));
+    // Dashboard: Kurvenhinweis wie die Route im Widget rechts oben statt als Banner in der Karte
+    if (m === refs.map && refs.navW) {
+      var tt = !ang && cv.end && cv.dist < 80 ? ["Neue Strecke", "wird beim Fahren aufgezeichnet"] : [fmtDist(cv.dist), !ang ? (cv.end ? "Weiter auf der Strecke" : "Geradeaus") : curveName(ang)];
+      refs.trackTurn = { at: Date.now(), ang: ang, d: tt[0], what: tt[1] };
+      mv.el.style.display = "none"; return;
+    }
+    mv.el.style.display = "block";
+    if (mv.lastA !== ang) { mv.lastA = ang; drawArrow(mv.arrow, mv.as, Math.max(-120, Math.min(120, ang))); }
+    if (!ang && cv.end && cv.dist < 80) { mv.dist.textContent = tr("Neue Strecke"); mv.text.textContent = tr("wird beim Fahren aufgezeichnet"); }
+    else if (!ang) { mv.dist.textContent = tr(fmtDist(cv.dist)); mv.text.textContent = tr(cv.end ? "Weiter auf der Strecke" : "Geradeaus"); }
+    else { mv.dist.textContent = tr(fmtDist(cv.dist)); mv.text.textContent = tr(curveName(ang)); }
+  }
+}
+
+// --- Grundgeruest: Hintergrund, Seitenleiste (Uhr, Verbindung, Dock, Home), Buehne ---
+// Quer: Leiste links wie CabPlay. Hochkant (PORT): Leiste unten wie CabPlay "sidebar-bottom", Inhalte gestapelt.
+// SX/SY/SW/SH = Buehne neben der Leiste; FREE = linker Rand, BOT = unterer Rand, den Vollbild-Apps (Karte, Musik)
+// fuer ihre Inhalte freihalten (der Hintergrund reicht wie in CabPlay unter die Leiste).
+var SIDE = k(11.6), SX, SY, SW, SH, FREE, BOT;
+var SPOS = cfg.sidebar === "left" || cfg.sidebar === "bottom" || cfg.sidebar === "right" ? cfg.sidebar : PORT ? "bottom" : cfg.rhd ? "right" : "left";
+var SBOT = SPOS === "bottom", SRIGHT = SPOS === "right";
+if (SRIGHT) { SX = k(1.2); SY = k(1.2); SW = AW - SIDE - k(3.6); SH = AH - k(2.4); FREE = 0; BOT = 0; }
+else if (SBOT) { SX = k(1.2); SY = k(1.2); SW = AW - k(2.4); SH = AH - SIDE - k(3.6); FREE = 0; BOT = SIDE + k(1.2); }
+else { SX = k(1.2) + SIDE + k(1.2); SY = k(1.2); SW = AW - SX - k(1.2); SH = AH - k(2.4); FREE = SX - k(1.2); BOT = 0; }
+var RFREE = SRIGHT ? SIDE + k(1.2) : 0; // rechter Rand fuer Vollbild-Apps bei Leiste rechts
+var WIDE = SW > SH * 2.4; // sehr breite Leiste (32:9 und breiter)
+function buildSide() {
+  var sb = side.el;
+  sb.innerHTML = "";
+  var is = k(6.6), a;
+  side.bars = [];
+  if (SBOT) {
+    // wie CarPlay mit Leiste unten: links Home-Taste und Uhrzeit, Mitte die Apps, rechts Empfang und Netz
+    var sw = AW - k(2.4), cy = SIDE / 2;
+    is = Math.min(is, SIDE * 0.66);
+    side.home = box(sb, k(2.6), cy - k(1.5), k(3), k(3), "");
+    side.clock = txt(sb, k(8), cy - k(1.6), k(12), k(3.2), DARK + "font-weight:600;letter-spacing:-0.02em;line-height:1;font-size:" + k(2.6) + "px;");
+    statusRow(sb, sw - k(2.6) - k(6.6), cy - k(0.9), false);
+    side.bat = null;
+    var gap = k(1.6), total = 4 * is + 3 * gap, ix = (sw - total) / 2;
+    side.dock = [];
+    var DK = dockApps();
+    for (a = 0; a < 4; a++) { (function (id) { tap(icon(sb, id, ix, (SIDE - is) / 2, is), function () { go(id); }); })(DK[a]); side.dock.push({ id: DK[a], dot: box(sb, ix + is / 2 - k(0.28), SIDE - k(1.1), k(0.55), k(0.55), "border-radius:50%;background:" + INK + ";display:none;") }); ix += is + gap; }
+  } else {
+    // wie CabPlay (.sidebar .status-*): Uhrzeit gross fast ueber die ganze Breite, darunter Balken + 5G, darunter die Akku-Pille
+    side.clock = txt(sb, 0, k(1.5), SIDE, k(3.6), DARK + "text-align:center;font-weight:600;letter-spacing:-0.03em;line-height:1.05;font-size:" + k(3.05) + "px;");
+    statusRow(sb, SIDE / 2, k(5.4), true);
+    battery(sb, SIDE / 2 - k(4.8) / 2, k(8.5));
+    var top = k(12), room = AH - k(2.4) - top - k(7), fit = Math.max(1, Math.min(4, Math.floor((room + k(1.4)) / (is + k(1.4)))));
+    // wie CabPlay (.recents margin:auto): Symbole senkrecht mittig zwischen Akku und Home-Taste, Punkt neben der aktiven App
+    var blk = fit * is + (fit - 1) * k(1.5), iy = top + Math.max(0, (room - blk) / 2);
+    side.dock = [];
+    var DK2 = dockApps();
+    for (a = 0; a < fit; a++) { (function (id) { tap(icon(sb, id, (SIDE - is) / 2, iy, is), function () { go(id); }); })(DK2[a]); side.dock.push({ id: DK2[a], dot: box(sb, (SIDE - is) / 2 - k(1.2) - k(0.28), iy + is / 2 - k(0.28), k(0.55), k(0.55), "border-radius:50%;background:" + INK + ";display:none;") }); iy += is + k(1.5); }
+    side.home = box(sb, (SIDE - k(3)) / 2, AH - k(2.4) - k(5), k(3), k(3), "");
+  }
+  if (side.home) tap(side.home, function () { go(keep.app === "home" ? "dash" : "home"); });
+  side.spotify = isSpotify();
+  side.dockApp = null; side.barsK = null;
+  homeIcon();
+}
+// Empfang wie iOS/CabPlay: vier Balken (Hoehe steigt), daneben 5G/LTE
+// Masse aus CabPlay: Balken 0,65 breit, Abstand 0,3, Hoehen 0,55/0,9/1,25/1,7; Netz 2,4 gross, 0,5 neben den Balken.
+// centered = x ist die Mitte der ganzen Reihe (Balken + Text)
+function statusRow(p, x, y, centered) {
+  side.bars = [];
+  var bw = k(0.65), gap = k(0.3), hs = [0.55, 0.9, 1.25, 1.7], H = k(1.7), fs = k(2.2), tw = fs * 1.25, bars = 4 * bw + 3 * gap;
+  if (centered) x -= (bars + k(0.5) + tw) / 2;
+  for (var i = 0; i < 4; i++) side.bars.push(box(p, x + i * (bw + gap), y + H - k(hs[i]), bw, k(hs[i]), "background:" + INK + ";border-radius:" + Math.max(1, Math.round(k(0.15))) + "px;"));
+  // wie CabPlay: neben den Balken das Netz als Text (5G / LTE) statt WLAN-Zeichen, unten buendig mit den Balken
+  side.net = txt(p, x + bars + k(0.5), y + H - fs * 0.92, tw + k(1), fs, DARK + "font-weight:600;letter-spacing:0;font-size:" + fs + "px;line-height:1;", "");
+  side.wifi = null;
+}
+// Akku wie iOS: Pille, gefuellter Teil in Schriftfarbe, Rest halbtransparent, Knopf rechts; Fuellung = Tank
+// wie CabPlay (SVG 28x13 auf 4,8 x 2,25): Pille 24 breit mit Radius 4,2, Rest 38 % Schriftfarbe, Knopf 2,4 breit / 4,6 hoch;
+// die Fuellung wird von der Pille abgeschnitten (gerade Kante), rot ab 20 %
+function battery(p, x, y) {
+  var W = k(4.8), bh = k(2.25), bw = W * 24 / 28, rad = Math.round(bh * 4.2 / 13), dim = TH === "dark" ? "rgba(255,255,255,0.38)" : "rgba(0,0,0,0.38)";
+  var b = box(p, x, y, bw, bh, "border-radius:" + rad + "px;background:" + dim + ";overflow:hidden;");
+  var nh = bh * 4.6 / 13, nw = W * 2.4 / 28;
+  box(p, x + bw + W * 1.3 / 28, y + (bh - nh) / 2, nw, nh, "background:" + dim + ";border-radius:0 " + Math.round(nw) + "px " + Math.round(nw) + "px 0;");
+  side.batW = bw; side.batR = 0;
+  side.bat = box(b, 0, 0, bw, bh, "background:" + INK + ";");
+}
+// Grundfarben ohne Hintergrundbild (wie CabPlays weicher Verlauf), hell und dunkel
+function baseColors() {
+  var d = TH === "dark";
+  root.style.background = d ? "linear-gradient(155deg,#26324a 0%,#172033 45%,#0a0e17 100%)" : "linear-gradient(155deg,#a9c4e8 0%,#8fb1dd 45%,#5d86bd 100%)";
+  side.blob.style.background = d ? "rgba(70,95,140,0.25)" : "rgba(207,224,245,0.55)";
+}
+// Schema gewechselt: Grund, Leiste, Hintergrundbild und App neu
+function restyle() {
+  baseColors();
+  side.el.style.background = TH === "dark" ? "rgba(26,26,32,0.6)" : "rgba(250,250,253,0.45)";
+  side.el.style.border = "1px solid " + (TH === "dark" ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.75)");
+  buildSide(); paintWallpaper(); go(keep.app);
+  API.log("Darstellung: " + (TH === "dark" ? "dunkel" : "hell"));
+}
+function homeIcon() {
+  var hb = side.home; if (!hb) return;
+  if (side.dock && side.dockApp !== keep.app) { side.dockApp = keep.app; side.dock.forEach(function (d) { d.dot.style.display = d.id === keep.app ? "block" : "none"; }); }
+  var onHome = keep.app === "home";
+  if (hb.__h === onHome) return;
+  hb.__h = onHome; hb.innerHTML = "";
+  if (onHome) box(hb, k(0.4), k(0.4), k(2.2), k(2.2), "box-sizing:border-box;border:" + k(0.3) + "px solid " + INK + ";border-radius:" + k(0.55) + "px;");
+  else for (var di = 0; di < 9; di++) box(hb, (di % 3) * k(1.15), Math.floor(di / 3) * k(1.15), k(0.7), k(0.7), "background:" + INK + ";border-radius:" + k(0.18) + "px;");
+}
+if (isMedia && document.body) {
+  root = el("div", "position:absolute;z-index:99990;overflow:hidden;" + FONT + "left:" + AX + "px;top:" + AY + "px;width:" + AW + "px;height:" + AH + "px;");
+  side.blob = box(root, -AW * 0.15, -AH * 0.2, AW * 0.9, AH * 0.8, "border-radius:50%;");
+  baseColors();
+  side.wp = box(root, 0, 0, AW, AH, "background-size:cover;background-position:center;");
+  paintWallpaper();
+  scr = box(root, 0, 0, AW, AH, "");
+  var sideCss = SIDEBG + "border-radius:" + k(3.4) + "px;box-shadow:0 " + k(1) + "px " + k(3) + "px rgba(0,0,0,0.14);";
+  side.el = SBOT ? box(root, k(1.2), AH - SIDE - k(1.2), AW - k(2.4), SIDE, sideCss) : box(root, SRIGHT ? AW - SIDE - k(1.2) : k(1.2), k(1.2), SIDE, AH - k(2.4), sideCss);
+  buildSide();
+  localMouse();
+  // Helligkeit: schwarze Schicht ganz oben, laesst Klicks durch (wie CabPlay body.night-dim::after)
+  side.dim = box(root, 0, 0, AW, AH, "z-index:2000;pointer-events:none;background:#000;opacity:0;"); side.dimA = -1;
+}
+// Deckkraft der Schicht: Regler (100 % = keine) und nachts zusaetzlich 0,28 (hell 0,42) wie CabPlay
+function dimAlpha() {
+  var a = 1 - cfg.brightness / 100, t = API.shared.telemetry;
+  if (cfg.nightDim) {
+    var h = t && t.source === "acevo" && t.session && t.session.clock ? t.session.clock[0] : new Date().getHours();
+    if (h >= 20 || h < 6 || (t && t.car && t.car.lights)) a = 1 - (1 - a) * (1 - (TH === "dark" ? 0.28 : 0.42));
+  }
+  return Math.round(a * 100) / 100;
+}
+
+// --- Bausteine, die mehrere Apps nutzen ---
+// Fahrzeug-Widget wie die CarPlay-Kurzbefehle (Privat/Arbeit, Tanken/Rasten/Werkstatt):
+// runde Knoepfe mit Wert und Beschriftung, Fusszeile mit Drehzahl, Seitenpunkte rechts
+function carWidget(x, y, w, h) {
+  var c = card(x, y, w, h);
+  // je Knopf: Wert im Kreis, Beschriftung und eine kleine Zusatzzeile (wie CarPlay-Kurzbefehle mit Untertitel)
+  var items = [["gear", "Gang", "#636366,#1c1c1e", "gearSub"], ["speed", "km/h", "#5ac8fa,#0a84ff", "speedSub"], ["fuelC", "Liter", "#5ee07a,#28b84c", "fuelSub"]];
+  var foot = k(6.4), stack = h - foot > w * 1.1; // hoch und schmal: Knoepfe untereinander
+  var d, lab = k(2.4), P = k(2.4);
+  items.forEach(function (it, i) {
+    var cx, cy;
+    if (stack) {
+      var rowH = (h - foot - P) / 3;
+      d = Math.min(w * 0.34, rowH * 0.78);
+      cx = P + d / 2; cy = P * 0.6 + rowH * i + rowH / 2;
+    } else {
+      d = Math.min((h - foot - lab * 2.2 - k(4)) * 0.95, (w - k(6)) / 4.2);
+      var gx = (w - k(3) - 3 * d) / 4;
+      cx = gx + d / 2 + i * (d + gx); cy = (h - foot - lab * 2.2 - k(1.2)) / 2 + k(0.6);
+    }
+    var b = box(c, cx - d / 2, cy - d / 2, d, d, "border-radius:50%;background:linear-gradient(180deg," + it[2] + ");box-shadow:0 " + k(0.4) + "px " + k(1) + "px rgba(0,0,0,0.25);");
+    var fs = d * (it[0] === "gear" ? 0.5 : 0.36);
+    refs[it[0]] = txt(b, 0, (d - fs * 1.2) / 2, d, fs * 1.2, WHITE + "text-align:center;font-weight:bold;letter-spacing:-0.02em;");
+    if (it[0] === "fuelC") refs.fuelCircle = b;
+    if (stack) {
+      var tx = cx + d / 2 + k(1.8), tw = w - tx - k(3.4);
+      txt(c, tx, cy - lab * 1.1, tw, lab * 1.25, DARK + "font-weight:bold;font-size:" + Math.round(lab) + "px;", it[1]);
+      refs[it[3]] = txt(c, tx, cy + lab * 0.25, tw, lab * 1.1, MUTED + "font-size:" + Math.round(lab * 0.8) + "px;");
+    } else {
+      txt(c, cx - d, cy + d / 2 + k(0.9), d * 2, lab * 1.2, DARK + "text-align:center;font-weight:bold;", it[1]);
+      refs[it[3]] = txt(c, cx - d, cy + d / 2 + k(0.9) + lab * 1.25, d * 2, lab * 1.1, MUTED + "text-align:center;font-size:" + Math.round(lab * 0.78) + "px;");
+    }
+  });
+  // Drehzahl als Balken aus Segmenten (gruen, gelb, rot, blau beim Schalten) und Zahl darunter
+  var bw = w - 2 * P - k(2.4), n = 24, sg = Math.max(1, k(0.25)), segW = (bw - (n - 1) * sg) / n;
+  refs.seg = [];
+  for (var si = 0; si < n; si++) refs.seg.push(box(c, P + si * (segW + sg), h - foot + k(0.4), segW, k(1.1), "border-radius:" + k(0.25) + "px;background:" + TRACK + ";"));
+  refs.segN = n;
+  refs.info = txt(c, P, h - foot + k(2.4), bw, k(2.6), MUTED + "text-align:center;font-size:" + k(2) + "px;");
+  // Seitenpunkte wie in CarPlay (erster als Pille)
+  box(c, w - k(1.9), h / 2 - k(2.6), k(0.65), k(1.8), "background:" + INK + ";opacity:0.55;border-radius:" + k(0.35) + "px;");
+  for (var p = 0; p < 2; p++) box(c, w - k(1.9), h / 2 + k(0.2) + p * k(1.2), k(0.65), k(0.65), "background:" + INK + ";opacity:0.22;border-radius:50%;");
+}
+// Musik-Widget wie CarPlay (Dashboard rechts unten): verwischtes Cover als Glas, Cover oben mittig,
+// grosser Titel, Interpret, duenner Fortschritt, Tasten ueber die ganze Breite. Flach (21:9): Cover links.
+function musicWidget(x, y, w, h) {
+  var m = box(scr, x, y, w, h, "border-radius:" + k(2.6) + "px;overflow:hidden;" + SHADOW);
+  refs.bg = box(m, -k(3), -k(3), w + k(6), h + k(6), "background-size:cover;background-position:center;");
+  box(m, 0, 0, w, h, "background:linear-gradient(180deg,rgba(255,255,255,0.10),rgba(0,0,0,0.30));");
+  box(m, 0, 0, w, h, "box-sizing:border-box;border:1px solid rgba(255,255,255,0.35);border-radius:" + k(2.6) + "px;");
+  var coverCss = "border-radius:" + k(1.2) + "px;background-color:rgba(255,255,255,0.2);background-size:cover;background-position:center;box-shadow:0 " + k(0.8) + "px " + k(2.4) + "px rgba(0,0,0,0.3);";
+  var ts, as;
+  if (w > h * 1.5) {
+    var cs = h - k(4), tx = k(2) + cs + k(2.4), tw = w - tx - k(2.4);
+    ts = Math.min(k(3), tw * 0.08); as = Math.min(k(2.1), ts * 0.72);
+    refs.cover = box(m, k(2), k(2), cs, cs, coverCss);
+    refs.title = txt(m, tx, h * 0.12, tw, ts * 1.2, WHITE + "font-weight:bold;font-size:" + Math.round(ts) + "px;");
+    refs.artist = txt(m, tx, h * 0.12 + ts * 1.35, tw, as * 1.2, WHITE2 + "font-size:" + Math.round(as) + "px;");
+    var by = h * 0.12 + ts * 1.35 + as * 1.2 + k(2);
+    refs.barBg = box(m, tx, by, tw, k(0.6), "background:rgba(255,255,255,0.3);border-radius:" + k(0.3) + "px;overflow:hidden;");
+    refs.bar = box(refs.barBg, 0, 0, 0, k(0.6), "background:#fff;"); refs.barW = tw;
+    refs.tp = transport(m, tx + tw / 2, Math.min(h - k(3.4), by + (h - by) / 2), k(2.8), "#fff", Math.min(tw * 0.33, k(12)));
+    return;
+  }
+  var cs2 = Math.min(w * 0.62, h * 0.44), cy0 = h * 0.075;
+  ts = Math.min(k(3.1), w * 0.075); as = Math.min(k(2.2), ts * 0.72);
+  refs.cover = box(m, (w - cs2) / 2, cy0, cs2, cs2, coverCss);
+  var ty = cy0 + cs2 + k(1.6);
+  refs.title = txt(m, k(2), ty, w - k(4), ts * 1.2, WHITE + "text-align:center;font-weight:bold;font-size:" + Math.round(ts) + "px;");
+  refs.artist = txt(m, k(2), ty + ts * 1.3, w - k(4), as * 1.2, WHITE2 + "text-align:center;font-size:" + Math.round(as) + "px;");
+  var barY = ty + ts * 1.3 + as * 1.2 + k(2);
+  refs.barBg = box(m, k(2.4), barY, w - k(4.8), k(0.7), "background:rgba(255,255,255,0.3);border-radius:" + k(0.35) + "px;overflow:hidden;");
+  refs.bar = box(refs.barBg, 0, 0, 0, k(0.7), "background:#fff;"); refs.barW = w - k(4.8);
+  refs.tp = transport(m, w / 2, Math.min(h - k(3.6), barY + (h - barY) / 2), Math.min(k(3), w * 0.07), "#fff", w * 0.33);
+}
+// Karten-Kachel mit Tempo-Blase und Rundenleiste
+function mapCard(x, y, w, h) {
+  var mc = refs.mapCard = box(scr, x, y, w, h, "border-radius:" + k(2.6) + "px;overflow:hidden;" + SHADOW);
+  refs.map = makeMap(mc, 0, 0, w, h, 420 * Math.max(1, w / h / 1.6), w / 2, h * 0.64, { maneuver: { x: k(1.6), y: k(1.6), w: Math.min(w - k(20), k(46)) } });
+  speedBubble(mc, w);
+  lapBar(mc, 0, w, h);
+}
+
+// --- Bildschirme ---
+var screens = {};
+screens.home = function () {
+  // Spalten nach Platz (CabPlay: 5 bei 16:9), Symbole nicht groesser als 11rem
+  var s = Math.min(k(11), SH / 3.6), cols = Math.max(3, Math.min(5, APPS.length, Math.floor(SW / (s * 1.75))));
+  var rows = Math.ceil(APPS.length / cols);
+  if (rows * (s + k(4)) + (rows - 1) * s * 0.5 > SH * 0.92) s = (SH * 0.92 - rows * k(4)) / (rows + (rows - 1) * 0.5);
+  // Abstand hoechstens eine Symbolbreite, Raster mittig (bei Leiste unten sonst riesige Luecken)
+  var gapX = Math.min((SW - cols * s) / (cols + 1), s), padX = (SW - cols * s - (cols - 1) * gapX) / 2 - gapX, gapY = s * 0.55, top = SY + (SH - rows * (s + k(4)) - (rows - 1) * gapY) / 2;
+  for (var i = 0; i < APPS.length; i++) {
+    var c = i % cols, r = Math.floor(i / cols), x = SX + padX + gapX + c * (s + gapX), y = top + r * (s + k(4) + gapY);
+    (function (id) { tap(icon(scr, id, x, y, s), function () { go(id); }); })(APPS[i].id);
+    var nm = appName(APPS[i].id), lw = Math.max(s * 0.8, nm.length * k(1.15) + k(2.4));
+    var lab = box(scr, x + s / 2 - lw / 2, y + s + k(0.9), lw, k(2.8), "border-radius:" + k(1.4) + "px;background:rgba(0,0,0,0.26);");
+    txt(lab, 0, k(0.35), lw, k(1.8), WHITE + "text-align:center;font-weight:bold;", nm);
+  }
+};
+// Tempo-Blase oben rechts auf der Karte (in CabPlay Tempolimit und Tempo; hier Gang und Tempo)
+// Tempo oben rechts wie CabPlay (03-ios-stil.css / 05-sport.css):
+//  Apple: mit Tempolimit nur das Schild (weiss, roter Rand), ohne Tempo; sonst dunkle Pille mit Gang und Tempo
+//  Google: immer dunkle Pille #1b1b1d, links das Schild (oder der Gang), rechts Tempo und km/h
+//  Zu schnell (mehr als 3 km/h drueber): Tempo orange. Darunter die Vorschau aufs naechste Limit (silberner Rand).
+function speedBubble(parent, w, full) {
+  var g = MS() === "google", rd = full ? k(6.6) : k(6), ph = rd + k(1), sw = k(7.4), pw = k(0.5) + rd + k(1.2) + sw + k(1.4);
+  var R0 = w - k(1.4), T0 = k(1.4), S = refs.sb = { g: g, full: full, T0: T0, R0: R0 };
+  S.pill = box(parent, R0 - pw, T0, pw, ph, "border-radius:" + Math.round(ph / 2) + "px;background:#1b1b1d;box-shadow:0 " + k(0.6) + "px " + k(1.6) + "px rgba(0,0,0,0.3);");
+  S.ph = ph;
+  S.ring = refs.bRing = box(S.pill, k(0.5), k(0.5), rd, rd, "box-sizing:border-box;border-radius:50%;background:#fff;border:" + k(0.55) + "px solid #e0312b;");
+  refs.bGear = txt(S.ring, 0, (rd - k(1.1)) / 2 - k(1.8), rd - k(1.1), k(3.4), "color:#000;text-align:center;font-weight:bold;letter-spacing:-0.02em;font-size:" + k(2.8) + "px;");
+  refs.bSpeed = txt(S.pill, k(0.5) + rd + k(1.2), ph / 2 - k(3), sw, k(4.2), "color:#fff;text-align:center;font-weight:bold;font-size:" + k(3.6) + "px;line-height:1.1;");
+  S.unit = txt(S.pill, k(0.5) + rd + k(1.2), ph / 2 + k(1.4), sw, k(1.8), "color:rgba(255,255,255,0.9);text-align:center;font-weight:600;font-size:" + k(1.5) + "px;", "km/h");
+  // Apple: nur das Schild
+  var ad = full ? k(7.6) : k(6.2), ab = full ? k(0.68) : k(0.56);
+  S.aSign = box(parent, R0 - ad, T0, ad, ad, "display:none;box-sizing:border-box;border-radius:50%;background:#fff;border:" + ab + "px solid #e0312b;box-shadow:0 " + k(0.3) + "px " + k(1) + "px rgba(0,0,0,0.3);");
+  S.ad = ad;
+  S.aTxt = txt(S.aSign, 0, (ad - 2 * ab) / 2 - (full ? k(2.05) : k(1.7)), ad - 2 * ab, full ? k(4) : k(3.4), "color:#000;text-align:center;font-weight:bold;letter-spacing:-0.03em;font-size:" + (full ? k(3.2) : k(2.6)) + "px;");
+  // Vorschau naechstes Limit: Pille unter dem Tempo, rechtsbuendig; erscheint mit kurzer Bewegung
+  var sm = g && !full, nd = sm ? k(3) : k(3.4), nh = nd + k(0.7), dark = g || MTHEME === "dark";
+  S.nd = nd; S.nh = nh; S.nfs = sm ? k(1.4) : k(1.6);
+  S.next = box(parent, R0 - k(12), T0 + ph + k(0.7), k(12), nh, "opacity:0;transform:translateY(-" + k(0.6) + "px) scale(0.9);transition:opacity 0.35s,transform 0.5s cubic-bezier(0.2,0.9,0.3,1);" +
+    "border-radius:" + Math.round(nh / 2) + "px;background:" + (dark ? "#1b1b1d" : "rgba(255,255,255,0.94)") + ";box-shadow:0 " + k(0.3) + "px " + k(1.2) + "px rgba(0,0,0,0.28);");
+  S.nSign = box(S.next, k(0.35), k(0.35), nd, nd, "box-sizing:border-box;border-radius:50%;background:#fff;border:" + k(0.32) + "px solid #a7a7ad;box-shadow:0 " + k(0.1) + "px " + k(0.3) + "px rgba(0,0,0,0.25);" + (dark ? "opacity:0.92;" : ""));
+  S.nV = txt(S.nSign, 0, (nd - k(0.64)) / 2 - (sm ? k(0.85) : k(0.95)), nd - k(0.64), sm ? k(1.8) : k(2), "color:#2a2a2e;text-align:center;font-weight:bold;letter-spacing:-0.02em;font-size:" + (sm ? k(1.3) : k(1.45)) + "px;");
+  S.nD = txt(S.next, k(0.35) + nd + k(0.7), (nh - S.nfs * 1.25) / 2, k(9), S.nfs * 1.3, "color:" + (dark ? "#fff" : "#000") + ";opacity:0.85;white-space:nowrap;font-weight:600;font-size:" + S.nfs + "px;");
+}
+// Warnton unabhaengig von der offenen App
+function speedWarn(C) {
+  var LM = keep.limit && keep.limit.v && keep.gmap ? keep.limit.v : 0;
+  // Warnton (Einstellung): mehr als 5 km/h zu schnell fuer 1,5 s -> einmal Zweiklang; erst wieder nach Abbremsen oder neuem Limit
+  if (cfg.speedWarn && isMedia) {
+    var tooF = LM && C.speed > LM + 5, nowW = Date.now();
+    if (!tooF || keep.warnLim !== LM) { if (!tooF) keep.warnAt = 0; if (keep.warnLim !== LM) { keep.warnLim = LM; keep.warned = false; } if (C.speed < LM) keep.warned = false; }
+    if (tooF && !keep.warned) { if (!keep.warnAt) keep.warnAt = nowW; else if (nowW - keep.warnAt > 1500) { keep.warned = true; chime([988, 784], 0.55); } }
+  }
+}
+// Tempo-Anzeige oben rechts fuellen (C = Auto aus der Telemetrie)
+function paintSpeed(C) {
+  var S = refs.sb; if (!S) return;
+  var LM = keep.limit && keep.limit.v && keep.gmap ? keep.limit.v : 0, apl = !S.g && LM, over = LM && C.speed > LM + 3;
+
+  var rk = (LM ? "L" : "G") + (apl ? "A" : "");
+  if (S.k !== rk) {
+    S.k = rk;
+    S.pill.style.display = apl ? "none" : "block"; S.aSign.style.display = apl ? "block" : "none";
+    var rs = S.ring.style; rs.background = LM ? "#fff" : "#3a3a3c"; rs.borderColor = LM ? "#e0312b" : "#3a3a3c"; refs.bGear.style.color = LM ? "#000" : "#fff";
+    S.next.style.top = (S.T0 + (apl ? S.ad : S.ph) + k(0.7)) + "px";
+  }
+  refs.bSpeed.textContent = tr(C.speed); refs.bGear.textContent = tr(LM ? String(LM) : gearText(C.gear));
+  if (apl) { var lt = String(LM); if (S.aTxt.textContent !== lt) { S.aTxt.textContent = tr(lt); S.aTxt.style.fontSize = (S.full ? k(3.2) : k(2.6)) * (lt.length >= 3 ? 0.8 : 1) + "px"; } }
+  refs.bGear.style.fontSize = k(2.8) * (LM >= 100 ? 0.8 : 1) + "px";
+  var oc = over ? "#ff9f0a" : "#fff"; refs.bSpeed.style.color = oc; S.unit.style.color = over ? "#ff9f0a" : "rgba(255,255,255,0.9)";
+  // Vorschau naechstes Limit (vom Server: etwa 12 s voraus)
+  var N = LM && keep.next && keep.next.v ? keep.next : null, nk = N ? N.v + "|" + N.d : "";
+  if (S.nk !== nk) {
+    S.nk = nk;
+    if (N) {
+      var vt = String(N.v), dt = fmtDist(N.d), tw2 = textW(dt, S.nfs, true), nw = k(0.35) + S.nd + k(0.7) + tw2 + k(1.3);
+      S.nV.textContent = tr(vt); S.nV.style.fontSize = (S.g && !S.full ? k(1.3) : k(1.45)) * (vt.length >= 3 ? 0.8 : 1) + "px";
+      S.nD.textContent = tr(dt); S.nD.style.width = (tw2 + k(0.6)) + "px";
+      S.next.style.width = nw + "px"; S.next.style.left = (S.R0 - nw) + "px";
+      S.next.style.opacity = "1"; S.next.style.transform = "none";
+    } else { S.next.style.opacity = "0"; S.next.style.transform = "translateY(-" + k(0.6) + "px) scale(0.9)"; }
+  }
+}
+// Leiste unten auf der Karte (in CabPlay Ankunft, Restzeit, Strecke; hier Rundenzeit, Delta, Runde, Position)
+function lapBar(parent, x0, w, h) {
+  var bh = k(6.4), bw = Math.min(w - k(3.2), k(62));
+  var b = box(parent, x0 + k(1.6), h - bh - k(1.6), bw, bh, GLASS + "border-radius:" + Math.round(bh / 2) + "px;");
+  refs.barTime = txt(b, k(2.4), k(1.5), bw * 0.4, k(3), DARK + "font-weight:bold;");
+  refs.barDelta = txt(b, bw * 0.42, k(1.1), bw * 0.3, k(2), "font-weight:bold;");
+  refs.barLap = txt(b, bw * 0.42, k(3.6), bw * 0.4, k(1.5), MUTED);
+  refs.barPos = txt(b, bw * 0.75, k(1.8), bw * 0.25 - k(2.4), k(2.6), DARK + "text-align:right;font-weight:bold;");
+  // Navi-Leiste: drei Spalten wie CarPlay (Ankunft, Min., km), darueber das Ziel; ohne Ziel ein Hinweis
+  var nv = refs.nav = { bar: b, el: box(b, 0, 0, bw, bh, "display:none;"), lap: [refs.barTime, refs.barDelta, refs.barLap, refs.barPos], cols: [] };
+  var cw = (bw - k(4.8)) / 3; nv.colsEl = box(nv.el, 0, 0, bw, bh, "");
+  [["Ankunft"], ["Min."], ["km"]].forEach(function (c, i) {
+    var x = k(2.4) + i * cw;
+    nv.cols.push(txt(nv.colsEl, x, k(0.9), cw, k(3), DARK + "text-align:center;font-weight:bold;font-size:" + k(2.5) + "px;"));
+    txt(nv.colsEl, x, k(4), cw, k(1.6), MUTED + "text-align:center;font-size:" + k(1.35) + "px;", c[0]);
+  });
+  nv.none = txt(nv.el, k(2.4), k(1), bw - k(4.8), k(2.6), DARK + "font-weight:bold;font-size:" + k(2.1) + "px;");
+  nv.hint = txt(nv.el, k(2.4), k(3.7), bw - k(4.8), k(1.8), MUTED + "font-size:" + k(1.35) + "px;");
+  // Ankunft wie CabPlay (.apple-eta / .google-eta): eigene Karte, kein Zielname.
+  //  Dashboard: eine Zeile ueber die ganze Breite ("15:49 Ankunft  7 Min.  7,7 km")
+  //  Vollbild Apple: Karte unten links mit drei Spalten (Zahl gross, Einheit klein grau, Ankunft gruen)
+  //  Vollbild Google: Karte unten links, oben "15:49 Ankunft", darunter "7 Min. · 7,7 km" (Minuten gruen)
+  var g = MS() === "google", d = MTHEME === "dark", full = !!refs.navFull;
+  var bg = g ? (d ? "rgba(52,62,82,0.86)" : "rgba(98,102,108,0.82)") : (d ? "rgba(28,28,32,0.94)" : "rgba(255,255,255,0.94)");
+  var ink = g ? "#fff" : (d ? "#fff" : "#000"), dim = g ? "rgba(255,255,255,0.92)" : (d ? "rgba(235,235,245,0.6)" : "rgba(60,60,67,0.6)");
+  var eta = g ? "#5ee08a" : (d ? "#30d158" : "#188038");
+  var cssB = "background:" + bg + ";box-shadow:0 " + k(0.3) + "px " + k(1.2) + "px rgba(0,0,0,0.28);display:none;";
+  // Groesse ca. 1,3 x CabPlay (im Auto aus Fahrersicht sonst zu klein)
+  nv.eta = { g: g, full: full, eta: eta };
+  if (!full) {
+    var eh = g ? k(6.8) : k(6), ew = w - k(3.1);
+    nv.eta.el = box(parent, x0 + k(1.6), h - eh - k(1.6), ew, eh, cssB + "border-radius:" + Math.round(eh / 2) + "px;");
+    // Teile einzeln nebeneinander (Gameface bricht Zeilen mit mehreren <span> um): Zeit, "Ankunft", Min., km
+    var rfs = g ? k(3.1) : k(2.7);
+    nv.eta.row = { w: ew, fs: rfs, y: (eh - rfs * 1.25) / 2, ink: ink, dim: dim, els: [] };
+    for (var ri = 0; ri < 6; ri++) nv.eta.row.els.push(txt(nv.eta.el, 0, nv.eta.row.y, 10, rfs * 1.25, "color:" + ink + ";font-size:" + Math.round(rfs) + "px;"));
+  } else if (!g) {
+    var cw2 = k(14.3), aw = cw2 * 3 + k(1.6), ah = k(9.4);
+    nv.eta.el = box(parent, x0 + k(1.8), h - ah - k(1.8), aw, ah, cssB + "border-radius:" + k(2.9) + "px;");
+    nv.eta.cols = []; ["Ankunft", "Min.", "km"].forEach(function (u, i) {
+      var x = k(0.8) + i * cw2 + k(1.8);
+      nv.eta.cols.push(txt(nv.eta.el, x, k(1.3), cw2 - k(1.8), k(4.4), "color:" + (i ? ink : eta) + ";font-weight:bold;font-size:" + k(3.9) + "px;line-height:1.1;"));
+      txt(nv.eta.el, x, k(5.9), cw2 - k(1.8), k(2.3), "color:" + dim + ";font-weight:600;font-size:" + k(1.8) + "px;", u);
+    });
+  } else {
+    var gw = Math.max(k(44.2), w * 0.34), gh = k(12.5);
+    nv.eta.el = box(parent, x0 + k(1.8), h - gh - k(1.8), gw, gh, cssB + "border-radius:" + k(3.4) + "px;");
+    nv.eta.top = [txt(nv.eta.el, k(3.4), k(1.8), 10, k(5.5), "color:#fff;font-weight:600;letter-spacing:-0.02em;font-size:" + k(4.7) + "px;line-height:1.1;"),
+      txt(nv.eta.el, k(3.4), k(1.8), 10, k(5.5), "color:#fff;font-weight:500;font-size:" + k(4.7) + "px;line-height:1.1;")];
+    nv.eta.sub = [txt(nv.eta.el, k(3.4), k(7.3), 10, k(3.9), "color:" + eta + ";font-weight:500;font-size:" + k(3.4) + "px;"),
+      txt(nv.eta.el, k(3.4), k(7.3), 10, k(3.9), "color:" + dim + ";font-weight:500;font-size:" + k(3.4) + "px;")];
+  }
+}
+// Navi-Widget rechts oben im Dashboard (CabPlay .wn): bei aktiver Route statt des Fahrzeug-Widgets, Glas wie die anderen
+// Widgets, Pfeil und Schrift in Textfarbe; Entfernung gross, darunter Aktion und Richtung
+function navWidget(x, y, w, h) {
+  var c = card(x, y, w, h, "display:none;"), g = MS() === "google", pad = k(2.2), as = Math.min(k(7.4), h * 0.42);
+  var W = { el: c, as: as };
+  W.arrow = box(c, pad, (h - as) / 2 - k(2.6), as, as, "");
+  var tx = pad + as + k(1.8), tw = w - tx - pad;
+  W.dist = txt(c, tx, (h - as) / 2 - k(2.6), tw, k(5), DARK + "font-weight:bold;letter-spacing:-0.02em;font-size:" + (g ? k(4.8) : k(4.4)) + "px;line-height:1.1;");
+  W.what = txt(c, tx, (h - as) / 2 - k(2.6) + k(5.4), tw, k(2.8), DARK + "font-weight:" + (g ? "bold" : "600") + ";font-size:" + k(2.2) + "px;");
+  W.to = txt(c, pad, h - pad - k(2.4), w - 2 * pad, k(2.4), MUTED + "font-weight:500;font-size:" + k(1.9) + "px;");
+  W.then = txt(c, w - pad - k(9), pad * 0.7, k(9), k(2), MUTED + "text-align:right;font-weight:600;font-size:" + k(1.6) + "px;", "");
+  return W;
+}
+function paintNavWidget(t) {
+  var W = refs.navW; if (!W) return;
+  var I = turnInfo(t && t.pos), TT = !I && refs.trackTurn && Date.now() - refs.trackTurn.at < 1500 ? refs.trackTurn : null, on = !!(I || TT);
+  if (W.on !== on) { W.on = on; W.el.style.display = on ? "block" : "none"; (refs.carEls || []).forEach(function (e) { e.style.display = on ? "none" : ""; }); }
+  if (!on) return;
+  if (TT) {
+    // Rennstrecke: Kurvenpfeil, Entfernung und Kurvenart
+    if (W.lastA !== TT.ang) { W.lastA = TT.ang; W.arrow.__k = null; drawArrow(W.arrow, W.as, Math.max(-120, Math.min(120, TT.ang)), INK); }
+    if (W.lastD !== TT.d) { W.lastD = TT.d; W.dist.textContent = tr(TT.d); }
+    if (W.lastW !== TT.what) { W.lastW = TT.what; fitT(W.what, TT.what); }
+    if (W.lastTo !== "") { W.lastTo = ""; W.to.textContent = ""; }
+    if (W.lastTh !== "") { W.lastTh = ""; W.then.textContent = ""; }
+    return;
+  }
+  W.lastA = null;
+  turnArrow(W.arrow, W.as, I.kind, I.side, INK, turnExtra(I));
+  var dt = I.uturn ? "Wenden" : fmtDist(I.dist); if (W.lastD !== dt) { W.lastD = dt; W.dist.textContent = tr(dt); }
+  if (W.lastW !== I.what) { W.lastW = I.what; fitT(W.what, I.what); }
+  if (W.lastTo !== I.to) { W.lastTo = I.to; fitT(W.to, I.to); }
+  var th = I.then ? "Dann " + (I.then.kind === "roundabout" ? "Kreisverkehr" : turnText(I.then).split(" ")[0]) : "";
+  if (W.lastTh !== th) { W.lastTh = th; W.then.textContent = tr(th); }
+}
+function fmtKm(m) { return m >= 10000 ? String(Math.round(m / 1000)) : (Math.round(m / 100) / 10).toFixed(1).replace(".", DEC); }
+var NAVV = { v: 0 };
+function paintNavBar(t) {
+  var nv = refs.nav; if (!nv) return false;
+  var on = !!(t && t.pos && keep.gmap && keep.gmap.roads), i;
+  nv.el.style.display = on ? "block" : "none";
+  for (i = 0; i < 4; i++) nv.lap[i].style.display = on ? "none" : "block";
+  if (!on) { nv.eta.el.style.display = "none"; nv.bar.style.display = "block"; paintNavWidget(null); return false; }
+  paintNavWidget(t);
+  var R = keep.route, left = routeLeft(t.pos), active = !!(R && R.id && left != null);
+  var arrived = keep.arrived && Date.now() - keep.arrived.at < 10000;
+  if (!active && !arrived) { nv.el.style.display = "none"; nv.eta.el.style.display = "none"; nv.bar.style.display = "none"; return true; }
+  // Angekommen: kurz die alte Leiste mit Hinweis; mit Route: nur die Ankunftskarte
+  nv.bar.style.display = active ? "none" : "block";
+  nv.eta.el.style.display = active ? "block" : "none";
+  if (isMedia && !nv.eta.el.__tap) tap(nv.eta.el, function () { setOverview(!keep.overview); });
+  nv.colsEl.style.display = "none";
+  nv.none.style.display = nv.hint.style.display = active ? "none" : "block";
+  if (!active) {
+    nv.none.textContent = tr("Angekommen");
+    nv.hint.textContent = tr(keep.arrived.name);
+    return true;
+  }
+  // Tempo geglaettet; unter 25 km/h mit 50 km/h rechnen (Ortsdurchfahrt, Ampel)
+  var v = t.car && t.car.speed > 25 ? t.car.speed : 50; NAVV.v = NAVV.v ? NAVV.v * 0.97 + v * 0.03 : v;
+  var sec = left / (NAVV.v / 3.6), at = new Date(Date.now() + sec * 1000);
+  var hh = at.getHours() + ":" + ("0" + at.getMinutes()).slice(-2), mn = String(Math.max(1, Math.round(sec / 60))), km = fmtKm(left), E = nv.eta;
+  keep.etaNow = { hh: hh, mn: mn, km: km, name: R.name };
+  // Routen-Fortschritt: duenne Linie unten in der ETA-Karte (gefahrener Anteil seit dem Start der Route)
+  var NT = keep.navTot; if (!NT || NT.id !== R.id) NT = keep.navTot = { id: R.id, tot: left }; if (left > NT.tot) NT.tot = left;
+  if (E.el) {
+    if (!E.pg) {
+      var ew2 = parseFloat(E.el.style.width), eh2 = parseFloat(E.el.style.height), rad = Math.min(parseFloat(E.el.style.borderRadius) || 0, eh2 / 2), ph = Math.max(2, k(0.42));
+      E.pgW = ew2 - 2 * Math.max(rad, k(1.6));
+      var pgTrack = box(E.el, (ew2 - E.pgW) / 2, eh2 - ph - Math.max(2, k(0.5)), E.pgW, ph, "border-radius:" + ph + "px;background:" + (E.g || MTHEME === "dark" ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.1)") + ";");
+      E.pg = box(pgTrack, 0, 0, 0, ph, "border-radius:" + ph + "px;background:" + (E.g ? "#8ab4f8" : "#0a84ff") + ";");
+    }
+    E.pg.style.width = Math.round(E.pgW * Math.max(0, Math.min(1, 1 - left / Math.max(1, NT.tot)))) + "px";
+  }
+  var key = hh + "|" + mn + "|" + km; if (E.key === key) return true; E.key = key;
+  // Teile nebeneinander setzen: [Element, Text, fett?, Farbe?, Abstand danach]
+  var place = function (parts, x0, fs, center, totalW) {
+    var ws = parts.map(function (p) { return textW(p[1], fs, p[2]) + 2; }), tot = 0;
+    parts.forEach(function (p, i) { tot += ws[i] + (p[4] || 0); });
+    var x = center ? Math.max(0, (totalW - tot) / 2) : x0;
+    parts.forEach(function (p, i) { var e = p[0]; e.textContent = tr(p[1]); e.style.left = Math.round(x) + "px"; e.style.width = Math.ceil(ws[i] + 4) + "px"; e.style.fontWeight = p[2] ? "600" : "500"; if (p[3]) e.style.color = p[3]; x += ws[i] + (p[4] || 0); });
+  };
+  if (E.row) {
+    var R0 = E.row, el6 = R0.els, gp = R0.fs * 0.3, big = R0.fs * 1.6;
+    place([[el6[0], hh, true, R0.ink, gp], [el6[1], "Ankunft", false, R0.dim, big], [el6[2], mn, true, E.g ? E.eta : R0.ink, gp], [el6[3], "Min.", false, E.g ? E.eta : R0.dim, big], [el6[4], km, true, R0.ink, gp], [el6[5], "km", false, R0.dim, 0]], 0, R0.fs, true, R0.w);
+  }
+  if (E.cols) { E.cols[0].textContent = tr(hh); E.cols[1].textContent = tr(mn); E.cols[2].textContent = tr(km); }
+  if (E.top) {
+    var f1 = k(4.7), f2 = k(3.4);
+    place([[E.top[0], hh, true, null, f1 * 0.28], [E.top[1], "Ankunft", false, null, 0]], k(3.4), f1, false);
+    place([[E.sub[0], mn + " Min.", false, null, f2 * 0.3], [E.sub[1], "· " + km + " km", false, null, 0]], k(3.4), f2, false);
+  }
+  return true;
+}
+// Dashboard wie CabPlay: Karte und zwei Widgets (quer: Karte links; hochkant: Karte oben; sehr breit: drei Spalten)
+screens.dash = function () {
+  var g = k(1.2);
+  function Z(x, y, w, h, id) { zone(scr, x, y, w, h, function () { go(id); }); }
+  if (PORT) {
+    var mh = Math.round(SH * 0.56), wh = SH - mh - g, ww = (SW - g) / 2;
+    mapCard(SX, SY, SW, mh);
+    carWidget(SX, SY + mh + g, ww, wh);
+    musicWidget(SX + ww + g, SY + mh + g, ww, wh);
+    Z(SX, SY, SW, mh, "map"); Z(SX, SY + mh + g, ww, wh, "car"); Z(SX + ww + g, SY + mh + g, ww, wh, "music");
+    return;
+  }
+  if (WIDE) {
+    var c1 = Math.round(SW * 0.46), c2 = Math.round((SW - c1 - 2 * g) / 2);
+    mapCard(SX, SY, c1, SH);
+    carWidget(SX + c1 + g, SY, c2, SH);
+    musicWidget(SX + c1 + c2 + 2 * g, SY, SW - c1 - c2 - 2 * g, SH);
+    Z(SX, SY, c1, SH, "map"); Z(SX + c1 + g, SY, c2, SH, "car"); Z(SX + c1 + c2 + 2 * g, SY, SW - c1 - c2 - 2 * g, SH, "music");
+    return;
+  }
+  var lw = Math.round(SW * 0.6), rw = SW - lw - g, th = Math.round((SH - g) * 0.42);
+  mapCard(SX, SY, lw, SH);
+  var n0 = scr.childNodes.length;
+  carWidget(SX + lw + g, SY, rw, th);
+  refs.carEls = [].slice.call(scr.childNodes, n0);
+  refs.navW = navWidget(SX + lw + g, SY, rw, th);
+  musicWidget(SX + lw + g, SY + th + g, rw, SH - th - g);
+  Z(SX, SY, lw, SH, "map"); Z(SX + lw + g, SY, rw, th, "car"); Z(SX + lw + g, SY + th + g, rw, SH - th - g, "music");
+};
+// Karte im Vollbild: reicht wie in CabPlay bis unter die Leiste, Auto in der Mitte des freien Teils
+screens.map = function () {
+  var fh = AH - BOT;
+  refs.map = makeMap(scr, 0, 0, AW, AH, 520 * Math.max(1, (AW - FREE - RFREE) / fh / 1.6), FREE + (AW - FREE - RFREE) / 2, fh * 0.7, { tilt: true, maneuver: { x: FREE + k(1.6), y: k(1.6), w: Math.min(AW - FREE - RFREE - k(22), k(52)) } });
+  speedBubble(scr, AW - RFREE, true);
+  refs.navFull = true;
+  lapBar(scr, FREE, AW - FREE - RFREE, fh);
+  refs.navFull = false;
+};
+// "Jetzt laeuft" wie CarPlay: Zurueck-Knopf und Pille oben, Titel/Interpret/Album links, Cover rechts,
+// grosse Tasten, Fortschritt ueber die ganze Breite, darunter die Reihe Gemerkt/Zufall/Wiederholen/Ausgabe.
+// Hochkant/fast quadratisch: Cover oben. Hintergrund = Cover verwischt, reicht unter die Leiste.
+screens.music = function () {
+  refs.bg = box(scr, -k(3), -k(3), AW + k(6), AH + k(6), "background-size:cover;background-position:center;");
+  box(scr, 0, 0, AW, AH, "background:radial-gradient(ellipse at 30% 40%,rgba(0,0,0,0.05) 0%,rgba(0,0,0,0.42) 100%);"); // wie .np-bg::after
+  var Lx = FREE + k(3.2), T0 = k(9), Rr = k(3.2) + RFREE;
+  var mw = AW - Lx - Rr, gap = k(3.4), cs, cx0, cy0, ix, iw, textY, ctlY, py, rowY, px0, pw;
+  var coverCss = "border-radius:" + k(1.2) + "px;background-color:rgba(255,255,255,0.15);background-size:cover;background-position:center;box-shadow:0 " + k(1.6) + "px " + k(4) + "px rgba(0,0,0,0.45);";
+  var bottom = AH - BOT - k(2.6);
+  if (PORT || mw < (bottom - T0) * 1.2) {
+    // hochkant / fast quadratisch: Cover oben, darunter Text, Tasten, Fortschritt und Tastenreihe ueber die volle Breite
+    // von unten aufgebaut, damit sich nichts ueberlappt: Tastenreihe, Fortschritt, Pause-Pille, Textblock (Titel,
+    // Interpret, Album ~12 Einheiten), Cover; uebriger Platz geht gleichmaessig nach oben und zwischen die Bloecke
+    rowY = bottom - k(1.8); py = rowY - k(6.2);
+    var tsP = Math.min(k(3.6), mw * 0.075), txtH = tsP * 1.4 + k(6.9);
+    var need = k(2.4) + txtH + k(2.2) + k(6.6) + k(2.6); // Cover->Text, Text, Luecke, Pille, Luecke bis Fortschritt
+    cs = Math.max(k(10), Math.min(mw * 0.82, py - T0 - need, k(60)));
+    var spare = Math.max(0, py - T0 - need - cs), sp3 = spare / 3;
+    cx0 = Lx + (mw - cs) / 2; cy0 = T0 + sp3;
+    ix = Lx; iw = mw; textY = cy0 + cs + k(2.4) + sp3; ctlY = textY + txtH + k(2.2) + k(3.3);
+    px0 = Lx; pw = mw;
+  } else {
+    // quer wie CarPlay (16:9): Cover rechts gross und senkrecht mittig; links Titel, Tasten, Fortschritt und Tastenreihe
+    cs = Math.min(mw * 0.4, k(52), bottom - T0 - k(2));
+    cx0 = AW - Rr - cs; cy0 = T0 + Math.max(0, (bottom - T0 - cs) / 2);
+    ix = Lx; iw = mw - cs - gap;
+    textY = cy0 + k(0.4);
+    rowY = Math.min(bottom - k(1.8), cy0 + cs * 0.93);
+    py = rowY - Math.max(k(6.2), cs * 0.19);
+    ctlY = Math.min(py - k(6.4), Math.max(textY + k(13.5), cy0 + cs * 0.5));
+    px0 = ix; pw = iw;
+  }
+  refs.cover = box(scr, cx0, cy0, cs, cs, coverCss);
+  // Zurueck-Knopf und Pille als Glas wie CarPlay (Jetzt laeuft); ohne Funktion, solange die Displays keine Eingaben bekommen
+  var glassBtn = "box-sizing:border-box;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);box-shadow:0 " + k(0.4) + "px " + k(1.2) + "px rgba(0,0,0,0.18);";
+  var bs = k(6.2), back = box(scr, FREE + k(1.6), k(1.6), bs, bs, "border-radius:50%;" + glassBtn);
+  box(back, bs * 0.4, bs * 0.49, bs * 0.3, k(0.5), "background:#fff;transform-origin:0 50%;transform:rotate(-45deg);border-radius:" + k(0.25) + "px;");
+  box(back, bs * 0.4, bs * 0.45, bs * 0.3, k(0.5), "background:#fff;transform-origin:0 50%;transform:rotate(45deg);border-radius:" + k(0.25) + "px;");
+  var pills = isSpotify() ? [["Warteschlange und Jam", 27]] : [["Zuletzt gehört", 17], ["Songtext", 12.5]], px2 = AW - RFREE - k(1.6);
+  pills.forEach(function (p) {
+    var w = Math.min(textW(p[0], k(2.4)) + k(4.4), AW * 0.4); px2 -= w;
+    var bb = box(scr, px2, k(1.6), w, k(6.2), "border-radius:" + k(3.1) + "px;" + glassBtn);
+    txt(bb, 0, k(1.55), w, k(3), WHITE + "text-align:center;font-size:" + k(2.4) + "px;", p[0]);
+    px2 -= k(1);
+  });
+  var ts = Math.min(k(3.6), iw * 0.075);
+  refs.title = txt(scr, ix, textY, iw, ts * 1.25, WHITE + "text-align:center;font-weight:bold;font-size:" + Math.round(ts) + "px;");
+  refs.artist = txt(scr, ix, textY + ts * 1.4, iw, k(3.1), WHITE + "text-align:center;font-size:" + k(2.5) + "px;");
+  refs.album = txt(scr, ix, textY + ts * 1.4 + k(3.8), iw, k(3.1), "color:rgba(255,255,255,0.62);text-align:center;font-size:" + k(2.5) + "px;");
+  // Pause/Wiedergabe auf einer hellen Pille in der Mitte (wie CarPlay)
+  var tg = Math.min(iw * 0.34, k(17)), plw = Math.min(tg * 1.2, k(15)), plh = k(6.6);
+  box(scr, ix + iw / 2 - plw / 2, ctlY - plh / 2, plw, plh, "border-radius:" + Math.round(plh / 2) + "px;background:rgba(255,255,255,0.22);");
+  refs.tp = transport(scr, ix + iw / 2, ctlY, k(4.2), "#fff", tg);
+  // Fortschritt unter dem Text (quer) bzw. volle Breite (hochkant), Knopf als Pille, Restzeit mit Minus
+  refs.tPos = txt(scr, px0, py - k(1.15), k(6), k(2.6), "color:rgba(255,255,255,0.92);font-size:" + k(2.2) + "px;");
+  refs.tLeft = txt(scr, px0 + pw - k(7), py - k(1.15), k(7), k(2.6), "color:rgba(255,255,255,0.92);text-align:right;font-size:" + k(2.2) + "px;");
+  var bw = pw - k(15.5);
+  refs.barBg = box(scr, px0 + k(7.2), py, bw, k(1), "background:rgba(255,255,255,0.3);border-radius:" + k(0.5) + "px;");
+  refs.bar = box(refs.barBg, 0, 0, 0, k(1), "background:#fff;border-radius:" + k(0.5) + "px;"); refs.barW = bw;
+  refs.knob = box(refs.barBg, 0, -k(0.75), k(3.8), k(2.5), "border-radius:" + k(1.25) + "px;background:#fff;box-shadow:0 " + k(0.2) + "px " + k(0.6) + "px rgba(0,0,0,0.3);");
+  musicRow(px0 + pw / 2, rowY, Math.min(k(10.5), pw / 4.4));
+};
+// untere Reihe wie CarPlay: Gemerkt (Haken), Zufall (hervorgehoben), Wiederholen, Ausgabe
+function musicRow(cx, cy, spIn) {
+  var sp = spIn || k(10), s = k(3.4), W = "background:#fff;";
+  // Haken im Kreis
+  var c1 = box(scr, cx - sp * 1.5 - s / 2, cy - s / 2, s, s, "border-radius:50%;background:rgba(255,255,255,0.92);");
+  box(c1, s * 0.24, s * 0.5, s * 0.24, s * 0.1, "background:#2c2c2e;transform-origin:0 50%;transform:rotate(45deg);border-radius:" + k(0.1) + "px;");
+  box(c1, s * 0.38, s * 0.66, s * 0.42, s * 0.1, "background:#2c2c2e;transform-origin:0 50%;transform:rotate(-50deg);border-radius:" + k(0.1) + "px;");
+  // Zufall: hervorgehobene Pille mit gekreuzten Pfeilen
+  var pw = s * 2.6, ph = s * 1.6, p = box(scr, cx - sp * 0.5 - pw / 2, cy - ph / 2, pw, ph, "border-radius:" + Math.round(ph / 2) + "px;background:rgba(255,255,255,0.28);");
+  box(p, pw / 2 - s * 0.45, ph / 2 - k(0.18), s * 0.9, k(0.36), W + "transform:rotate(28deg);");
+  box(p, pw / 2 - s * 0.45, ph / 2 - k(0.18), s * 0.9, k(0.36), W + "transform:rotate(-28deg);");
+  tri(p, pw / 2 + s * 0.36, ph / 2 - s * 0.38, s * 0.3, "#fff"); tri(p, pw / 2 + s * 0.36, ph / 2 + s * 0.08, s * 0.3, "#fff");
+  // Wiederholen: abgerundeter Rahmen mit Pfeil
+  var r = box(scr, cx + sp * 0.5 - s * 0.55, cy - s * 0.38, s * 1.1, s * 0.76, "box-sizing:border-box;border:" + k(0.36) + "px solid #fff;border-radius:" + k(0.8) + "px;");
+  tri(r, s * 0.55, -s * 0.24, s * 0.32, "#fff");
+  // Ausgabe: Punkt mit zwei Boegen
+  var ax = cx + sp * 1.5;
+  box(scr, ax - s * 0.12, cy - s * 0.12, s * 0.24, s * 0.24, W + "border-radius:50%;");
+  [0.62, 1.05].forEach(function (f) {
+    box(scr, ax - s * f / 2, cy - s * f / 2, s * f, s * f, "box-sizing:border-box;border-radius:50%;border:" + k(0.3) + "px solid transparent;border-left-color:#fff;border-right-color:#fff;");
+  });
+}
+// Fahrzeug: Tempo/Gang/Drehzahl oben, darunter Reifen und Sprit (hochkant untereinander)
+screens.car = function () {
+  var g = k(1.2), th = Math.round(SH * (PORT ? 0.3 : 0.42)), bh = SH - th - g;
+  var c = card(SX, SY, SW, th);
+  txt(c, k(2), k(1.6), SW, k(1.7), MUTED + "font-weight:bold;", "Tempo");
+  var big = Math.min(th * 0.5, SW * 0.22);
+  refs.speed = txt(c, k(2), th * 0.16, SW * 0.5, big, DARK + "font-weight:bold;");
+  txt(c, k(2.4), th * 0.16 + big * 1.12, SW * 0.4, k(2), MUTED, "km/h");
+  var gs = Math.min(th * 0.6, SW * 0.24);
+  var gb = box(c, SW - gs - k(3), (th - gs) / 2 - k(1.5), gs, gs, "border-radius:50%;background:#1c1c1e;");
+  refs.gear = txt(gb, 0, gs * 0.13, gs, gs * 0.6, WHITE + "text-align:center;font-weight:bold;");
+  refs.seg = []; var n = 20, sw = (SW - k(4)) / n;
+  for (var i = 0; i < n; i++) refs.seg.push(box(c, k(2) + i * sw, th - k(4.2), sw - k(0.4), k(2), "border-radius:" + k(0.4) + "px;background:" + TRACK + ";"));
+  refs.rpmTxt = txt(c, SW * 0.45, th * 0.2, SW * 0.55 - gs - k(5), k(2), MUTED + "text-align:right;");
+  var tx, ty, tw0, th0, fx, fy, fw, fh;
+  if (PORT) { th0 = Math.round((bh - g) * 0.62); tx = SX; ty = SY + th + g; tw0 = SW; fx = SX; fy = ty + th0 + g; fw = SW; fh = bh - th0 - g; }
+  else { tw0 = Math.round(SW * (WIDE ? 0.62 : 0.55)); tx = SX; ty = SY + th + g; th0 = bh; fx = SX + tw0 + g; fy = ty; fw = SW - tw0 - g; fh = bh; }
+  var t = card(tx, ty, tw0, th0);
+  txt(t, k(2), k(1.6), tw0, k(1.7), MUTED + "font-weight:bold;", "Reifen");
+  refs.ty = [];
+  var tw = (tw0 - k(6)) / 2, tH = (th0 - k(7)) / 2;
+  for (var j = 0; j < 4; j++) {
+    var x = k(2) + (j % 2) * (tw + k(2)), y = k(5) + Math.floor(j / 2) * (tH + k(1));
+    var tb = box(t, x, y, tw, tH, "border-radius:" + k(1.6) + "px;background:#8e8e93;");
+    refs.ty.push({ b: tb, t: txt(tb, 0, tH * 0.2, tw, Math.min(tH * 0.3, k(4.2)), WHITE + "text-align:center;font-weight:bold;"),
+      p: txt(tb, 0, tH * 0.6, tw, Math.min(tH * 0.17, k(1.8)), "color:rgba(255,255,255,0.9);text-align:center;") });
+  }
+  var f = card(fx, fy, fw, fh);
+  txt(f, k(2), k(1.6), fw, k(1.7), MUTED + "font-weight:bold;", "Sprit");
+  refs.fuel = txt(f, k(2), k(4.4), fw - k(4), k(4.4), DARK + "font-weight:bold;");
+  refs.fuelBg = box(f, k(2), k(10.4), fw - k(4), k(1.2), "background:" + TRACK + ";border-radius:" + k(0.6) + "px;overflow:hidden;");
+  refs.fuelBar = box(refs.fuelBg, 0, 0, 0, k(1.2), "background:#30d158;"); refs.fuelW = fw - k(4);
+  refs.fuelLaps = txt(f, k(2), k(12.6), fw - k(4), k(1.7), MUTED);
+  // Bordcomputer wie im Auto: Reichweite, Verbrauch, Strecke; darunter Temperaturen und Oeldruck
+  var bcY = k(15.6), rowH2 = k(3.1), bcN = Math.max(2, Math.min(6, Math.floor((fh - bcY - k(1.2)) / rowH2)));
+  refs.bc = [];
+  for (var bi2 = 0; bi2 < bcN; bi2++) {
+    var by2 = bcY + bi2 * rowH2;
+    if (bi2) box(f, k(2), by2 - k(0.5), fw - k(4), 1, "background:" + SEPC + ";");
+    refs.bc.push({ l: txt(f, k(2), by2, (fw - k(4)) * 0.55, k(2.1), MUTED), v: txt(f, k(2) + (fw - k(4)) * 0.45, by2, (fw - k(4)) * 0.55, k(2.1), DARK + "text-align:right;font-weight:bold;") });
+  }
+  refs.water = refs.oil = null;
+};
+// Runden: grosse laufende Zeit oben, darunter die Liste (sehr breit: nebeneinander)
+screens.laps = function () {
+  // links Rundenzeit mit Fortschrittsbalken (Sektorgrenzen) und darunter drei Sektor-Kacheln; rechts die Zeiten-Liste
+  var g = k(1.2), rows = [["last", "Letzte Runde"], ["best", "Beste Runde"], ["ideal", "Ideal (Bestsektoren)"], ["pred", "Prognose"], ["lap", "Runde"], ["pos", "Position"]];
+  var cx, cy, cw, ch, sx, sy, sw, sh, lx, ly, lw, lh;
+  if (WIDE) { cw = Math.round(SW * 0.52); cx = SX; cy = SY; ch = Math.round(SH * 0.5); sx = SX; sy = SY + ch + g; sw = cw; sh = SH - ch - g; lx = SX + cw + g; ly = SY; lw = SW - cw - g; lh = SH; }
+  else { cw = SW; ch = Math.round(SH * (PORT ? 0.24 : 0.3)); cx = SX; cy = SY; sx = SX; sy = SY + ch + g; sw = SW; sh = Math.round(SH * (PORT ? 0.17 : 0.22)); lx = SX; ly = sy + sh + g; lw = SW; lh = SH - ch - sh - 2 * g; }
+  var c = card(cx, cy, cw, ch);
+  refs.track = txt(c, k(2.4), k(1.6), cw * 0.62 - k(2.4), k(1.7), MUTED + "font-weight:bold;");
+  refs.lapInv = txt(c, cw * 0.62, k(1.6), cw * 0.38 - k(2.4), k(1.7), "color:#ff453a;text-align:right;font-weight:bold;");
+  var big = Math.min(ch * 0.36, cw * 0.15);
+  refs.lapCur = txt(c, 0, ch * 0.2, cw, big, DARK + "text-align:center;font-weight:bold;");
+  refs.lapDelta = txt(c, 0, ch * 0.2 + big * 1.15, cw, k(3), "text-align:center;font-weight:bold;");
+  // Fortschritt auf der Runde, Striche an den Sektorgrenzen
+  var bx = k(2.4), bw = cw - 2 * bx, by = ch - k(2.6), bh = Math.max(3, Math.round(k(0.7)));
+  box(c, bx, by, bw, bh, "border-radius:" + bh + "px;background:" + SEPC + ";");
+  refs.lapBar = box(c, bx, by, 0, bh, "border-radius:" + bh + "px;background:#ff9f0a;");
+  refs.lapBarW = bw;
+  var B = secBounds();
+  for (var bi = 0; bi < 2; bi++) box(c, bx + bw * B[bi] - 1, by - bh, 2, bh * 3, "background:" + (TH === "dark" ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.35)") + ";");
+  // drei Sektor-Kacheln
+  var sg = g, tw = (sw - 2 * sg) / 3;
+  refs.secs = [];
+  for (var i = 0; i < 3; i++) {
+    var tb = box(scr, sx + i * (tw + sg), sy, tw, sh, "border-radius:" + k(2.6) + "px;background:" + TRACK + ";transition:background 0.25s;");
+    var fs = Math.min(k(3.6), tw / 5.2, sh * 0.3);
+    txt(tb, k(1.6), k(1.2), tw - k(3.2), k(2.2), "color:rgba(255,255,255,0.85);font-weight:bold;font-size:" + k(1.8) + "px;", "S" + (i + 1));
+    refs.secs.push({ b: tb,
+      t: txt(tb, 0, sh * 0.36, tw, fs * 1.2, "color:#fff;text-align:center;font-weight:bold;font-size:" + Math.round(fs) + "px;"),
+      d: txt(tb, 0, sh * 0.36 + fs * 1.3, tw, k(2.4), "color:rgba(255,255,255,0.85);text-align:center;font-weight:bold;font-size:" + Math.round(Math.min(k(2), fs * 0.6)) + "px;"),
+      bst: txt(tb, k(1.6), k(1.2), tw - k(3.2), k(2.2), "color:rgba(255,255,255,0.7);text-align:right;font-size:" + k(1.6) + "px;") });
+  }
+  var l = card(lx, ly, lw, lh), rh = (lh - k(2)) / rows.length;
+  rows.forEach(function (r, i) {
+    var y = k(1) + i * rh;
+    if (i) box(l, k(2.4), y, lw - k(4.8), 1, "background:" + SEPC + ";");
+    txt(l, k(2.4), y + (rh - k(2.6)) / 2, lw * 0.55, k(2.1), MUTED, r[1]);
+    refs[r[0]] = txt(l, lw * 0.4, y + (rh - k(3.2)) / 2, lw * 0.6 - k(2.4), k(2.6), DARK + "text-align:right;font-weight:bold;");
+  });
+};
+function paintSectors(L) {
+  var S = keep.sec || {}, i;
+  if (refs.lapBar) refs.lapBar.style.width = Math.round(refs.lapBarW * Math.max(0, Math.min(1, (L && L.npos) || 0))) + "px";
+  if (refs.lapInv) refs.lapInv.textContent = tr(S.inv ? "Runde ungültig" : "");
+  for (i = 0; i < 3; i++) {
+    var R = refs.secs[i], v = S.cur && S.cur[i] != null ? S.cur[i] : null, run = v == null && i === (S.idx || 0) && L && L.current > 0 && S.start != null;
+    var shown = v != null ? v : run ? L.current - (S.start || 0) : S.last ? S.last[i] : null;
+    var col = v != null ? secColor(S, i, v) : run ? (S.inv ? "#8e8e93" : "#0a84ff") : null;
+    R.b.style.background = col || TRACK;
+    R.t.style.color = col === "#ffd60a" ? "#1c1c1e" : "#fff"; R.d.style.color = col === "#ffd60a" ? "rgba(28,28,30,0.75)" : "rgba(255,255,255,0.85)";
+    R.bst.style.color = R.d.style.color;
+    R.t.style.opacity = v != null || run ? "1" : "0.55";
+    R.t.textContent = tr(secTime(shown));
+    var ref = S.best && S.best[i] != null ? S.best[i] : null;
+    R.bst.textContent = tr(ref != null ? "Beste " + secTime(ref) : "");
+    R.d.textContent = tr(v != null && ref != null && v !== ref ? delta(v - ref) : v != null && ref != null ? "Bestzeit" : run ? "läuft" : S.last && S.last[i] != null ? "letzte Runde" : "");
+  }
+  var ideal = S.best && S.best[0] != null && S.best[1] != null && S.best[2] != null ? S.best[0] + S.best[1] + S.best[2] : 0;
+  if (refs.ideal) refs.ideal.textContent = tr(ideal ? lapTime(ideal) : "–");
+}
+// Display aus wie CabPlay-Standby: dunkler Hintergrund, links Analoguhr, rechts Tankring mit Prozent
+// Kalender wie CarPlay: grosses Datum oben, Termine als Pillen (Symbol, Titel, Uhrzeit/Ganztaegig);
+// der naechste Termin ist hervorgehoben. Danach Morgen/Uebermorgen, soweit Platz ist.
+var WD2 = ["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."], MO2 = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."];
+// Fuenfzackiger Stern aus fuenf Dreiecken (CSS-Rahmen) und einem Kreis in der Mitte: die Schrift im Spiel hat kein ★/☆
+function starShape(parent, x, y, S, col) {
+  var c = box(parent, x, y, S, S, ""), R = S / 2, ri = R * 0.4, b = ri * Math.sin(Math.PI / 5), d = ri * Math.cos(Math.PI / 5), h = R - d;
+  box(c, R - ri, R - ri, ri * 2, ri * 2, "border-radius:50%;background:" + col + ";");
+  for (var i = 0; i < 5; i++)
+    box(c, R - b, 0, 0, 0, "border-style:solid;border-color:transparent;border-bottom-color:" + col + ";border-width:0 " + b + "px " + h + "px " + b + "px;" +
+      "transform-origin:" + b + "px " + R + "px;transform:rotate(" + i * 72 + "deg);");
+  return c;
+}
+function calGlyph(parent, x, y, s, kind, hi) {
+  var bg = kind === "event" ? (hi ? "rgba(0,0,0,0.14)" : "linear-gradient(180deg,#5ee07a,#28b84c)") : kind === "holiday" ? "linear-gradient(180deg,#ff6961,#ff3b30)" : "linear-gradient(180deg,#e08cf2,#bf5af2)";
+  var c = box(parent, x, y, s, s, "border-radius:50%;background:" + bg + ";");
+  var col = hi && kind === "event" ? "#1c1c1e" : "#fff";
+  if (kind === "event") {
+    var g = box(c, s * 0.27, s * 0.28, s * 0.46, s * 0.44, "box-sizing:border-box;border:" + Math.max(1, Math.round(s * 0.06)) + "px solid " + col + ";border-radius:" + Math.round(s * 0.08) + "px;");
+    box(g, 0, 0, s * 0.46, s * 0.1, "background:" + col + ";");
+    for (var i = 0; i < 6; i++) box(g, s * 0.06 + (i % 3) * s * 0.11, s * 0.17 + Math.floor(i / 3) * s * 0.1, s * 0.06, s * 0.06, "background:" + col + ";");
+  } else {
+    // Stern aus zwei Dreiecken
+    var t = s * 0.5, h2 = t * 0.87, ox = (s - t) / 2, oy = (s - h2) / 2 - s * 0.04;
+    box(c, ox, oy, 0, 0, "border-style:solid;border-color:transparent;border-bottom-color:" + col + ";border-width:0 " + Math.round(t / 2) + "px " + Math.round(h2) + "px " + Math.round(t / 2) + "px;");
+    box(c, ox, oy + h2 * 0.33, 0, 0, "border-style:solid;border-color:transparent;border-top-color:" + col + ";border-width:" + Math.round(h2) + "px " + Math.round(t / 2) + "px 0 " + Math.round(t / 2) + "px;");
+  }
+}
+screens.cal = function () {
+  // Querformat wie CabPlay/CarPlay: links eine Tageskarte (Wochentag rot, grosse Uhr, Datum), rechts "Als Naechstes"
+  var wide = SW > SH * 1.25, LW = wide ? Math.min(SW * 0.32, k(52)) : 0, CX = SX + (wide ? LW + k(2) : 0), CW = SW - (wide ? LW + k(2) : 0);
+  if (wide) {
+    var dn = new Date(), lc = box(scr, SX, SY + k(1.4), LW, SH - k(2.4), "border-radius:" + k(3.4) + "px;" + GLASS);
+    var WDL = ["SONNTAG", "MONTAG", "DIENSTAG", "MITTWOCH", "DONNERSTAG", "FREITAG", "SAMSTAG"], MOL = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    var ch = Math.min(k(13), LW * 0.3), cy = (SH - k(2.4)) / 2 - ch * 0.75;
+    txt(lc, 0, cy - k(4.4), LW, k(3.2), "color:#ff453a;text-align:center;font-weight:bold;letter-spacing:" + k(0.15) + "px;font-size:" + k(2.5) + "px;", WDL[dn.getDay()]);
+    refs.calClock = txt(lc, 0, cy, LW, ch * 1.2, DARK + "text-align:center;font-weight:200;letter-spacing:-" + k(0.2) + "px;font-size:" + Math.round(ch) + "px;");
+    txt(lc, 0, cy + ch * 1.3, LW, k(3), MUTED + "text-align:center;font-size:" + k(2.4) + "px;", dn.getDate() + ". " + MOL[dn.getMonth()] + " " + dn.getFullYear());
+  }
+  var C = keep.cal, now = new Date(), nowT = now.getTime();
+  var d0 = C && C.days && C.days[0] ? new Date(C.days[0].date) : now;
+  var hs = Math.min(k(5.4), CW * 0.08), y = SY + k(1.4);
+  txt(scr, CX + k(2), y, CW - k(4), hs * 1.25, DARK + "font-weight:bold;font-size:" + Math.round(hs) + "px;", wide ? "Als Nächstes" : WD2[d0.getDay()] + " " + d0.getDate() + ". " + MO2[d0.getMonth()]);
+  // rechts oben: naechster Termin als Countdown (wie CarPlay "in 25 Min.")
+  refs.calNext = txt(scr, CX + CW * 0.45, y + hs * 0.3, CW * 0.55 - k(2), k(3), MUTED + "text-align:right;font-size:" + k(2.4) + "px;");
+  y += hs * 1.4 + k(1);
+  var RH = k(8.4), RH2 = k(10.2), gap = k(1.2), bottom = SY + SH - k(1), hiDone = false;
+  refs.calCd = [];
+  function rowEv(e, today) {
+    var hi = false, past = today && e.at && (e.until || e.at + 3600000) < nowT;
+    if (today && !hiDone && !past && (e.allDay || e.at)) { hi = true; hiDone = true; }
+    var h = e.loc ? RH2 : RH;
+    var r = box(scr, CX, y, CW, h, "border-radius:" + Math.round(Math.min(h, RH) / 2) + "px;" + (hi ? "background:#34d399;box-shadow:0 " + k(0.6) + "px " + k(1.8) + "px rgba(0,0,0,0.2);" : GLASS) + (past ? "opacity:0.5;" : ""));
+    var gs = RH - k(3), tw = Math.min(CW * 0.35, k(26)), tx = k(1.6) + gs + k(1.6);
+    calGlyph(r, k(1.6), (h - gs) / 2, gs, e.kind, hi);
+    var ink = hi ? "color:#1c1c1e;" : DARK, sub = "color:" + (hi ? "rgba(28,28,30,0.75)" : TH === "dark" ? "rgba(235,235,245,0.64)" : "rgba(0,0,0,0.6)") + ";";
+    var ty = e.loc ? k(1.6) : (h - k(4)) / 2;
+    txt(r, tx, ty, CW - tx - tw - k(3), k(3.4), ink + "font-weight:bold;font-size:" + k(3.1) + "px;", e.title);
+    if (e.loc) txt(r, tx, ty + k(3.9), CW - tx - tw - k(3), k(2.8), sub + "font-size:" + k(2.3) + "px;", e.loc);
+    // rechts: Uhrzeit, darunter (nur heute) der Countdown
+    txt(r, CW - tw - k(2.6), e.at && today ? h / 2 - k(3.1) : (h - k(3.4)) / 2, tw, k(2.8), sub + "text-align:right;font-size:" + k(2.6) + "px;", e.time);
+    if (e.at && today) refs.calCd.push({ el: txt(r, CW - tw - k(2.6), h / 2 + k(0.2), tw, k(2.8), ink + "text-align:right;font-weight:bold;font-size:" + k(2.4) + "px;"), at: e.at, until: e.until });
+    y += h + gap;
+  }
+  var days = (C && C.days) || [{ date: nowT, events: [] }], shown = 0;
+  for (var di = 0; di < days.length; di++) {
+    var evs = days[di].events || [];
+    if (di > 0) {
+      if (!evs.length || y + k(4) + RH > bottom) continue;
+      var dd = new Date(days[di].date);
+      txt(scr, CX + k(2), y + k(0.6), CW, k(2.4), MUTED + "font-weight:bold;font-size:" + k(2.1) + "px;",
+        (di === 1 ? "MORGEN" : WD2[dd.getDay()].replace(".", "").toUpperCase() + " " + dd.getDate() + ". " + MO2[dd.getMonth()].toUpperCase()));
+      y += k(3.8);
+    }
+    if (di === 0 && !evs.length) { rowEv({ title: "Heute keine Termine", time: "", kind: "event" }, false); continue; }
+    for (var ei = 0; ei < evs.length; ei++) { if (y + (evs[ei].loc ? RH2 : RH) > bottom) break; rowEv(evs[ei], di === 0); if (di > 0) shown++; }
+  }
+  if (C && !shown && y + k(4) < bottom) {
+    txt(scr, CX + k(2), y + k(1), CW - k(4), k(3), MUTED + "font-size:" + k(2.3) + "px;", "Keine weiteren Termine in den nächsten 7 Tagen");
+    y += k(4);
+  }
+  if (C && !C.files && y + k(3) < bottom)
+    txt(scr, CX + k(2), Math.max(y, bottom - k(3)), CW - k(4), k(2.4), MUTED + "font-size:" + k(1.8) + "px;",
+      "Eigene Termine: .ics-Datei (Google, Outlook, Apple) nach Dokumente\\CorsaPlay\\kalender");
+  calTick();
+};
+// Countdown aktualisieren ("in 25 Min.", "noch 40 Min.", "vorbei") und oben den naechsten Termin nennen
+function calTick() {
+  if (refs.calClock) { var dc = new Date(), ct = dc.getHours() + ":" + ("0" + dc.getMinutes()).slice(-2); if (refs.calClock.textContent !== ct) refs.calClock.textContent = tr(ct); }
+  if (!refs.calCd) return;
+  var n = Date.now(), next = null;
+  refs.calCd.forEach(function (c) {
+    var m = Math.round((c.at - n) / 60000), end = c.until || c.at + 3600000, t;
+    if (m > 0) { t = m >= 60 ? "in " + Math.floor(m / 60) + " Std." + (m % 60 ? " " + (m % 60) + " Min." : "") : "in " + m + " Min."; if (!next || c.at < next.at) next = { at: c.at, t: t }; }
+    else if (n < end) { var r = Math.round((end - n) / 60000); t = r > 1 ? "noch " + r + " Min." : "jetzt"; }
+    else t = "vorbei";
+    if (c.el.textContent !== t) c.el.textContent = tr(t);
+  });
+  if (refs.calNext) refs.calNext.textContent = tr(next ? "Nächster Termin " + next.t : "");
+}
+// Widget-Seite wie CarPlay (iOS 26) / CabPlay: zwei Widgets ohne Rahmen nebeneinander (hochkant untereinander), Inhalt waehlbar
+// in der HUD-Leiste: Uhr, Tank, Runde & Sektoren, Termine, Jetzt laeuft
+screens.widgets = function () {
+  var d = TH === "dark";
+  box(scr, 0, 0, AW, AH, "background:" + (d ? "rgba(3,10,26,0.45)" : "rgba(255,255,255,0.08)") + ";");
+  var two = SW > SH * 1.25, g = k(1.6), ws = [];
+  if (two) { var cw = (SW - g) / 2; ws = [[SX, SY, cw, SH], [SX + cw + g, SY, cw, SH]]; }
+  else { var ch = (SH - g) / 2; ws = [[SX, SY, SW, ch], [SX, SY + ch + g, SW, ch]]; }
+  refs.wp = [];
+  [cfg.widgetL || "clock", cfg.widgetR || "fuel"].forEach(function (kind, i) {
+    // wie CarPlay/CabPlay: ohne Kasten, die Widgets stehen direkt auf dem Hintergrund
+    var r = ws[i], c = box(scr, r[0], r[1], r[2], r[3], "");
+    var fn = (WIDGET[kind] || WIDGET.clock)(c, r[2], r[3]);
+    if (fn) refs.wp.push(fn);
+    var to = { clock: "cal", cal: "cal", fuel: "car", laps: "laps", music: "music" }[kind];
+    if (to) zone(scr, r[0], r[1], r[2], r[3], function () { go(to); });
+  });
+};
+var WIDGET = {};
+function wInk() { return TH === "dark" ? "#fff" : "#1c1c1e"; }
+function wSub() { return "color:" + (TH === "dark" ? "rgba(235,235,245,0.64)" : "rgba(60,60,67,0.7)") + ";"; }
+var WD_LONG = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"], MO_LONG = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+// Analoguhr wie CarPlay "Uhr II": Ziffernblatt mit 60 Strichen, Ziffern 12/3/6/9, roter Sekundenzeiger
+WIDGET.clock = function (c, w, h) {
+  var IN = wInk(), R = Math.min(w, h - k(7)) * 0.4, cx = w / 2, cy = (h - k(5)) / 2;
+  for (var i = 0; i < 60; i++) {
+    var big = i % 5 === 0, tl = R * (big ? 0.13 : 0.06), tw = Math.max(1, R * (big ? 0.035 : 0.018));
+    box(c, cx - tw / 2, cy - R, tw, tl, "background:" + IN + ";opacity:" + (big ? 0.9 : 0.45) + ";transform-origin:50% " + Math.round(R) + "px;transform:rotate(" + i * 6 + "deg);");
+  }
+  [["12", 0, -1], ["3", 1, 0], ["6", 0, 1], ["9", -1, 0]].forEach(function (n) {
+    var fs = R * 0.22;
+    txt(c, cx + n[1] * R * 0.7 - fs, cy + n[2] * R * 0.7 - fs * 0.62, fs * 2, fs * 1.25, "color:" + IN + ";text-align:center;font-weight:bold;font-size:" + Math.round(fs) + "px;", n[0]);
+  });
+  var hw = Math.max(3, R * 0.065), mw = Math.max(2, R * 0.045), sw = Math.max(1, R * 0.018);
+  var hH = box(c, cx - hw / 2, cy - R * 0.5, hw, R * 0.5, "background:" + IN + ";border-radius:" + Math.round(hw / 2) + "px;transform-origin:50% 100%;");
+  var hM = box(c, cx - mw / 2, cy - R * 0.8, mw, R * 0.8, "background:" + IN + ";border-radius:" + Math.round(mw / 2) + "px;transform-origin:50% 100%;");
+  var hS = box(c, cx - sw / 2, cy - R * 0.86, sw, R * 1.02, "background:#ff9f0a;transform-origin:50% " + Math.round(R * 0.86) + "px;");
+  var dot = R * 0.08;
+  box(c, cx - dot / 2, cy - dot / 2, dot, dot, "background:#ff9f0a;border-radius:50%;");
+  var sub = txt(c, 0, h - k(5.4), w, k(3), wSub() + "text-align:center;font-size:" + k(2.3) + "px;");
+  return function (t, now) {
+    var hr = now.getHours() % 12, mi = now.getMinutes(), se = now.getSeconds();
+    hH.style.transform = "rotate(" + (hr * 30 + mi * 0.5) + "deg)";
+    hM.style.transform = "rotate(" + (mi * 6 + se * 0.1) + "deg)";
+    hS.style.transform = "rotate(" + se * 6 + "deg)";
+    sub.textContent = tr(WD_LONG[now.getDay()] + ", " + now.getDate() + ". " + MO_LONG[now.getMonth()]);
+  };
+};
+// Tank wie CabPlay "Tank": Ring aus 60 Strichen, Zapfsaeule, Prozent, Liter und Reichweite
+WIDGET.fuel = function (c, w, h) {
+  var IN = wInk(), R = Math.min(w, h - k(12)) * 0.36, cx = w / 2, cy = k(2.4) + R + (h - k(12) - 2 * R) / 2;
+  var ring = [];
+  for (var j = 0; j < 60; j++) {
+    var sl = R * 0.14, s2 = Math.max(2, R * 0.05);
+    ring.push(box(c, cx - s2 / 2, cy - R, s2, sl, "border-radius:" + Math.round(s2 / 2) + "px;transform-origin:50% " + Math.round(R) + "px;transform:rotate(" + j * 6 + "deg);background:" + TRACK + ";"));
+  }
+  var ps = R * 0.5, pu = box(c, cx - ps * 0.45, cy - ps * 0.5, ps * 0.62, ps, "box-sizing:border-box;border:" + Math.max(2, Math.round(ps * 0.09)) + "px solid " + IN + ";border-radius:" + Math.round(ps * 0.1) + "px " + Math.round(ps * 0.1) + "px 0 0;");
+  box(pu, ps * 0.1, ps * 0.12, ps * 0.24, ps * 0.2, "background:" + IN + ";border-radius:" + Math.round(ps * 0.03) + "px;");
+  box(c, cx + ps * 0.17, cy - ps * 0.05, ps * 0.2, Math.max(2, ps * 0.08), "background:" + IN + ";");
+  box(c, cx + ps * 0.33, cy - ps * 0.2, Math.max(2, ps * 0.08), ps * 0.55, "background:" + IN + ";border-radius:" + Math.round(ps * 0.04) + "px;");
+  var pct = txt(c, 0, h - k(10.6), w, k(5.4), "color:" + IN + ";text-align:center;font-weight:bold;font-size:" + k(4.4) + "px;");
+  var sub = txt(c, k(1.6), h - k(5), w - k(3.2), k(3), wSub() + "text-align:center;font-size:" + k(2.2) + "px;");
+  return function (t) {
+    var C = t && t.car, ff = fuelFrac(t), fk = ff == null ? -1 : Math.round(ff * 60);
+    if (ring.__k !== fk) { ring.__k = fk; for (var ri = 0; ri < 60; ri++) ring[ri].style.background = ri < fk ? (ff < 0.12 ? "#ff453a" : "#30d158") : TRACK; }
+    pct.textContent = tr(ff == null ? "–" : Math.round(ff * 100) + " %");
+    sub.textContent = tr(C && C.fuel != null ? (Math.round(C.fuel * 10) / 10 + " l").replace(".", DEC) + (C.fuelLaps > 0 ? " · " + String(Math.round(C.fuelLaps * 10) / 10).replace(".", DEC) + " Runden" : "") : "kein Fahrzeug");
+  };
+};
+// Runde & Sektoren: laufende Zeit, Delta, drei Sektoren (selbst gemessen an den echten Sektorgrenzen, sonst 1/3 und 2/3 der Runde) farbig wie im Rennsport:
+// lila = beste, gruen = besser als letzte Runde, gelb = langsamer
+WIDGET.laps = function (c, w, h) {
+  var IN = wInk(), P = k(2.4), y = P;
+  var head = txt(c, P, y, w - 2 * P, k(2.6), wSub() + "font-weight:bold;letter-spacing:0.06em;font-size:" + k(2) + "px;");
+  y += k(3.4);
+  var big = Math.min(k(9), (w - 2 * P) / 5.2, h * 0.17);
+  var cur = txt(c, P, y, w - 2 * P, big * 1.2, "color:" + IN + ";font-weight:bold;letter-spacing:-0.02em;font-size:" + Math.round(big) + "px;");
+  var dl = txt(c, P, y + big * 1.25, w - 2 * P, k(3), "font-weight:bold;font-size:" + k(2.5) + "px;");
+  y += big * 1.25 + k(4.4);
+  var sg = k(1), sw = (w - 2 * P - 2 * sg) / 3, sh = Math.min(k(14), (h - y - k(9)) * 0.9), secs = [];
+  for (var i = 0; i < 3; i++) {
+    var b = box(c, P + i * (sw + sg), y, sw, sh, "border-radius:" + k(1.4) + "px;background:" + TRACK + ";");
+    txt(b, 0, k(0.9), sw, k(2), "color:rgba(255,255,255,0.85);text-align:center;font-weight:bold;font-size:" + k(1.6) + "px;", "S" + (i + 1));
+    secs.push({ b: b, t: txt(b, 0, sh / 2 - k(0.9), sw, k(3.6), "color:#fff;text-align:center;font-weight:bold;font-size:" + Math.round(Math.min(k(3), sw / 5.5)) + "px;") });
+  }
+  y += sh + k(1.6);
+  var lr = txt(c, P, y, w - 2 * P, k(2.8), wSub() + "font-size:" + k(2.2) + "px;");
+  var br = txt(c, P, y + k(3.2), w - 2 * P, k(2.8), wSub() + "font-size:" + k(2.2) + "px;");
+  return function (t) {
+    var L = t && t.lap, S = keep.sec || {};
+    head.textContent = tr(L ? "RUNDE " + (L.lap || "–") + (L.laps ? " / " + L.laps : "") + (L.pos ? "  ·  P" + L.pos : "") : "RUNDE");
+    cur.textContent = tr(L && L.current > 0 ? lapTime(L.current) : "–:––.–––");
+    if (L && L.delta != null && L.best > 0) { dl.textContent = tr(delta(L.delta)); dl.style.color = L.delta <= 0 ? "#30d158" : "#ff453a"; } else dl.textContent = "";
+    for (var i = 0; i < 3; i++) {
+      var v = S.cur && S.cur[i] != null ? S.cur[i] : null, cmp = v == null && S.last ? S.last[i] : null, val = v != null ? v : cmp;
+      var bg = TRACK;
+      if (v != null) bg = S.best && S.best[i] != null && v <= S.best[i] ? "#bf5af2" : S.last && S.last[i] != null && v < S.last[i] ? "#30d158" : S.last && S.last[i] != null ? "#ffd60a" : "#0a84ff";
+      secs[i].b.style.background = bg;
+      secs[i].t.style.color = bg === "#ffd60a" ? "#1c1c1e" : "#fff";
+      secs[i].t.style.opacity = v != null ? "1" : "0.6";
+      secs[i].t.textContent = tr(val != null ? (val / 1000).toFixed(3).replace(".", DEC) : "–");
+    }
+    lr.textContent = tr("Letzte  " + (L && L.last > 0 ? lapTime(L.last) : "–"));
+    br.textContent = tr("Beste  " + (L && L.best > 0 ? lapTime(L.best) : "–"));
+  };
+};
+// Sektoren selbst messen (das Spiel liefert keine): Grenzen aus den Zeitlinien der Strecke (Kartendaten), sonst 1/3 und 2/3
+// der Rundenposition (npos). S.cur = Zeiten dieser Runde, S.last = letzte volle Runde, S.best = beste Zeit je Sektor (nur
+// gueltige Runden), S.idx = laufender Sektor, S.start = Rundenzeit beim Einfahren in ihn, S.inv = Runde ungueltig.
+function secBounds() {
+  var SM = keep.map && keep.map.marks && keep.map.marks.sectors;
+  if (SM && SM.length === 3 && SM[1].f > 0.05 && SM[2].f > SM[1].f && SM[2].f < 0.95) return [SM[1].f, SM[2].f];
+  return [1 / 3, 2 / 3];
+}
+function secUpdate(t) {
+  var L = t && t.lap; if (!L || L.npos == null || !(L.current >= 0)) return;
+  var S = keep.sec || (keep.sec = { cur: [], last: null, best: [], lap: L.lap, np: L.npos, t: L.current, idx: 0, start: null, full: false });
+  var B = secBounds(); S.b = B;
+  var newLap = L.lap !== S.lap || L.current + 2000 < S.t;
+  if (newLap) {
+    if (S.cur[0] != null && S.cur[1] != null && L.last > 0) {
+      S.cur[2] = L.last - S.cur[0] - S.cur[1];
+      if (S.cur[2] > 0) {
+        if (!S.inv && S.full) for (var i = 0; i < 3; i++) if (S.best[i] == null || S.cur[i] < S.best[i]) S.best[i] = S.cur[i];
+        S.last = S.cur.slice(); S.lastInv = !!S.inv;
+      }
+    }
+    // volle Runde nur, wenn wir sie ab Start/Ziel gesehen haben (nicht mitten in der Runde eingestiegen)
+    S.full = L.npos < 0.1; S.cur = []; S.lap = L.lap; S.idx = 0; S.start = 0; S.inv = false;
+  } else {
+    if (S.cur[0] == null && S.np < B[0] && L.npos >= B[0] && L.npos < B[0] + 0.15) { S.cur[0] = L.current; S.idx = 1; S.start = L.current; }
+    if (S.cur[0] != null && S.cur[1] == null && S.np < B[1] && L.npos >= B[1] && L.npos < Math.min(0.99, B[1] + 0.15)) { S.cur[1] = L.current - S.cur[0]; S.idx = 2; S.start = L.current; }
+    if (S.cur[0] == null && L.npos >= B[0] + 0.15) S.full = false; // mitten in der Runde eingestiegen
+    // laufender Sektor nach Position; Startzeit unbekannt, wenn wir ihn nicht vom Anfang an gesehen haben
+    var at = L.npos >= B[1] ? 2 : L.npos >= B[0] ? 1 : 0; if (at !== S.idx) { S.idx = at; if (S.cur[at - 1] == null) S.start = null; }
+  }
+  if (L.valid === false) S.inv = true;
+  S.np = L.npos; S.t = L.current;
+}
+// Farbe je Sektor wie im Rennsport: lila = Bestzeit, gruen = schneller als letzte Runde, gelb = langsamer, blau = laeuft
+function secColor(S, i, v) {
+  if (v == null) return null;
+  if (S.inv) return "#8e8e93";
+  if (S.best && S.best[i] != null && v <= S.best[i]) return "#bf5af2";
+  if (S.last && S.last[i] != null) return v < S.last[i] ? "#30d158" : "#ffd60a";
+  return "#0a84ff";
+}
+function secTime(ms) { return ms == null || !(ms > 0) ? "–" : ms >= 60000 ? Math.floor(ms / 60000) + ":" + ("0" + (ms % 60000 / 1000).toFixed(3)).slice(-6) : (ms / 1000).toFixed(3); }
+// Termine wie CarPlay "Kalender": Wochentag rot, grosses Datum, naechste Termine
+WIDGET.cal = function (c, w, h) {
+  var IN = wInk(), P = k(2.4), now = new Date();
+  txt(c, P, P, w - 2 * P, k(2.6), "color:#ff453a;font-weight:bold;font-size:" + k(2.2) + "px;", WD_LONG[now.getDay()].toUpperCase());
+  txt(c, P, P + k(2.6), w - 2 * P, k(7), "color:" + IN + ";font-size:" + k(6) + "px;font-weight:300;", String(now.getDate()));
+  var y = P + k(10.4), C = keep.cal, list = [];
+  ((C && C.days) || []).forEach(function (d, di) { (d.events || []).forEach(function (e) { if (!e.at || di > 0 || (e.until || e.at + 3600000) > now.getTime()) list.push({ e: e, di: di, date: d.date }); }); });
+  if (!list.length) txt(c, P, y, w - 2 * P, k(3), wSub() + "font-size:" + k(2.4) + "px;", "Keine Termine");
+  for (var i = 0; i < list.length && y + k(6) < h - P; i++) {
+    var e = list[i].e, dd = new Date(list[i].date);
+    box(c, P, y + k(0.3), k(0.6), k(5), "border-radius:" + k(0.3) + "px;background:" + (e.kind === "holiday" ? "#ff453a" : e.kind === "special" ? "#bf5af2" : "#30d158") + ";");
+    txt(c, P + k(1.8), y, w - 2 * P - k(1.8), k(3), "color:" + IN + ";font-weight:bold;font-size:" + k(2.4) + "px;", e.title);
+    txt(c, P + k(1.8), y + k(2.9), w - 2 * P - k(1.8), k(2.6), wSub() + "font-size:" + k(2) + "px;", (list[i].di === 0 ? "" : list[i].di === 1 ? "Morgen, " : WD2[dd.getDay()] + " " + dd.getDate() + ". ") + e.time);
+    y += k(6.6);
+  }
+  return null;
+};
+// Jetzt laeuft (klein): Cover, Titel, Interpret, Fortschritt
+WIDGET.music = function (c, w, h) {
+  var P = k(2.4), cs = Math.min(w - 2 * P, h - k(14));
+  refs.cover = box(c, (w - cs) / 2, P, cs, cs, "border-radius:" + k(1.4) + "px;background-color:rgba(127,127,127,0.25);background-size:cover;background-position:center;box-shadow:0 " + k(0.6) + "px " + k(2) + "px rgba(0,0,0,0.25);");
+  refs.title = txt(c, P, P + cs + k(1.4), w - 2 * P, k(3.4), "color:" + wInk() + ";text-align:center;font-weight:bold;font-size:" + k(2.8) + "px;");
+  refs.artist = txt(c, P, P + cs + k(4.8), w - 2 * P, k(3), wSub() + "text-align:center;font-size:" + k(2.3) + "px;");
+  refs.barBg = box(c, P * 2, h - k(3.4), w - 4 * P, k(0.6), "background:" + TRACK + ";border-radius:" + k(0.3) + "px;overflow:hidden;");
+  refs.bar = box(refs.barBg, 0, 0, 0, k(0.6), "background:" + wInk() + ";"); refs.barW = w - 4 * P;
+  return function () { paintMusic(); };
+};
+screens.standby = function () {
+  box(scr, 0, 0, AW, AH, "background:#000;");
+  var ts = Math.min(k(14), AW / 4.5);
+  refs.sbTime = txt(scr, 0, AH * 0.38 - ts / 2, AW, ts, "color:#fff;text-align:center;font-weight:bold;");
+  refs.sbSub = txt(scr, 0, AH * 0.38 + ts * 0.8, AW, k(2.6), "color:rgba(255,255,255,0.6);text-align:center;");
+  side.el.style.display = "none";
+  zone(scr, 0, 0, AW, AH, function () { go("home"); }); // Tippen weckt das Display
+};
+function fuelFrac(t) {
+  var C = t && t.car; if (!C || C.fuel == null) return null;
+  return Math.max(0, Math.min(1, t.maxFuel > 0 ? C.fuel / t.maxFuel : C.fuel / 80));
+}
+
+// --- Meldungen wie CabPlay (.toast): Glas-Pille unten mittig mit Symbol, Titel, Text; verschwindet nach 6 s ---
+var toastEl = null, toastTimer = 0;
+function toast(kind, title, text) {
+  if (!root || keep.app === "standby") return;
+  if (toastEl && toastEl.parentNode) toastEl.parentNode.removeChild(toastEl);
+  var w = Math.min(AW - FREE - k(6), k(60)), h = k(7.4), x = FREE + (AW - FREE - w) / 2;
+  toastEl = box(root, x, AH - BOT - h - k(9.6), w, h, "z-index:20;background:rgba(255,255,255,0.88);border:1px solid rgba(255,255,255,0.95);border-radius:" + k(2.4) + "px;" +
+    "box-shadow:0 " + k(1) + "px " + k(3) + "px rgba(0,0,0,0.25);");
+  var is = k(5);
+  if (kind === "music") { var cv = box(toastEl, k(1.2), (h - is) / 2, is, is, "border-radius:" + k(1) + "px;background-color:#ddd;background-size:cover;background-position:center;"); setCover(cv); }
+  else icon(toastEl, kind, k(1.2), (h - is) / 2, is);
+  txt(toastEl, is + k(2.6), k(1.3), w - is - k(7), k(2), "color:#000;font-weight:bold;", title);
+  txt(toastEl, is + k(2.6), k(3.9), w - is - k(7), k(1.75), "color:rgba(0,0,0,0.65);", text);
+  box(toastEl, w - k(3.4), h / 2 - k(0.9), k(1.1), k(0.3), "background:rgba(0,0,0,0.35);transform-origin:100% 50%;transform:rotate(45deg);");
+  box(toastEl, w - k(3.4), h / 2 - k(0.6), k(1.1), k(0.3), "background:rgba(0,0,0,0.35);transform-origin:100% 50%;transform:rotate(-45deg);");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { if (toastEl && toastEl.parentNode) toastEl.parentNode.removeChild(toastEl); toastEl = null; }, 6000);
+}
+// --- Fahrmodus wie im echten Auto: beim Umschalten im Spiel (Performance Mode, z. B. AMG Dynamic Select) zeigt das Display
+// kurz eine Vollbild-Seite mit dem Modus, allen Stufen und den Fahrhilfen; danach zurueck zur App (abschaltbar in der HUD-Leiste) ---
+var modeEl = null, modeTimer = 0;
+function modeColor(name, i) {
+  var n = String(name || "").toLowerCase();
+  if (/race|track|rennen/.test(n)) return "#ff2d55";
+  if (/sport\s*\+|sport plus|dynamic/.test(n)) return "#ff453a";
+  if (/sport/.test(n)) return "#ff9f0a";
+  if (/eco|effic|slip|nass|wet|rain|regen|snow/.test(n)) return "#30d158";
+  if (/comfort|komfort|normal|individual|indiv/.test(n)) return "#0a84ff";
+  return ["#0a84ff", "#ff9f0a", "#ff453a", "#ff2d55", "#bf5af2"][i % 5];
+}
+function modeOverlay(M) {
+  if (!root || keep.app === "standby" || cfg.modePopup === false) return;
+  if (modeEl && modeEl.parentNode) modeEl.parentNode.removeChild(modeEl);
+  var col = modeColor(M.name, M.idx), d = TH === "dark", name = M.name || ("Modus " + (M.idx + 1));
+  modeEl = box(root, 0, 0, AW, AH, "z-index:25;background:" + (d ? "rgba(0,0,0,0.88)" : "rgba(10,12,18,0.86)") + ";");
+  var x0 = FREE, w = AW - FREE, cy = (AH - BOT) * 0.42;
+  // farbiger Schein hinter dem Namen
+  box(modeEl, x0 + w / 2 - w * 0.4, cy - (AH - BOT) * 0.32, w * 0.8, (AH - BOT) * 0.64, "border-radius:50%;background:radial-gradient(ellipse at center," + col + " 0%,rgba(0,0,0,0) 70%);opacity:0.35;");
+  txt(modeEl, x0, cy - k(11), w, k(3), "color:rgba(255,255,255,0.6);text-align:center;font-weight:bold;letter-spacing:0.12em;font-size:" + k(2.2) + "px;", "FAHRPROGRAMM");
+  var fs = Math.min(k(11), w / Math.max(5, name.length) * 1.5);
+  txt(modeEl, x0, cy - fs * 0.6, w, fs * 1.25, "color:#fff;text-align:center;font-weight:bold;letter-spacing:-0.02em;font-size:" + Math.round(fs) + "px;", name);
+  // Stufen als Segmente (aktive farbig)
+  var n = Math.max(1, Math.min(8, (M.max > 0 ? M.max : M.idx) + 1)), sw = Math.min(k(9), w * 0.6 / n), sg = k(0.8), sx = x0 + (w - n * sw - (n - 1) * sg) / 2, sy = cy + fs * 0.8;
+  for (var i = 0; i < n; i++) box(modeEl, sx + i * (sw + sg), sy, sw, k(1), "border-radius:" + k(0.5) + "px;background:" + (i === M.idx ? col : i < M.idx ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.18)") + ";");
+  // Fahrhilfen-Chips (nur was das Auto hat)
+  var chips = [["TC", M.tc], ["ABS", M.abs], ["ESC", M.esc], ["MAP", M.map]].filter(function (c) { return c[1] != null && c[1] >= 0; });
+  var cw = k(11), cg = k(1.4), cx = x0 + (w - chips.length * cw - (chips.length - 1) * cg) / 2, chy = sy + k(4);
+  chips.forEach(function (c, j) {
+    var b = box(modeEl, cx + j * (cw + cg), chy, cw, k(6.4), "box-sizing:border-box;border-radius:" + k(1.6) + "px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.16);");
+    txt(b, 0, k(0.8), cw, k(2), "color:rgba(255,255,255,0.6);text-align:center;font-weight:bold;font-size:" + k(1.6) + "px;", c[0]);
+    txt(b, 0, k(2.8), cw, k(3), "color:#fff;text-align:center;font-weight:bold;font-size:" + k(2.6) + "px;", c[1] === 0 && c[0] !== "MAP" ? "Aus" : String(c[1]));
+  });
+  clearTimeout(modeTimer);
+  modeTimer = setTimeout(function () { if (modeEl && modeEl.parentNode) modeEl.parentNode.removeChild(modeEl); modeEl = null; }, 3500);
+}
+// Anlaesse: Titelwechsel, Runde beendet / neue Bestzeit, Sprit knapp
+var seen = keep.seen || (keep.seen = {});
+function events(t) {
+  var m = API.shared.music;
+  if (m && m.available && m.title) {
+    var key = m.title + "|" + m.artist;
+    seen.track = key;
+  }
+  var L = t && t.lap, C = t && t.car;
+  if (L && L.last > 0) {
+    if (seen.last && seen.last !== L.last) {
+      if (L.best > 0 && L.last <= L.best) toast("laps", "Neue Bestzeit", lapTime(L.last) + (seen.best > 0 ? "  ·  " + delta(L.last - seen.best) : ""));
+      else toast("laps", "Runde " + Math.max(1, (L.lap || 1) - 1) + " beendet", lapTime(L.last) + (L.best > 0 ? "  ·  " + delta(L.last - L.best) + " zur Bestzeit" : ""));
+    }
+    seen.last = L.last; seen.best = L.best;
+  }
+  // Fahrmodus gewechselt (erster Wert nach dem Start zaehlt nicht)
+  var MD = C && C.mode;
+  if (MD && MD.idx != null && MD.idx >= 0) {
+    var mk = MD.idx + "|" + MD.name;
+    if (seen.mode != null && seen.mode !== mk) modeOverlay(MD);
+    seen.mode = mk;
+  }
+  if (C && C.fuelLaps > 0) {
+    if (C.fuelLaps < 2 && !seen.fuelLow) { seen.fuelLow = true; toast("car", "Sprit wird knapp", "reicht noch für " + String(C.fuelLaps).replace(".", DEC) + " Runden"); }
+    if (C.fuelLaps > 3) seen.fuelLow = false;
+  }
+}
+
+// --- Zuendung: aus = Display schwarz, beim Einschalten kurz das Startlogo wie CabPlay (.power/.boot) ---
+var bootEl = null, bootUntil = 0, lastPower = null;
+function power() {
+  if (!root) return;
+  var mode = API.shared.mode, off = mode === "off";
+  if (lastPower === true && !off) bootUntil = Date.now() + 2500; // gerade eingeschaltet
+  lastPower = off;
+  var show = off || Date.now() < bootUntil;
+  if (show && !bootEl) {
+    bootEl = box(root, 0, 0, AW, AH, "z-index:30;background:#000;");
+    var bs = k(11), bi = box(bootEl, (AW - bs) / 2, AH / 2 - bs * 0.8, bs, bs, "border-radius:" + k(2.6) + "px;background:linear-gradient(180deg,#5ac8fa,#0a84ff);");
+    box(bi, bs * 0.18, bs * 0.38, bs * 0.64, bs * 0.3, "background:#fff;border-radius:" + Math.round(bs * 0.12) + "px " + Math.round(bs * 0.12) + "px " + Math.round(bs * 0.05) + "px " + Math.round(bs * 0.05) + "px;");
+    box(bi, bs * 0.25, bs * 0.6, bs * 0.16, bs * 0.16, "background:#0a84ff;border:" + Math.round(bs * 0.04) + "px solid #fff;border-radius:50%;");
+    box(bi, bs * 0.59, bs * 0.6, bs * 0.16, bs * 0.16, "background:#0a84ff;border:" + Math.round(bs * 0.04) + "px solid #fff;border-radius:50%;");
+    bootEl.__logo = [bi, txt(bootEl, 0, AH / 2 + bs * 0.4, AW, k(3.2), "color:#fff;text-align:center;font-weight:bold;", "CorsaPlay")];
+  }
+  if (bootEl) {
+    if (!show) { bootEl.parentNode.removeChild(bootEl); bootEl = null; return; }
+    for (var i = 0; i < 2; i++) bootEl.__logo[i].style.display = off ? "none" : "block";
+  }
+}
+
+// --- Werte eintragen (nur was die sichtbare App hat) ---
+function paintMusic() {
+  var m = API.shared.music;
+  if (!refs.title) return;
+  if (refs.bg) artBg(refs.bg);
+  setCover(refs.cover);
+  if (!m || !m.available) {
+    refs.title.textContent = tr("Keine Wiedergabe"); refs.artist.textContent = tr("Spotify oder einen anderen Player starten");
+    if (refs.album) refs.album.textContent = ""; refs.bar.style.width = "0"; if (refs.knob) refs.knob.style.left = -k(1.5) + "px";
+    if (refs.tp) { refs.tp.play.style.display = "block"; refs.tp.pause.style.display = "none"; } return;
+  }
+  fitT(refs.title, m.title); fitT(refs.artist, m.artist);
+  if (refs.album) fitT(refs.album, m.album ? m.album + "  ›" : "");
+  var pos = musicPos(m), dur = m.durationMs || 0, f = dur > 0 ? Math.min(1, pos / dur) : 0;
+  refs.bar.style.width = Math.round(f * refs.barW) + "px";
+  if (refs.knob) refs.knob.style.left = Math.round(f * refs.barW - k(1.5)) + "px";
+  if (refs.tPos) { refs.tPos.textContent = tr(mm(pos)); refs.tLeft.textContent = tr("−" + mm(Math.max(0, dur - pos))); }
+  if (refs.tp) { refs.tp.play.style.display = m.playing ? "none" : "block"; refs.tp.pause.style.display = m.playing ? "block" : "none"; }
+}
+// Leistung: Malzeit je Aufruf messen und alle 30 s ins Server-Log (nur Auto-Display): Elemente, Mittel, Spitze
+function paint() {
+  var t0 = Date.now(); paintInner(); var dt = Date.now() - t0, PF = keep.perf || (keep.perf = { n: 0, sum: 0, max: 0, at: t0 });
+  PF.n++; PF.sum += dt; if (dt > PF.max) PF.max = dt;
+  if (isMedia && root && t0 - PF.at > 30000) {
+    API.log("[leistung] " + (keep.app || "") + ": " + root.getElementsByTagName("div").length + " Elemente, Malen Ø " + (PF.sum / Math.max(1, PF.n)).toFixed(1) + " ms, Spitze " + PF.max + " ms, " + Math.round(PF.n / 30) + "/s");
+    keep.perf = { n: 0, sum: 0, max: 0, at: t0 };
+  }
+}
+function paintInner() {
+  if (root && wantTheme() !== TH) { applyTheme(wantTheme()); restyle(); return; }
+  var now = new Date(), t = T(), C = t && t.car, L = t && t.lap, a = keep.app;
+  if (side.dim) { var da = dimAlpha(); if (da !== side.dimA) { side.dimA = da; side.dim.style.opacity = String(da); } }
+  if (side.clock) {
+    side.clock.textContent = tr(now.getHours() + ":" + ("0" + now.getMinutes()).slice(-2));
+    var live = t && t.source === "acevo";
+        // wie CabPlay/CarPlay: Balken in Schriftfarbe, freie Balken blass; Spiel = 4 Balken 5G, Demo = 3 Balken LTE, ohne Daten = 1 Balken
+    var demo = t && t.source === "demo", nb = live ? 4 : demo ? 3 : 1, sk = nb + "|" + TH;
+    if (side.barsK !== sk) { side.barsK = sk; for (var bi = 0; bi < 4; bi++) { side.bars[bi].style.background = INK; side.bars[bi].style.opacity = bi < nb ? "1" : "0.3"; }
+      if (side.net) side.net.textContent = tr(live ? "5G" : demo ? "LTE" : ""); }
+    if (side.bat) { var bf = fuelFrac(t); side.bat.style.width = Math.max(1, Math.round((bf == null ? 1 : bf) * side.batW)) + "px"; side.bat.style.background = bf != null && bf <= 0.2 ? "#ff3b30" : INK; side.bat.style.opacity = bf == null ? "0.35" : "1"; }
+    if (side.spotify !== isSpotify()) buildSide();
+  }
+  homeIcon(); power(); events(t);
+  if (refs.calCd && now.getSeconds() % 5 === 0) calTick();
+  if (refs.sbTime) {
+    var WD0 = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"], MO0 = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    refs.sbTime.textContent = tr(now.getHours() + ":" + ("0" + now.getMinutes()).slice(-2));
+    refs.sbSub.textContent = tr(WD0[now.getDay()] + ", " + now.getDate() + ". " + MO0[now.getMonth()]);
+  }
+  secUpdate(t);
+  if (refs.wp) for (var wi = 0; wi < refs.wp.length; wi++) refs.wp[wi](t, now);
+  if (refs.map) paintMap(refs.map, t);
+  if (C) {
+    if (refs.speed) refs.speed.textContent = tr(C.speed);
+    if (refs.gear) refs.gear.textContent = tr(gearText(C.gear));
+    paintSpeed(C); speedWarn(C);
+    var rp = C.maxRpm > 0 ? Math.min(1, C.rpm / C.maxRpm) : (C.rpmPercent > 1 ? C.rpmPercent / 100 : C.rpmPercent) || 0;
+    var shift = C.shiftUp || C.limiter;
+    if (refs.rpm) { refs.rpm.style.width = Math.round(rp * refs.rpmW) + "px"; refs.rpm.style.background = shift ? "#0a84ff" : rp > 0.85 ? "#ff453a" : rp > 0.7 ? "#ff9f0a" : "#30d158"; }
+    if (refs.info) refs.info.textContent = tr((C.rpm || 0).toLocaleString(LANG === "de" ? "de-DE" : "en-US") + " U/min");
+    if (refs.gearSub) refs.gearSub.textContent = tr(C.gear < 0 ? "Rückwärts" : C.gear === 0 ? "Leerlauf" : C.maxGears ? "von " + C.maxGears : "");
+    if (refs.speedSub) refs.speedSub.textContent = tr((t.lap && t.lap.pos ? "P" + t.lap.pos + (t.lap.drivers ? " von " + t.lap.drivers : "") : ""));
+    if (refs.fuelSub) refs.fuelSub.textContent = tr(C.fuelLaps > 0 ? "reicht " + String(Math.round(C.fuelLaps * 10) / 10).replace(".", DEC) + " Runden" : "");
+    if (refs.fuelC) { refs.fuelC.textContent = tr(C.fuel != null ? Math.round(C.fuel) : "–"); var fq = fuelFrac(t); refs.fuelCircle.style.background = "linear-gradient(180deg," + (fq != null && fq < 0.12 ? "#ff6961,#ff3b30" : "#5ee07a,#28b84c") + ")"; }
+    if (refs.seg) for (var i = 0; i < refs.seg.length; i++) {
+      var on = (i + 0.5) / refs.seg.length <= rp;
+      refs.seg[i].style.background = !on ? TRACK : shift ? "#0a84ff" : i / refs.seg.length >= 0.84 ? "#ff453a" : i / refs.seg.length >= 0.64 ? "#ff9f0a" : "#30d158";
+    }
+    if (refs.rpmTxt) refs.rpmTxt.textContent = tr(C.rpm + " U/min");
+    if (refs.fuel) {
+      refs.fuel.textContent = tr(C.fuel + " l");
+      var fp = C.fuelMax > 0 ? C.fuel / C.fuelMax : t.maxFuel > 0 ? C.fuel / t.maxFuel : Math.min(1, C.fuel / 80);
+      refs.fuelBar.style.width = Math.round(fp * refs.fuelW) + "px"; refs.fuelBar.style.background = fp < 0.12 ? "#ff453a" : "#30d158";
+      refs.fuelLaps.textContent = tr(C.fuelLaps > 0 ? "reicht für " + C.fuelLaps + " Runden" + (C.fuelPerLap > 0 ? " · " + C.fuelPerLap + " l/Runde" : "") : "");
+      if (refs.bc) {
+        var de = function (v, n) { return (Math.round(v * Math.pow(10, n)) / Math.pow(10, n)).toFixed(n).replace(".", DEC); };
+        var rows = [["Reichweite", C.rangeKm > 0 ? C.rangeKm + " km" : "–"], ["Verbrauch Ø", C.lp100 > 0 ? de(C.lp100, 1) + " l/100 km" : "–"],
+          ["Strecke", de(C.tripKm || 0, 1) + " km"], ["Wasser · Öl", Math.round(C.waterC || 0) + " · " + Math.round(C.oilC || 0) + " °C"],
+          ["Öldruck", C.oilBar > 0 ? de(C.oilBar, 1) + " bar" : "–"], ["Gesamt", (C.odoKm || 0) + " km"]];
+        refs.bc.forEach(function (b, i) { var rw = rows[i]; if (!rw) return; if (b.l.__t !== rw[0]) { b.l.__t = rw[0]; b.l.textContent = tr(rw[0]); } if (b.v.__t !== rw[1]) { b.v.__t = rw[1]; b.v.textContent = tr(rw[1]); } });
+      }
+    }
+  }
+  if (refs.ty && t && t.tyres) for (var j = 0; j < 4 && j < t.tyres.length; j++) {
+    var y = t.tyres[j];
+    refs.ty[j].b.style.background = tyreCol(y.tempC);
+    refs.ty[j].t.textContent = tr((y.tempC > 0 ? y.tempC : "–") + " °C");
+    refs.ty[j].p.textContent = tr((y.pressure > 0 ? y.pressure + " psi" : "") + (y.brakeC > 0 ? "  ·  Bremse " + y.brakeC + " °C" : ""));
+  }
+  if (refs.barTime && !paintNavBar(t)) {
+    refs.barTime.textContent = tr(lapTime(L && L.current));
+    refs.barDelta.textContent = tr(delta(L && L.delta)); refs.barDelta.style.color = deltaCol(L && L.delta);
+    refs.barLap.textContent = tr(L ? "Runde " + (L.lap || 0) + (L.laps ? " / " + L.laps : "") + "  ·  Beste " + lapTime(L.best) : "");
+    refs.barPos.textContent = tr(L && L.pos ? "P" + L.pos : "");
+  }
+  if (a === "laps") {
+    var S = t && t.session;
+    refs.track.textContent = tr(S && S.track ? S.track + (S.layout ? " · " + S.layout : "") : "Runden");
+    refs.lapCur.textContent = tr(lapTime(L && L.current));
+    refs.lapDelta.textContent = tr(delta(L && L.delta)); refs.lapDelta.style.color = deltaCol(L && L.delta);
+    refs.last.textContent = tr(lapTime(L && L.last)); refs.best.textContent = tr(lapTime(L && L.best)); refs.pred.textContent = tr(lapTime(L && L.predicted));
+    refs.lap.textContent = tr(L ? (L.lap || 0) + (L.laps ? " / " + L.laps : "") : "–");
+    refs.pos.textContent = tr(L && L.pos ? L.pos + " / " + (L.drivers || "–") : "–");
+    paintSectors(L);
+  }
+  if (a === "dash" || a === "music") paintMusic();
+}
+
+// Touch per Maus (ueber die Seitenleisten-Ebene eingemessen): Elemente mit Tipp-Aktion; ein Tipp an (u, v) im
+// CorsaPlay-Bereich trifft das kleinste Element, dessen Rechteck den Punkt enthaelt
+var TAPS;
+function tap(el, fn) { el.__tap = fn; (TAPS || (TAPS = [])).push(el); return el; }
+// unsichtbare Tippflaeche (nur auf dem Auto-Display); kleinere Ziele darin (Symbole, Tasten) gewinnen
+function zone(parent, x, y, w, h, fn) { if (!isMedia) return null; return tap(box(parent, x, y, w, h, "pointer-events:none;"), fn); }
+function setOverview(on) { API.send({ t: "display-ui", cmd: "overview", on: !!on }); }
+// Im Browser (Vorschau): Maus direkt auf dem Display-Bild = Touch – Tippen, waagerecht Ziehen = Wischen, Mausrad,
+// Zeiger-Rahmen. Wirkt nur auf diese Seite (nicht ueber den Server, das Spiel-Display bleibt unberuehrt). Im Spiel erreicht
+// die Maus das 3D-Display nicht, dort laeuft Touch ueber die eingemessene Seitenleiste.
+function localMouse() {
+  if (GAME || !root || localMouse.on) return;
+  localMouse.on = true;
+  function uv(e) { var b = root.getBoundingClientRect(); return { u: (e.clientX - b.left) / b.width, v: (e.clientY - b.top) / b.height }; }
+  function inside(p) { return p.u >= 0 && p.u <= 1 && p.v >= 0 && p.v <= 1; }
+  var down = null, lastWheel = 0;
+  document.addEventListener("mousedown", function (e) { var p = uv(e); down = e.button === 0 && inside(p) ? p : null; });
+  document.addEventListener("mousemove", function (e) {
+    var p = uv(e); if (!inside(p)) { hoverHide(); return; }
+    hoverAt(p.u, p.v);
+    if (down && (Math.abs(p.u - down.u) > 0.04 || Math.abs(p.v - down.v) > 0.04)) down.drag = true;
+  });
+  document.addEventListener("mouseup", function (e) {
+    if (!down) return;
+    var p = uv(e), d0 = down, du = p.u - d0.u, dv = p.v - d0.v; down = null;
+    if (Math.abs(du) > 0.1 && Math.abs(du) > Math.abs(dv) * 1.2) { swipeNav(du < 0 ? 1 : -1); wakeDots(); return; }
+    if (!d0.drag) tapAt(d0.u, d0.v);
+  });
+  document.addEventListener("wheel", function (e) {
+    var p = uv(e); if (!inside(p)) return;
+    if (e.preventDefault) e.preventDefault();
+    var now = Date.now(); if (now - lastWheel < 220) return; lastWheel = now;
+    var dir = e.deltaY > 0 ? 1 : -1;
+    if (keep.app === "map" || (keep.app === "dash" && hitMap(p.u, p.v))) {
+      keep.zoomMul = Math.max(0.45, Math.min(2.6, (keep.zoomMul || 1) * (dir > 0 ? 0.85 : 1 / 0.85))); keep.zoomAt = now; paint();
+    } else { swipeNav(dir); wakeDots(); }
+  }, { passive: false });
+}
+function findTap(u, v) {
+  var rr = root.getBoundingClientRect(), x = rr.left + u * rr.width, y = rr.top + v * rr.height, best = null, ba = 1e18;
+  TAPS = (TAPS || []).filter(function (e) { return document.body.contains(e); });
+  TAPS.forEach(function (e) {
+    var b = e.getBoundingClientRect(), pad = k(0.8); if (!b.width) return;
+    if (x >= b.left - pad && x <= b.right + pad && y >= b.top - pad && y <= b.bottom + pad && b.width * b.height < ba) { ba = b.width * b.height; best = e; }
+  });
+  return best;
+}
+// Karte unter (u, v)? (Mausrad zoomt dann statt zu blaettern)
+function hitMap(u, v) {
+  var c = refs.mapCard; if (!c || !root || !document.body.contains(c)) return false;
+  var rr = root.getBoundingClientRect(), b = c.getBoundingClientRect(), x = rr.left + u * rr.width, y = rr.top + v * rr.height;
+  return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
+}
+// Eigener Zeiger: das Spiel blendet den Windows-Mauszeiger aus. Die Seitenleiste meldet die Maus ueber dem eingemessenen
+// Bereich (hover u/v, ~20/s); hier ein Punkt an der Stelle plus Rahmen um das Ziel, das ein Klick treffen wuerde.
+// Nach 2,5 s ohne Bewegung ausgeblendet.
+var hoverDot = null, hoverBox = null, hoverEl = null, hoverT = 0;
+function hoverAt(u, v) {
+  if (!root || keep.app === undefined) return;
+  if (!(u >= -0.02 && u <= 1.02 && v >= -0.02 && v <= 1.02)) { hoverHide(); return; }
+  var rd = k(1.1);
+  if (!hoverDot || !document.body.contains(hoverDot)) {
+    hoverDot = box(root, 0, 0, 2 * rd, 2 * rd, "z-index:3001;pointer-events:none;border-radius:50%;background:rgba(255,255,255,0.9);" +
+      "border:" + Math.max(1, Math.round(k(0.25))) + "px solid rgba(0,0,0,0.55);box-shadow:0 0 " + k(0.8) + "px rgba(0,0,0,0.5);");
+    hoverBox = box(root, 0, 0, 0, 0, "z-index:2999;pointer-events:none;display:none;border:" + Math.max(2, Math.round(k(0.3))) + "px solid rgba(10,132,255,0.95);" +
+      "background:rgba(10,132,255,0.12);");
+  }
+  hoverDot.style.left = Math.round(u * AW - rd) + "px"; hoverDot.style.top = Math.round(v * AH - rd) + "px"; hoverDot.style.display = "block";
+  var t = findTap(u, v);
+  if (t) {
+    var rr = root.getBoundingClientRect(), b = t.getBoundingClientRect(), sx = AW / (rr.width || AW), sy = AH / (rr.height || AH), p = k(0.4);
+    var cs = t.style.borderRadius;
+    hoverBox.style.left = Math.round((b.left - rr.left) * sx - p) + "px"; hoverBox.style.top = Math.round((b.top - rr.top) * sy - p) + "px";
+    hoverBox.style.width = Math.round(b.width * sx + 2 * p) + "px"; hoverBox.style.height = Math.round(b.height * sy + 2 * p) + "px";
+    hoverBox.style.borderRadius = cs ? "calc(" + cs + " + " + p + "px)" : k(1.2) + "px";
+    hoverBox.style.display = "block";
+  } else hoverBox.style.display = "none";
+  hoverEl = t;
+  wakeDots();
+  clearTimeout(hoverT); hoverT = setTimeout(hoverHide, 2500);
+}
+function hoverHide() {
+  if (hoverDot) hoverDot.style.display = "none";
+  if (hoverBox) hoverBox.style.display = "none";
+  hoverEl = null;
+}
+function tapAt(u, v) {
+  if (!root) return;
+  var best = findTap(u, v);
+  wakeDots();
+  // kurzer Kreis als Rueckmeldung
+  var rd = k(2.4), ring = box(root, u * AW - rd, v * AH - rd, 2 * rd, 2 * rd, "z-index:3000;pointer-events:none;border-radius:50%;background:rgba(255,255,255,0.35);border:" + Math.max(1, Math.round(k(0.2))) + "px solid rgba(255,255,255,0.8);");
+  setTimeout(function () { if (ring.parentNode) ring.parentNode.removeChild(ring); }, 260);
+  API.log("Tippen " + Math.round(u * 100) + "/" + Math.round(v * 100) + " % -> " + (best ? "Treffer" : "nichts"));
+  if (best) best.__tap();
+}
+function go(id, slide) {
+  if (!root || !screens[id]) return;
+  keep.app = id;
+  if (rememberRecent(id) && side.el) buildSide();
+  scr.innerHTML = ""; refs = {}; hoverEl = null;
+  if (side.el) side.el.style.display = "block";
+  screens[id]();
+  pageDots(id);
+  // Seite gleitet beim Wischen herein (slide 1 = kommt von rechts, -1 = von links)
+  if (slide) {
+    scr.style.transition = "none"; scr.style.transform = "translateX(" + Math.round(slide * k(9)) + "px)"; scr.style.opacity = "0.35";
+    void scr.offsetWidth;
+    scr.style.transition = "transform 0.26s ease-out, opacity 0.26s ease-out"; scr.style.transform = "translateX(0px)"; scr.style.opacity = "1";
+  } else { scr.style.transition = "none"; scr.style.transform = ""; scr.style.opacity = ""; }
+  paint();
+}
+// Anordnung wie CabPlay/CarPlay: Widgets | Dashboard | Apps (Home). Wischen nach links = eine Seite nach rechts.
+// Gewischt wird nur auf diesen drei Seiten; in den Apps (Karte, Musik ...) bleibt Wischen ohne Wirkung.
+var HUBS = ["widgets", "dash", "home"];
+function swipeNav(dir) {
+  var i = HUBS.indexOf(keep.app); if (i < 0) return false;
+  var j = i + (dir > 0 ? 1 : -1); if (j < 0 || j >= HUBS.length) return false;
+  go(HUBS[j], dir > 0 ? 1 : -1); return true;
+}
+// Seitenpunkte (Glas-Pille unten mittig) auf den drei Seiten; auf Widgets/Dashboard nach 3 s ausgeblendet, Home immer
+var dotsEl = null, dotsT = 0;
+function pageDots(id) {
+  dotsEl = null; clearTimeout(dotsT);
+  var i = HUBS.indexOf(id); if (i < 0) return;
+  var d = k(1.1), g = k(1.3), pw = HUBS.length * d + (HUBS.length - 1) * g + k(2.4), ph = d + k(1.6);
+  var dk = TH === "dark";
+  dotsEl = box(scr, SX + (SW - pw) / 2, SY + SH - ph - k(0.6), pw, ph, "z-index:40;border-radius:" + Math.round(ph / 2) + "px;" +
+    "background:" + (dk ? "rgba(60,60,67,0.55)" : "rgba(255,255,255,0.5)") + ";transition:opacity 0.4s;");
+  HUBS.forEach(function (h, n) {
+    var on = n === i, dot = box(dotsEl, k(1.2) + n * (d + g), k(0.8), d, d, "border-radius:50%;background:" + (dk ? "#fff" : "#000") + ";opacity:" + (on ? 0.95 : 0.3) + ";");
+    // Tippflaeche um den Punkt etwas groesser
+    var hit = zone(dotsEl, k(1.2) + n * (d + g) - g / 2, 0, d + g, ph, function () { if (h !== keep.app) go(h, n > i ? 1 : -1); });
+  });
+  wakeDots();
+}
+function wakeDots() {
+  if (!dotsEl) return; dotsEl.style.opacity = "1"; clearTimeout(dotsT);
+  if (keep.app !== "home") dotsT = setTimeout(function () { if (dotsEl) dotsEl.style.opacity = "0"; }, 3000);
+}
+// Lenkrad-Taste "Display Page Cycle": Widgets, Dashboard, Apps, dann die Apps der Reihe nach
+function step(dir) {
+  var order = ["widgets", "dash", "home", "map", "music", "car", "laps", "cal", "standby"], i = order.indexOf(keep.app);
+  go(order[(i + dir + order.length) % order.length]);
+}
+
+// Bedienung: von der Einstell-/Vorschau-Seite ({t:"ui"}) und "Display-Seite wechseln" im Spiel (body data-page aendert sich)
+var lastMode = API.shared.mode, lastPage = API.shared.page, modeAt = Date.now();
+API.on(function (m) {
+  if (m.t === "art") { keep.blur = m.blur ? "data:image/png;base64," + m.blur : ""; keep.color = m.color || ""; }
+  // nur Einstellungen geaendert: Code neu holen (startet die App mit der neuen Einstellung), Bilder bleiben in keep
+  if (m.t === "display-config" && API.name !== "hud.html") { API.send({ t: "code-only" }); return; }
+  if (m.t === "map") keep.map = m;
+  if (m.t === "gmap") keep.gmap = m.none ? null : m;
+  if (m.t === "limit") keep.limit = m.v ? m : null;
+  if (m.t === "nextlimit") keep.next = m.v ? m : null;
+  if (m.t === "tile") {
+    TILES.map[m.theme + "_" + m.x + "_" + m.y] = { x: m.x, y: m.y, theme: m.theme, url: "data:image/png;base64," + m.data }; TILES.v++;
+    // hoechstens 60 Kacheln behalten: die am weitesten vom Auto entfernte fliegt raus und wird dem Server gemeldet,
+    // damit er sie wieder schickt, wenn man zurueckfaehrt (sonst Loecher in der Karte)
+    var tk = Object.keys(TILES.map);
+    if (tk.length > 60) {
+      var tp = API.shared.telemetry && API.shared.telemetry.pos, far = tk[0], fd = -1;
+      if (tp) tk.forEach(function (kk) { var o = TILES.map[kk], dx = (o.x + 0.5) * 512 - tp.x, dz = (o.y + 0.5) * 512 - tp.z, d = dx * dx + dz * dz; if (d > fd) { fd = d; far = kk; } });
+      delete TILES.map[far]; API.send({ t: "tile-drop", k: far });
+    }
+  }
+  if (m.t === "pois") { keep.pois = m.list; keep.gmap = keep.gmap && Object.assign({}, keep.gmap); }
+  if (m.t === "route") { keep.route = m; if (m.arrived) keep.arrived = { name: m.arrived, at: Date.now() }; }
+  if (m.t === "icons") { keep.icons = m.map; if (root) { buildSide(); go(keep.app); } }
+  if (m.t === "calendar") { keep.cal = m; if (root && keep.app === "cal") go("cal"); }
+  if (m.t === "wallpaper") { if (!m.css) (keep.wps || (keep.wps = {}))[(m.name || "blue") + "|" + m.theme] = "data:" + m.type + ";base64," + m.data; paintWallpaper(); }
+  // "Display Page Cycle" schaltet im Spiel nur die Seiten am Tacho (display.html: gears/gmeter/odometer), nicht am
+  // Mitteldisplay. Jede Display-Seite meldet daher einen Seitenwechsel (gleicher Fahrmodus) an den Server, der schickt
+  // "naechste App" an CorsaPlay.
+  if (m.t === "tick") {
+    var mo = API.shared.mode, pg = API.shared.page;
+    if (mo !== lastMode) { lastMode = mo; lastPage = pg; modeAt = Date.now(); }
+    else if (pg !== lastPage) { var was = lastPage; lastPage = pg; if (cfg.pageCycle && was && pg && Date.now() - modeAt > 2000 && pg !== "startup" && was !== "startup") API.send({ t: "page-cycle", page: pg }); }
+  }
+  if (!root) return;
+  if (m.t === "ui" && m.cmd === "tap") { if (isMedia) tapAt(+m.u, +m.v); return; }
+  // Wischen (Touch per Maus): links/rechts = naechste/vorige Seite wie "Display Page Cycle"
+  if (m.t === "ui" && m.cmd === "swipe") { if (isMedia) { swipeNav(m.dir); wakeDots(); } return; }
+  if (m.t === "ui" && m.cmd === "hover") { if (isMedia) hoverAt(+m.u, +m.v); return; }
+  // Mausrad ueber dem Display: auf Widgets/Dashboard/Apps blaettern (wie CabPlay), auf der Karte zoomen
+  if (m.t === "ui" && m.cmd === "wheel") {
+    if (!isMedia) return;
+    if (keep.app === "map" || (keep.app === "dash" && m.v != null && hitMap(+m.u, +m.v))) {
+      keep.zoomMul = Math.max(0.45, Math.min(2.6, (keep.zoomMul || 1) * (m.dir > 0 ? 0.85 : 1 / 0.85))); keep.zoomAt = Date.now(); paint();
+    } else { swipeNav(m.dir); wakeDots(); }
+    return;
+  }
+  if (m.t === "ui" && m.cmd === "calib") {
+    if (keep.calibEl && keep.calibEl.parentNode) keep.calibEl.parentNode.removeChild(keep.calibEl);
+    keep.calibEl = null;
+    if (isMedia && root && m.i >= 0 && m.i <= 4) {
+      // Ziel als Kreuz mit Ring: 0-3 = (a, a) ... (Einmessen etwas innen), 4 = Mitte; ohne a (alte Seitenleiste) genau in die Ecke
+      var ia = m.a != null ? +m.a : null, U0 = m.i === 4 ? 0.5 : ia == null ? null : (m.i === 1 || m.i === 2 ? 1 - ia : ia), V0 = m.i === 4 ? 0.5 : ia == null ? null : (m.i >= 2 ? 1 - ia : ia);
+      if (U0 != null) {
+        var R0 = k(3.4), lw = Math.max(2, Math.round(k(0.35))), g = box(root, U0 * AW - R0, V0 * AH - R0, 2 * R0, 2 * R0, "z-index:3001;pointer-events:none;");
+        box(g, 0, 0, 2 * R0, 2 * R0, "border-radius:50%;border:" + lw + "px solid #0a84ff;background:rgba(10,132,255,0.18);");
+        box(g, R0 - lw / 2, -R0 * 0.4, lw, R0 * 2.8, "background:#0a84ff;");
+        box(g, -R0 * 0.4, R0 - lw / 2, R0 * 2.8, lw, "background:#0a84ff;");
+        box(g, R0 - k(0.5), R0 - k(0.5), k(1), k(1), "border-radius:50%;background:#fff;");
+        keep.calibEl = g; return;
+      }
+      var cr = k(3.2), cx = (m.i === 1 || m.i === 2) ? AW - cr : cr, cyy = m.i >= 2 ? AH - cr : cr;
+      keep.calibEl = box(root, cx - cr, cyy - cr, 2 * cr, 2 * cr, "z-index:3001;pointer-events:none;border-radius:50%;background:#0a84ff;border:" + Math.max(2, Math.round(k(0.4))) + "px solid #fff;");
+    }
+    return;
+  }
+  if (m.t === "ui" && m.cmd === "overview") { keep.overview = !!m.on; if (m.on && keep.app !== "map") go("map"); paint(); return; }
+  if (m.t === "route" && (!m.id || m.arrived)) keep.overview = false;
+  if (m.t === "ui") { if (m.app === "next") step(1); else if (m.app === "prev") step(-1); else if (m.app) go(m.app); return; }
+  var now = Date.now();
+  if (m.t === "media" || m.t === "art" || m.t === "map" || m.t === "gmap" || m.t === "route" || now - lastPaint > 90) { lastPaint = now; paint(); }
+});
+if (root) {
+  go(keep.app);
+  setTimeout(function () { API.log("Oberflaeche: " + keep.app + " " + root.offsetWidth + "x" + root.offsetHeight + " @" + AX + "," + AY + " Einheit " + KU.toFixed(1) + " px"); }, 1500);
+}
+if (isMedia) API.log("Display-App (" + car + "): Bereich " + JSON.stringify(cfg.area) + (cfg.grid ? ", Raster an" : ""));
+// Video im Spiel-Display: getestet (Dez. 2026) – <video> ist da, spielt aber weder WebM (VP8/VP9) noch MP4 (H.264) ab
+// (Fehler 4, Pfad per Bild aus demselben Ordner geprueft). Eine Video-App muesste Bilder vom Server schicken.
+
+// --- Seitenleiste im Spiel (hud.html): klappt am rechten Bildschirmrand auf, wenn die Maus dorthin faehrt.
+// Eigene Umsetzung der Idee aus Mod-Loader, Aussehen wie die CabPlay-Einstellungen (helles Glas, Gruppen, Zeilen).
+// Apps fuers Auto-Display, Musik-Tasten und die Display-Einstellungen (schreibt display-config.json ueber den Server).
+if (API.name === "hud.html" && document.body) (function () {
+  var u = Math.max(0.6, H / 1080);
+  function U(v) { return Math.round(v * u); }
+  var PW = U(430), PX = W - PW - U(16), PY = U(16), PH = H - U(32), PAD = U(20), IW = PW - 2 * PAD;
+  var hud = keep.hud || (keep.hud = { open: false, car: "", files: [], app: "" });
+  keep.hudCfg = null;
+  var TXT = "color:#1c1c1e;", TXT2 = "color:rgba(60,60,67,0.6);", SEP = "background:rgba(60,60,67,0.18);";
+  var panel = null, pc = null, handle = null, mref = {}, tapLayer = null, calibEl = null;
+  // --- Touch per Maus: die vier Ecken des CorsaPlay-Bildes im Auto werden einmal angeklickt (Bildschirm-Anteile),
+  // danach rechnet eine Projektion (Quadrat -> Viereck, umgekehrt) jeden Klick in die Stelle auf dem Display um.
+  // Gilt fuer eine feste Kopfposition: Kopfbewegung/G-Kraefte verschieben das Bild etwas.
+  function sqToQuad(q) {
+    var x0 = q[0][0], y0 = q[0][1], x1 = q[1][0], y1 = q[1][1], x2 = q[2][0], y2 = q[2][1], x3 = q[3][0], y3 = q[3][1];
+    var dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+    var den = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / den, h = (dx1 * sy - sx * dy1) / den;
+    // Punkt (u, v): Ecke 0 = (0,0) oben links, 1 = (1,0), 2 = (1,1), 3 = (0,1)
+    return [x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0, g, h, 1];
+  }
+  function inv3(m) {
+    var a = m[0], b = m[1], c = m[2], d = m[3], e = m[4], f = m[5], g = m[6], h = m[7], i = m[8];
+    var A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g, det = a * A + b * B + c * C;
+    return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
+  }
+  function quadUV(q, x, y) {
+    var M = inv3(sqToQuad(q)), w = M[6] * x + M[7] * y + M[8];
+    return { u: (M[0] * x + M[1] * y + M[2]) / w, v: (M[3] * x + M[4] * y + M[5]) / w };
+  }
+  function mapQ(q, u, v) {
+    var M = sqToQuad(q), w = M[6] * u + M[7] * v + M[8];
+    return [(M[0] * u + M[1] * v + M[2]) / w, (M[3] * u + M[4] * v + M[5]) / w];
+  }
+  var CORNER = ["oben links", "oben rechts", "unten rechts", "unten links"];
+  // Einmessen: Ziele etwas innen (INSET vom Rand) statt der genauen Ecken – die Ecken sind abgerundet, verdeckt oder liegen
+  // schraeg im Bild und sind schwer genau zu treffen. Aus den 4 Klicks werden die echten Ecken hochgerechnet. Danach ein
+  // fuenfter Klick in die Mitte schiebt alles nach (Rechtsklick dort = ohne Mitte speichern).
+  // mode "center": nur die Mitte nachjustieren (vorhandene Ecken bleiben, werden verschoben)
+  var INSET = 0.1;
+  function calibrate(mode) {
+    var pts = [], q = null, onlyCenter = mode === "center";
+    if (onlyCenter) { q = carCfg(hudCfg()).touch; if (!q) return; }
+    setOpen(false);
+    if (calibEl && calibEl.parentNode) calibEl.parentNode.removeChild(calibEl);
+    calibEl = el("div", "position:absolute;left:0;top:0;width:" + W + "px;height:" + H + "px;z-index:99999;background:rgba(0,0,0,0.05);cursor:crosshair;");
+    var tb = el("div", "position:absolute;left:" + Math.round(W / 2 - U(380)) + "px;top:" + U(40) + "px;width:" + U(760) + "px;height:" + U(64) + "px;border-radius:" + U(20) + "px;" +
+      "background:rgba(28,28,30,0.88);" + FONT + "color:#fff;font-size:" + U(20) + "px;text-align:center;line-height:" + U(64) + "px;", calibEl);
+    // eigenes Fadenkreuz: das Spiel blendet den Mauszeiger aus
+    var cr = el("div", "position:absolute;left:-100px;top:0;width:" + U(30) + "px;height:" + U(30) + "px;pointer-events:none;", calibEl);
+    box(cr, U(14), 0, U(2), U(30), "background:#fff;box-shadow:0 0 2px #000;");
+    box(cr, 0, U(14), U(30), U(2), "background:#fff;box-shadow:0 0 2px #000;");
+    calibEl.addEventListener("mousemove", function (e) { cr.style.left = (e.clientX - U(15)) + "px"; cr.style.top = (e.clientY - U(15)) + "px"; });
+    function say() {
+      if (q) { tb.textContent = tr("Klick genau auf die Mitte des blauen Kreuzes im Display · Rechtsklick: " + (onlyCenter ? "abbrechen" : "ohne Mitte speichern")); API.send({ t: "display-ui", cmd: "calib", i: 4 }); return; }
+      tb.textContent = tr("Klick auf das blaue Kreuz " + CORNER[pts.length].toUpperCase() + " im Display (" + (pts.length + 1) + "/4) · Rechtsklick bricht ab");
+      API.send({ t: "display-ui", cmd: "calib", i: pts.length, a: INSET });
+    }
+    function end() { if (calibEl && calibEl.parentNode) calibEl.parentNode.removeChild(calibEl); calibEl = null; API.send({ t: "display-ui", cmd: "calib", i: -1 }); }
+    function save(qq, why) {
+      var out = qq.map(function (p) { return [Math.round(p[0] * 10000) / 10000, Math.round(p[1] * 10000) / 10000]; });
+      API.log("Touch eingemessen (" + why + "): " + JSON.stringify(out));
+      setCfg(function (cc, m) { m.touch = out; cc.touchMouse = true; });
+    }
+    calibEl.addEventListener("mousedown", function (e) {
+      if (e.stopPropagation) e.stopPropagation();
+      if (e.button === 2) {
+        end();
+        if (q && !onlyCenter) save(q, "4 Punkte"); else API.log("Einmessen abgebrochen");
+        return;
+      }
+      var p = [e.clientX / W, e.clientY / H];
+      box(calibEl, e.clientX - U(6), e.clientY - U(6), U(12), U(12), "border-radius:50%;background:#0a84ff;border:2px solid #fff;");
+      if (q) {
+        // Mitte: die eingemessene Flaeche so verschieben, dass ihre Mitte unter dem Klick liegt
+        var c = mapQ(q, 0.5, 0.5), dx = p[0] - c[0], dy = p[1] - c[1];
+        end();
+        save(q.map(function (pt) { return [pt[0] + dx, pt[1] + dy]; }), "Mitte " + Math.round(dx * W) + "/" + Math.round(dy * H) + " px");
+        return;
+      }
+      pts.push(p);
+      if (pts.length < 4) { say(); return; }
+      // die 4 Klicks liegen bei (a,a) (1-a,a) (1-a,1-a) (a,1-a): auf die echten Ecken hochrechnen
+      var e0 = -INSET / (1 - 2 * INSET), e1 = 1 - e0;
+      q = [mapQ(pts, e0, e0), mapQ(pts, e1, e0), mapQ(pts, e1, e1), mapQ(pts, e0, e1)];
+      say();
+    });
+    calibEl.addEventListener("contextmenu", function (e) { if (e.preventDefault) e.preventDefault(); });
+    say();
+  }
+  function buildTapLayer() {
+    var c = hudCfg(), q = carCfg(c).touch;
+    if (!q || c.touchMouse !== true) return;
+    var xs = q.map(function (p) { return p[0] * W; }), ys = q.map(function (p) { return p[1] * H; });
+    var L = Math.min.apply(null, xs), T = Math.min.apply(null, ys), R = Math.max.apply(null, xs), B = Math.max.apply(null, ys);
+    tapLayer = el("div", "position:absolute;z-index:99990;left:" + Math.round(L) + "px;top:" + Math.round(T) + "px;width:" + Math.round(R - L) + "px;height:" + Math.round(B - T) + "px;background:rgba(0,0,0,0.004);");
+    var pointer = c.touchPointer !== false;
+    // eigener Zeiger in der Seitenleisten-Ebene (das Spiel blendet den Windows-Zeiger aus)
+    var dot = pointer ? el("div", "position:absolute;left:-100px;top:0;width:" + U(14) + "px;height:" + U(14) + "px;border-radius:50%;pointer-events:none;" +
+      "background:rgba(255,255,255,0.9);border:2px solid rgba(0,0,0,0.6);display:none;", tapLayer) : null;
+    var cl = function (x) { return Math.round(Math.max(-0.05, Math.min(1.05, x)) * 1000) / 1000; };
+    var lastHover = 0, hideT = 0, inside = false;
+    function hover(e) {
+      var p = quadUV(q, e.clientX / W, e.clientY / H), now = Date.now();
+      inside = p.u >= -0.02 && p.u <= 1.02 && p.v >= -0.02 && p.v <= 1.02;
+      if (dot) {
+        dot.style.display = inside ? "block" : "none";
+        dot.style.left = Math.round(e.clientX - L - U(7)) + "px"; dot.style.top = Math.round(e.clientY - T - U(7)) + "px";
+        clearTimeout(hideT); hideT = setTimeout(function () { dot.style.display = "none"; }, 2500);
+      }
+      if (pointer && now - lastHover > 50) { lastHover = now; API.send({ t: "display-ui", cmd: "hover", u: cl(p.u), v: cl(p.v) }); }
+      if (down && !down.drag && (Math.abs(p.u - down.u) > 0.04 || Math.abs(p.v - down.v) > 0.04)) down.drag = true;
+    }
+    tapLayer.addEventListener("mousemove", hover);
+    // Maustaste runter merken, beim Loslassen: kurz bewegt = Tippen, waagerecht gezogen = Wischen (wie CabPlay: ab
+    // ~1/10 der Breite und deutlich mehr waagerecht als senkrecht)
+    var down = null;
+    tapLayer.addEventListener("mousedown", function (e) {
+      if (e.button === 2) return;
+      var p = quadUV(q, e.clientX / W, e.clientY / H);
+      if (p.u < -0.02 || p.u > 1.02 || p.v < -0.02 || p.v > 1.02) { down = null; return; }
+      if (e.stopPropagation) e.stopPropagation();
+      down = p;
+    });
+    function up(e) {
+      if (!down) return;
+      var p = quadUV(q, e.clientX / W, e.clientY / H), d0 = down; down = null;
+      var du = p.u - d0.u, dv = p.v - d0.v;
+      if (Math.abs(du) > 0.1 && Math.abs(du) > Math.abs(dv) * 1.2) { API.send({ t: "display-ui", cmd: "swipe", dir: du < 0 ? 1 : -1 }); return; }
+      if (d0.drag) return; // gezogen, aber kein Wischen: nichts ausloesen
+      API.send({ t: "display-ui", cmd: "tap", u: cl(d0.u), v: cl(d0.v) });
+    }
+    tapLayer.addEventListener("mouseup", up);
+    tapLayer.addEventListener("mouseleave", function (e) { if (down) up(e); if (dot) dot.style.display = "none"; });
+    // Mausrad: auf Widgets/Dashboard/Apps blaettern, auf der Karte zoomen (entscheidet das Display)
+    var lastWheel = 0;
+    function wheel(e) {
+      var now = Date.now(); if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation();
+      if (now - lastWheel < 220) return; lastWheel = now;
+      var dy = e.deltaY != null ? e.deltaY : -(e.wheelDelta || 0); if (!dy) return;
+      var p = quadUV(q, e.clientX / W, e.clientY / H);
+      API.send({ t: "display-ui", cmd: "wheel", dir: ((dy > 0) !== GAME) ? 1 : -1, u: cl(p.u), v: cl(p.v) });
+    }
+    tapLayer.addEventListener("wheel", wheel);
+  }
+  function onClick(d, fn) { d.style.cursor = "pointer"; d.addEventListener("click", function (e) { if (e && e.stopPropagation) e.stopPropagation(); fn(); }); return d; }
+  function hudCfg() { return keep.hudCfg || (keep.hudCfg = JSON.parse(JSON.stringify(API.cfg() || {}))); }
+  function carCfg(c) {
+    var d = c["default"] || {}, m = hud.car ? ((c.cars || {})[hud.car] || {}) : d;
+    return { media: m.media || d.media || "display_3.html", area: m.area || d.area || { left: 0, top: 0, width: 100, height: 100 }, mapMirror: !!(m.mapMirror || d.mapMirror), rhd: !!(m.rhd || d.rhd), touch: m.touch || null };
+  }
+  function setCfg(fn) {
+    var c = hudCfg(), cur = carCfg(c), m;
+    if (hud.car) { c.cars = c.cars || {}; m = c.cars[hud.car] || (c.cars[hud.car] = {}); }
+    else m = c["default"] || (c["default"] = {});
+    if (!m.media) m.media = cur.media;
+    if (!m.area) m.area = JSON.parse(JSON.stringify(cur.area));
+    fn(c, m);
+    API.send({ t: "display-config-set", cfg: c });
+    build();
+  }
+  function prettyCar(id) { return id ? id.replace(/^ks_/, "").replace(/_/g, " ").replace(/\b\w/g, function (s) { return s.toUpperCase(); }) : "alle Autos"; }
+
+  // Griff am Rand (zeigt, wo die Leiste ist) und Panel
+  // Neuaufbau ohne Flackern: Gameface zeichnet neue Schrift/Bilder erst im naechsten Bild -> die alte Leiste bleibt
+  // ~2 Bilder obenauf, darunter wird die neue fertig gezeichnet, dann erst kommt die alte weg
+  var oldPanels = [];
+  function build() {
+    if (panel) { panel.style.zIndex = 99997; oldPanels.push(panel); }
+    if (handle) oldPanels.push(handle);
+    if (tapLayer) oldPanels.push(tapLayer);
+    tapLayer = null;
+    build2();
+    clearTimeout(build.t);
+    build.t = setTimeout(function () {
+      oldPanels.forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); }); oldPanels = [];
+    }, 120);
+  }
+  function build2() {
+    buildTapLayer();
+    handle = el("div", "position:absolute;z-index:99995;right:" + U(4) + "px;top:" + Math.round(H / 2 - U(45)) + "px;width:" + U(7) + "px;height:" + U(90) + "px;" +
+      "border-radius:" + U(4) + "px;background:rgba(255,255,255,0.55);box-shadow:0 0 " + U(6) + "px rgba(0,0,0,0.35);display:" + (hud.open ? "none" : "block") + ";" +
+      // "Griff am Rand" aus: unsichtbar, oeffnet die Leiste aber weiter mit der Maus
+      (hudCfg().edgeHandle === false ? "opacity:0;" : ""));
+    onClick(handle, function () { setOpen(true); });
+    handle.addEventListener("mouseover", function () { setOpen(true); });
+    panel = el("div", "position:absolute;z-index:99996;overflow:hidden;" + FONT + "left:" + PX + "px;top:" + PY + "px;width:" + PW + "px;height:" + PH + "px;" +
+      "border-radius:" + U(32) + "px;background:rgba(242,242,247,0.93);border:1px solid rgba(255,255,255,0.9);box-shadow:0 " + U(10) + "px " + U(40) + "px rgba(0,0,0,0.35);" +
+      "display:" + (hud.open ? "block" : "none") + ";");
+    // Inhalt verschiebbar (Mausrad), falls er hoeher ist als die Leiste
+    pc = box(panel, 0, 0, PW, PH, "");
+    hud.scroll = hud.scroll || 0;
+    var y = PAD;
+    txt(pc, PAD, y, IW * 0.6, U(28), TXT + "font-weight:bold;", "CorsaPlay");
+    mref.conn = box(pc, PW - PAD - U(118), y + U(4), U(118), U(28), "border-radius:" + U(14) + "px;background:rgba(255,255,255,0.8);");
+    mref.connDot = box(mref.conn, U(12), U(10), U(9), U(9), "border-radius:50%;background:#ff9f0a;");
+    mref.connTxt = txt(mref.conn, U(28), U(4), U(86), U(15), TXT + "font-weight:bold;", "Demo");
+    y += U(48);
+    // Reiter wie ein iOS-Segment: Auto-Display / Navi / Einstellungen (statt einer langen Liste)
+    var TABS = [["auto", "Auto-Display"], ["nav", "Navi"], ["set", "Einstellungen"]], tab = hud.tab || "auto";
+    var seg = box(pc, PAD, y, IW, U(36), "border-radius:" + U(10) + "px;background:rgba(118,118,128,0.14);"), sw3 = (IW - U(4)) / 3;
+    TABS.forEach(function (t2, i) {
+      var on = t2[0] === tab, b = box(seg, U(2) + i * sw3, U(2), sw3, U(32), "border-radius:" + U(8) + "px;" + (on ? "background:#fff;box-shadow:0 " + U(2) + "px " + U(6) + "px rgba(0,0,0,0.12);" : ""));
+      txt(b, 0, U(8), sw3, U(16), TXT + "text-align:center;font-size:" + U(14) + "px;" + (on ? "font-weight:bold;" : ""), t2[1]);
+      if (!on) onClick(b, function () { hud.tab = t2[0]; hud.scroll = 0; build(); });
+    });
+    y += U(36) + U(16);
+    // Hinweis nach Updates (Spiel, Mod-Loader, Spieldaten): orange Karte mit dem Problem
+    var probs = [];
+    if (hud.install && hud.install.installed && hud.install.issues) probs = probs.concat(hud.install.issues);
+    if (hud.mapInfo && hud.mapInfo.stale) probs.push("Spieldaten nach einem Update nicht lesbar – die Karte ist vom letzten Stand.");
+    if (probs.length) {
+      var ph2 = U(30) + probs.length * U(36), pg2 = box(pc, PAD, y, IW, ph2, "border-radius:" + U(18) + "px;background:rgba(255,159,10,0.16);");
+      txt(pg2, U(14), U(10), IW - U(28), U(16), "color:#c46a00;font-weight:bold;", "Nach Update prüfen");
+      probs.forEach(function (p, i) { txt(pg2, U(14), U(32) + i * U(36), IW - U(28), U(34), TXT + "white-space:normal;line-height:1.3;font-size:" + U(12) + "px;", p); });
+      y += ph2 + U(14);
+    }
+    mref.navInfo = null; mref.title = null;
+    if (tab === "auto") {
+
+    // CorsaPlay ein/aus: aus = das Auto-Display zeigt wieder die Original-Anzeige des Spiels
+    var offNow = hudCfg().off === true, og = group(y, U(52));
+    txt(og, U(16), U(16), IW - U(90), U(20), TXT + "font-weight:bold;", "CorsaPlay verwenden");
+    var ot = box(og, IW - U(16) - U(50), U(11), U(50), U(30), "border-radius:" + U(15) + "px;background:" + (!offNow ? "#34c759" : "rgba(120,120,128,0.32)") + ";");
+    box(ot, !offNow ? U(22) : U(2), U(2), U(26), U(26), "border-radius:50%;background:#fff;box-shadow:0 " + U(1) + "px " + U(3) + "px rgba(0,0,0,0.25);");
+    onClick(ot, function () { setCfg(function (cc) { cc.off = !offNow; }); });
+    y += U(52) + U(14);
+    if (offNow) txt(pc, PAD, y, IW, U(34), TXT2 + "white-space:normal;line-height:1.35;font-size:" + U(13) + "px;", "Aus: Das Auto zeigt seine Original-Anzeige aus dem Spiel."), y += U(30);
+
+    // Apps fuer das Auto-Display
+    y = title("AUTO-DISPLAY", y);
+    var apps = APPS, cols = 4, cw = IW / cols, is = U(56), rowH = is + U(32);
+    var g = group(y, Math.ceil(apps.length / cols) * rowH + U(14));
+    apps.forEach(function (a, i) {
+      var cx = (i % cols) * cw + cw / 2, cy = U(10) + Math.floor(i / cols) * rowH;
+      var hit = box(g, cx - cw / 2, cy, cw, rowH, "");
+      if (a.id === "home") {
+        var hb = box(hit, (cw - is) / 2, 0, is, is, "border-radius:" + Math.round(is * 0.24) + "px;background:linear-gradient(180deg,#aeb4bf,#6e7582);box-shadow:0 " + U(3) + "px " + U(7) + "px rgba(0,0,0,0.25);");
+        for (var di = 0; di < 9; di++) box(hb, is * 0.27 + (di % 3) * is * 0.17, is * 0.27 + Math.floor(di / 3) * is * 0.17, is * 0.12, is * 0.12, "background:#fff;border-radius:" + U(2) + "px;");
+      } else icon(hit, a.id, (cw - is) / 2, 0, is);
+      txt(hit, 0, is + U(5), cw, U(14), (hud.app === a.id ? "color:#0a84ff;font-weight:bold;" : TXT) + "text-align:center;", appName(a.id) || a.name);
+      onClick(hit, function () { hud.app = a.id; API.send({ t: "display-ui", app: a.id }); build(); });
+    });
+    y += Math.ceil(apps.length / cols) * rowH + U(14) + U(8);
+    // Seiten wie Wischen in CarPlay: Home / Dashboard / Widgets
+    var pg = group(y, U(46)), pw = (IW - U(32)) / 3;
+    [["widgets", "Widgets"], ["dash", "Dashboard"], ["home", "Apps"]].forEach(function (p, i) {
+      var on = hud.app === p[0], b = box(pg, U(16) + i * pw + U(3), U(7), pw - U(6), U(32), "border-radius:" + U(16) + "px;background:" + (on ? "#0a84ff" : "rgba(120,120,128,0.14)") + ";");
+      txt(b, 0, U(8), pw - U(6), U(16), (on ? "color:#fff;" : TXT) + "text-align:center;font-weight:bold;", p[1]);
+      onClick(b, function () { hud.app = p[0]; API.send({ t: "display-ui", app: p[0] }); build(); });
+    });
+    y += U(46) + U(16);
+
+    // Musik
+    y = title("JETZT LÄUFT", y);
+    var mg = group(y, U(112)), cs = U(80);
+    mref.cover = box(mg, U(16), U(16), cs, cs, "border-radius:" + U(12) + "px;background-color:#d1d1d6;background-size:cover;background-position:center;");
+    var tx = U(16) + cs + U(14), tw = IW - tx - U(14);
+    mref.title = txt(mg, tx, U(16), tw, U(18), TXT + "font-weight:bold;");
+    mref.artist = txt(mg, tx, U(40), tw, U(15), TXT2);
+    var bw = tw / 3;
+    [["previous", -1], ["toggle", 0], ["next", 1]].forEach(function (b, i) {
+      var hit = box(mg, tx + i * bw, U(64), bw, U(38), "border-radius:" + U(19) + "px;");
+      onClick(hit, function () { API.send({ t: "media", cmd: b[0] }); });
+    });
+    mref.tp = transport(mg, tx + tw / 2, U(83), U(20), "#1c1c1e", bw);
+    // duenne Fortschrittslinie unten in der Karte (Spotify-Gruen bei Spotify)
+    mref.pbBg = box(mg, U(16), U(104), IW - U(32), U(3), "border-radius:" + U(2) + "px;background:rgba(60,60,67,0.14);");
+    mref.pb = box(mref.pbBg, 0, 0, 0, U(3), "border-radius:" + U(2) + "px;background:#1c1c1e;");
+    mref.pbW = IW - U(32);
+    y += U(112) + U(16);
+    }
+    if (tab === "nav") {
+
+    // Navi: Ziele aus den Spieldaten (Eifel), nach Art sortiert; Tippen startet die Route, ohne Abbiegehinweise
+    y = title("NAVI · EIFEL", y);
+    var NV = hud.nav, NRH = U(42);
+    if (!NV || !NV.ready || !NV.pois.length) {
+      var ng0 = group(y, U(58));
+      txt(ng0, U(16), U(19), IW - U(32), U(18), TXT2, NV ? "Karte aus den Spieldaten nicht verfügbar" : "Karte wird geladen …");
+      y += U(58) + U(16);
+    } else {
+      var NC = [["meet", "Treffpunkte"], ["gas", "Tankstellen"], ["garage", "Garagen"], ["label", "Orte"], ["landmark", "Sehenswertes"], ["restaurant", "Restaurants"], ["hotel", "Hotels"]];
+      var nci = 0; NC.forEach(function (x, i) { if (x[0] === hud.navCat) nci = i; });
+      var items = NV.pois.filter(function (p) { return p[1] === NC[nci][0] || (NC[nci][0] === "landmark" && p[1] === "statue"); })
+        .sort(function (a, b) { return a[2] < b[2] ? -1 : 1; });
+      var destP = null, byId = {}; NV.pois.forEach(function (p) { byId[p[0]] = p; if (p[0] === NV.dest) destP = p; });
+      // Schnell: Tankstelle in der Naehe, Favoriten (Stern), zuletzt gewaehlte Ziele
+      var hc = hudCfg(), favs = (hc.navFavs || []).filter(function (id) { return byId[id]; });
+      var recent = (hc.navRecent || []).filter(function (id) { return byId[id] && favs.indexOf(id) < 0; }).slice(0, 3);
+      var star = function (grp, ry, id) {
+        var on = favs.indexOf(id) >= 0, sb2 = box(grp, IW - U(16) - U(40), ry + (NRH - U(30)) / 2, U(40), U(30), "border-radius:" + U(15) + "px;background:" + (on ? "rgba(255,204,0,0.22)" : "rgba(120,120,128,0.12)") + ";");
+        starShape(sb2, (U(40) - U(17)) / 2, (U(30) - U(17)) / 2 - U(0.5), U(17), on ? "#ff9f0a" : "rgba(60,60,67,0.32)");
+        onClick(sb2, function () { setCfg(function (cc) { var f = (cc.navFavs || []).filter(function (x) { return x !== id; }); if (!on) f.unshift(id); cc.navFavs = f.slice(0, 8); }); });
+      };
+      var qn = 1 + favs.length + recent.length, qg = group(y, qn * NRH), qr = 0;
+      var qrow = function (label, sub) { var ry = qr * NRH; if (qr) box(qg, U(16), ry, IW - U(16), 1, SEP); txt(qg, U(16), ry + (NRH - U(21)) / 2, IW - U(140), U(18), TXT, label);
+        if (sub) txt(qg, IW - U(16) - U(40) - U(90), ry + (NRH - U(17)) / 2, U(84), U(14), TXT2 + "text-align:right;font-size:" + U(12) + "px;", sub); qr++; return ry; };
+      var gy = qrow("Tankstelle in der Nähe");
+      var gb2 = box(qg, IW - U(16) - U(96), gy + (NRH - U(30)) / 2, U(96), U(30), "border-radius:" + U(15) + "px;background:rgba(10,132,255,0.14);");
+      txt(gb2, 0, U(6), U(96), U(16), "color:#0a84ff;text-align:center;font-weight:bold;", "Los");
+      onClick(gb2, function () { API.send({ t: "nav-nearest", cat: "gas" }); });
+      favs.concat(recent).forEach(function (id, i) {
+        var p = byId[id], ry = qrow(p[2], i < favs.length ? "Favorit" : "Zuletzt");
+        var hit = box(qg, 0, ry, IW - U(60), NRH, ""); onClick(hit, function () { API.send({ t: "nav-dest", id: id }); });
+        star(qg, ry, id);
+      });
+      y += qn * NRH + U(16);
+      var nExtra = destP ? 1 : 0, ng = group(y, (2 + nExtra + items.length) * NRH), nr = 0; hc = hudCfg();
+      var nrow = function (label, bold) { var ry = nr * NRH; if (nr) box(ng, U(16), ry, IW - U(16), 1, SEP); var tt = txt(ng, U(16), ry + (NRH - U(21)) / 2, IW - U(140), U(18), (bold ? "font-weight:bold;" : "") + TXT, label); nr++; return { y: ry, t: tt }; };
+      var d0 = nrow(destP ? destP[2] : "Kein Ziel", true);
+      if (destP) {
+        d0.t.style.color = "#0a84ff"; d0.t.style.top = (d0.y + U(5)) + "px";
+        // Restweg und Ankunft wie in der ETA-Karte
+        mref.navInfo = txt(ng, U(16), d0.y + U(23), IW - U(140), U(14), TXT2 + "font-size:" + U(12) + "px;");
+        var eb = box(ng, IW - U(16) - U(96), d0.y + (NRH - U(30)) / 2, U(96), U(30), "border-radius:" + U(15) + "px;background:rgba(255,59,48,0.14);");
+        txt(eb, 0, U(6), U(96), U(16), "color:#ff3b30;text-align:center;font-weight:bold;", "Beenden");
+        onClick(eb, function () { API.send({ t: "nav-dest", id: null }); });
+        // Routenuebersicht auf dem Auto-Display ein/aus (wie "Übersicht" in Apple Karten)
+        var ovOn = !!keep.overview, o1 = nrow("Routenübersicht");
+        var ob = box(ng, IW - U(16) - U(96), o1.y + (NRH - U(30)) / 2, U(96), U(30), "border-radius:" + U(15) + "px;background:" + (ovOn ? "#0a84ff" : "rgba(10,132,255,0.14)") + ";");
+        txt(ob, 0, U(6), U(96), U(16), "color:" + (ovOn ? "#fff" : "#0a84ff") + ";text-align:center;font-weight:bold;", ovOn ? "Zurück" : "Anzeigen");
+        onClick(ob, function () { keep.overview = !ovOn; API.send({ t: "display-ui", cmd: "overview", on: !ovOn }); build(); });
+      }
+      var c1 = nrow("Art");
+      var cb = box(ng, IW - U(16) - U(186), c1.y + (NRH - U(30)) / 2, U(186), U(30), "border-radius:" + U(15) + "px;background:rgba(120,120,128,0.16);");
+      txt(cb, U(12), U(6), U(150), U(16), TXT + "text-align:right;font-weight:bold;", NC[nci][1] + "  ›");
+      onClick(cb, function () { hud.navCat = NC[(nci + 1) % NC.length][0]; build(); });
+      items.forEach(function (p) {
+        var it = nrow(p[2]); if (p[0] === NV.dest) it.t.style.color = "#0a84ff";
+        var hit = box(ng, 0, it.y, IW - U(60), NRH, "");
+        star(ng, it.y, p[0]);
+        onClick(hit, function () { API.send({ t: "nav-dest", id: p[0] }); });
+      });
+      y += (2 + nExtra + items.length) * NRH + U(16);
+    }
+    }
+    if (tab === "set") {
+
+    // Einstellungen wie CabPlay, in Abschnitte gegliedert: Darstellung, Karte, Dashboard, Lenkrad, Bildschirm (je Auto)
+    var c = hudCfg(), cur = carCfg(c), RH = U(46), sg = null, r = 0, secN = 0;
+    function sec(t, n) { if (sg) y += secN * RH + U(18); y = title(t, y); sg = group(y, n * RH); r = 0; secN = n; }
+    function row(label) { var ry = r * RH; if (r) box(sg, U(16), ry, IW - U(16), 1, SEP); txt(sg, U(16), ry + (RH - U(23)) / 2, IW * 0.5, U(18), TXT, label); r++; return ry; }
+    function stepper(ry, val, minus, plus) {
+      var bx = IW - U(16) - U(36);
+      [[bx, "+", plus], [bx - U(36) - U(78), "−", minus]].forEach(function (b) {
+        var d = box(sg, b[0], ry + (RH - U(32)) / 2, U(36), U(32), "border-radius:" + U(16) + "px;background:rgba(120,120,128,0.16);");
+        txt(d, 0, U(2), U(36), U(22), TXT + "text-align:center;font-weight:bold;", b[1]);
+        onClick(d, b[2]);
+      });
+      txt(sg, bx - U(78), ry + (RH - U(23)) / 2, U(78), U(17), TXT + "text-align:center;font-weight:bold;", val);
+    }
+    function sw(ry, on, fn) {
+      var t = box(sg, IW - U(16) - U(50), ry + (RH - U(30)) / 2, U(50), U(30), "border-radius:" + U(15) + "px;background:" + (on ? "#34c759" : "rgba(120,120,128,0.32)") + ";");
+      box(t, on ? U(22) : U(2), U(2), U(26), U(26), "border-radius:50%;background:#fff;box-shadow:0 " + U(1) + "px " + U(3) + "px rgba(0,0,0,0.25);");
+      onClick(t, fn);
+    }
+    // Pille, die beim Tippen den naechsten Wert nimmt
+    function cycle(label, list, curv, key) {
+      var i0 = 0; list.forEach(function (x, i) { if (x[0] === curv) i0 = i; });
+      var yy = row(label), bb = box(sg, IW - U(16) - U(186), yy + (RH - U(32)) / 2, U(186), U(32), "border-radius:" + U(16) + "px;background:rgba(120,120,128,0.16);");
+      txt(bb, U(12), U(7), U(150), U(16), TXT + "text-align:right;font-weight:bold;", list[i0][1] + "  ›");
+      onClick(bb, function () { setCfg(function (cc) { cc[key] = list[(i0 + 1) % list.length][0]; }); });
+    }
+    var tg2 = function (label, key, defOn) { var on = defOn ? c[key] !== false : c[key] === true; sw(row(label), on, function () { setCfg(function (cc) { cc[key] = !on; }); }); };
+    // Darstellung (fuer alle Autos)
+    sec("DARSTELLUNG", 9);
+    cycle("Sprache", [["en", "English"], ["de", "Deutsch"]], c.lang === "de" ? "de" : "en", "lang");
+    cycle("Hell / Dunkel", [["auto", "Nach Uhrzeit"], ["lights", "Nach Scheinwerfer"], ["light", "Hell"], ["dark", "Dunkel"]], c.theme || (c["default"] || {}).theme || "auto", "theme");
+    cycle("Symbole", [["color", "Farbig"], ["dark", "Dunkel"], ["clear", "Klar"]], c.iconStyle || "color", "iconStyle");
+    cycle("Hintergrund", (hud.wallpapers && hud.wallpapers.length ? hud.wallpapers : [["blue", "Blau"]]), c.wallpaper || "blue", "wallpaper");
+    cycle("Seitenleiste", [["auto", "Automatisch"], ["left", "Links"], ["right", "Rechts"], ["bottom", "Unten"]], c.sidebar || "auto", "sidebar");
+    var br = Math.max(30, Math.min(100, +c.brightness || 100));
+    stepper(row("Helligkeit"), br + " %", function () { setCfg(function (cc) { cc.brightness = Math.max(30, br - 10); }); }, function () { setCfg(function (cc) { cc.brightness = Math.min(100, br + 10); }); });
+    tg2("Nachts dunkler", "nightDim", false);
+    tg2("Griff am Rand", "edgeHandle", true);
+    tg2("Fahrmodus zeigen", "modePopup", true);
+    // Karte
+    sec("KARTE", 9);
+    cycle("Zoom", [["auto", "Automatisch"], ["near", "Nah"], ["mid", "Mittel"], ["far", "Weit"]], c.mapZoom || "auto", "mapZoom");
+    cycle("Stil", [["apple", "Apple Karten"], ["google", "Google Maps"]], c.mapStyle || "apple", "mapStyle");
+    cycle("Farbe", [["auto", "Wie Darstellung"], ["light", "Hell"], ["dark", "Dunkel"]], c.mapTheme || "auto", "mapTheme");
+    tg2("3D", "map3d", true);
+    tg2("Andere Fahrzeuge", "otherCars", false);
+    tg2("Warnton bei zu schnell", "speedWarn", false);
+    tg2("Kurvenhinweise", "trackTurns", true);
+    tg2("Sektoren & Bremspunkte", "trackMarks", false);
+    sw(row("Spiegeln"), cur.mapMirror, function () { setCfg(function (cc, m) { m.mapMirror = !cur.mapMirror; }); });
+    // Widgets (die zwei kleinen Kacheln auf der Seite Widgets/Dashboard)
+    sec("WIDGETS", 2);
+    var WG = [["clock", "Uhr"], ["fuel", "Tank"], ["laps", "Runde & Sektoren"], ["cal", "Termine"], ["music", "Jetzt läuft"]];
+    cycle("Widget links", WG, c.widgetL || "clock", "widgetL");
+    cycle("Widget rechts", WG, c.widgetR || "fuel", "widgetR");
+    // Lenkrad: "Display Page Cycle" schaltet im Spiel auch den Tacho um -> nur auf Wunsch
+    sec("LENKRAD", 1);
+    tg2("Taste wechselt App", "pageCycle", false);
+    // Touch per Maus: Klick aufs Auto-Display (nach dem Einmessen der vier Ecken, je Auto)
+    sec("TOUCH PER MAUS", cur.touch ? 4 : 3);
+    tg2("Klicks aufs Display", "touchMouse", false);
+    tg2("Zeiger anzeigen", "touchPointer", true);
+    function startBtn(label, fn) {
+      var cy2 = row(label);
+      var cb = box(sg, IW - U(16) - U(110), cy2 + (RH - U(32)) / 2, U(110), U(32), "border-radius:" + U(16) + "px;background:rgba(10,132,255,0.14);");
+      txt(cb, 0, U(7), U(110), U(16), "color:#0a84ff;text-align:center;font-weight:bold;", "Start");
+      onClick(cb, fn);
+    }
+    startBtn(cur.touch ? "Neu einmessen" : "Einmessen", function () { calibrate(); });
+    if (cur.touch) startBtn("Mitte nachjustieren", function () { calibrate("center"); });
+    // Bildschirm (je Auto): welche Display-Seite CorsaPlay zeigt und welcher Bereich davon
+    // Bereich in Prozent nur auf Wunsch aufklappen (braucht man nur einmal je Auto)
+    var areaOpen = !!hud.areaOpen;
+    sec("BILDSCHIRM · " + prettyCar(hud.car).toUpperCase(), areaOpen ? 9 : 3);
+    sw(row("Rechtslenker"), cur.rhd, function () { setCfg(function (cc, m) { m.rhd = !cur.rhd; }); });
+    var files = hud.files.length ? hud.files : [cur.media], fi = Math.max(0, files.indexOf(cur.media));
+    stepper(row("Display"), cur.media.replace(".html", "").replace("display", "Disp."),
+      function () { setCfg(function (cc, m) { m.media = files[(fi - 1 + files.length) % files.length]; }); },
+      function () { setCfg(function (cc, m) { m.media = files[(fi + 1) % files.length]; }); });
+    sw(row("Bereich anpassen"), areaOpen, function () { hud.areaOpen = !areaOpen; build(); });
+    if (areaOpen) {
+    [["left", "Links"], ["top", "Oben"], ["width", "Breite"], ["height", "Höhe"]].forEach(function (p) {
+      var v = cur.area[p[0]];
+      function chg(dv) {
+        return function () {
+          setCfg(function (cc, m) {
+            var a = m.area, nv = Math.round((a[p[0]] + dv) * 10) / 10;
+            var lim = p[0] === "left" ? 100 - a.width : p[0] === "top" ? 100 - a.height : p[0] === "width" ? 100 - a.left : 100 - a.top;
+            a[p[0]] = Math.max(p[0] === "width" || p[0] === "height" ? 5 : 0, Math.min(lim, nv));
+          });
+        };
+      }
+      stepper(row(p[1]), String(v).replace(".", DEC) + " %", chg(-1), chg(1));
+    });
+    var fy = row("Ganze Seite");
+    var fb = box(sg, IW - U(16) - U(110), fy + (RH - U(32)) / 2, U(110), U(32), "border-radius:" + U(16) + "px;background:rgba(10,132,255,0.14);");
+    txt(fb, 0, U(7), U(110), U(16), "color:#0a84ff;text-align:center;font-weight:bold;", "Übernehmen");
+    onClick(fb, function () { setCfg(function (cc, m) { m.area = { left: 0, top: 0, width: 100, height: 100 }; }); });
+    var gridOn = !!(c.setup && c.setup.grid && (!c.setup.car || c.setup.car === hud.car));
+    sw(row("Raster zum Einstellen"), gridOn, function () { setCfg(function (cc) { cc.setup = { car: hud.car, grid: !gridOn }; }); });
+    }
+    y += secN * RH + U(12);
+    }
+    var hint = txt(pc, PAD, y, IW, U(13), TXT2 + "white-space:normal;line-height:1.35;", "Maus vom Rand weg schließt die Leiste. Ein Ziel aus der Spielkarte (M) übernimmt CorsaPlay automatisch.");
+    hint.style.height = U(40) + "px";
+    var full = y + U(84);
+    pc.style.height = full + "px";
+    var maxS = Math.max(0, full - PH);
+    hud.scroll = Math.min(hud.scroll, maxS); pc.style.top = -hud.scroll + "px";
+    panel.addEventListener("wheel", function (e) { hud.scroll = Math.max(0, Math.min(maxS, hud.scroll + ((e.deltaY > 0) !== GAME ? U(60) : -U(60)))); pc.style.top = -hud.scroll + "px"; if (e.preventDefault) e.preventDefault(); });
+    paintHud();
+  }
+  function title(t, y) { txt(pc, PAD + U(16), y, IW, U(13), TXT2 + "font-weight:bold;letter-spacing:" + U(0.6) + "px;", t); return y + U(22); }
+  function group(y, h) { return box(pc, PAD, y, IW, h, "border-radius:" + U(22) + "px;background:rgba(255,255,255,0.8);overflow:hidden;"); }
+
+  function paintHud() {
+    if (!mref.connDot) return;
+    var m = API.shared.music, t = API.shared.telemetry, live = t && t.source === "acevo";
+    mref.connDot.style.background = live ? "#34c759" : "#ff9f0a";
+    mref.connTxt.textContent = tr(live ? "AC EVO" : (t ? "Demo" : "getrennt"));
+    if (mref.navInfo) {
+      var lf = t && t.pos ? routeLeft(t.pos) : null;
+      if (lf == null) mref.navInfo.textContent = tr("Route wird berechnet …");
+      else {
+        var mins = Math.max(1, Math.round(lf / ((typeof NAVV !== "undefined" && NAVV.v > 5 ? NAVV.v : 60) / 3.6) / 60)), at = new Date(Date.now() + mins * 60000);
+        mref.navInfo.textContent = tr(fmtDist(lf) + " · " + mins + " Min. · Ankunft " + at.getHours() + ":" + ("0" + at.getMinutes()).slice(-2));
+      }
+    }
+    if (!mref.title) return;
+    if (mref.pb) {
+      var dur = m && m.durationMs || 0, f = dur > 0 ? Math.min(1, musicPos(m) / dur) : 0;
+      mref.pb.style.width = Math.round(f * mref.pbW) + "px"; mref.pb.style.background = isSpotify() ? "#1db954" : "#1c1c1e";
+    }
+    setCover(mref.cover);
+    if (!m || !m.available) { mref.title.textContent = tr("Keine Wiedergabe"); mref.artist.textContent = tr("Spotify starten"); }
+    else { fitT(mref.title, m.title); fitT(mref.artist, m.artist); }
+    var pl = !!(m && m.playing);
+    mref.tp.play.style.display = pl ? "none" : "block"; mref.tp.pause.style.display = pl ? "block" : "none";
+  }
+
+  var closeT = 0, seenMove = false;
+  function setOpen(o) {
+    clearTimeout(closeT);
+    if (hud.open === o) return;
+    hud.open = o;
+    if (panel) panel.style.display = o ? "block" : "none";
+    if (handle) handle.style.display = o ? "none" : "block";
+    if (o) API.log("HUD-Leiste offen");
+  }
+  function onMove(e) {
+    var x = e.clientX, yy = e.clientY;
+    if (!seenMove) { seenMove = true; API.log("HUD-Leiste: Maus erkannt bei " + x + "," + yy); }
+    if (x >= W - Math.max(6, U(10))) setOpen(true);
+    else if (hud.open && x < PX - U(50)) { clearTimeout(closeT); closeT = setTimeout(function () { setOpen(false); }, 450); }
+    else if (hud.open) clearTimeout(closeT);
+  }
+  document.addEventListener("mousemove", onMove);
+  nodes.push({ parentNode: { removeChild: function () { document.removeEventListener("mousemove", onMove); } } });
+
+  var lastHud = 0;
+  API.on(function (m) {
+    if (m.t === "display-config") { keep.hudCfg = null; build(); return; }
+    if (m.t === "icons") { build(); return; }
+    if (m.t === "ui" && m.cmd === "overview") { if (!!keep.overview !== !!m.on) { keep.overview = !!m.on; } if (hud.tab === "nav") build(); return; } // echte Symbole (wie auf dem Display) statt der gezeichneten Ersatzsymbole
+    if (m.t === "displays") {
+      var list = m.list || [], carSeen = "", files = {};
+      list.forEach(function (d) { if (d.car && !carSeen) carSeen = d.car; });
+      list.forEach(function (d) { if (d.car === carSeen && /^display/.test(d.file)) files[d.file] = 1; });
+      var fl = Object.keys(files).sort();
+      if (m.nav) { var nk = JSON.stringify([m.nav.ready, m.nav.dest, m.nav.pois.length]); if (nk !== hud.navk) { hud.navk = nk; hud.nav = m.nav; build(); } }
+      // Update-Check vom Server: Probleme oben in der Leiste zeigen
+      var ik = JSON.stringify([m.install, m.mapInfo]); if (ik !== hud.ik) { hud.ik = ik; hud.install = m.install; hud.mapInfo = m.mapInfo; build(); }
+      if (m.wallpapers) { var wk = JSON.stringify(m.wallpapers); if (wk !== hud.wpk) { hud.wpk = wk; hud.wallpapers = m.wallpapers; build(); } }
+      if (carSeen !== hud.car || fl.join() !== hud.files.join()) { hud.car = carSeen; hud.files = fl; keep.hudCfg = null; build(); }
+      return;
+    }
+    var now = Date.now();
+    if (m.t === "media" || m.t === "art" || now - lastHud > 500) { lastHud = now; paintHud(); }
+  });
+  build();
+  API.send({ t: "displays" });
+  API.log("HUD-Leiste bereit (" + W + "x" + H + ", Auto " + (hud.car || "?") + ")");
+})();
+
+// --- HUD (hud.html): wie zeigt das Spiel seine Minimap? Ereignisse, Datenmodelle und Kachel-Elemente mitschreiben ---
+if (API.name === "hud.html" && !window.__hudProbe) {
+  window.__hudProbe = true;
+  var J = function (v, n) { try { return String(JSON.stringify(v)).slice(0, n || 1500); } catch (e) { return String(v); } };
+  setTimeout(function () {
+    var L = window.__corsaplayLog || [], names = [];
+    L.forEach(function (x) { if (x.indexOf("on ") === 0) names.push(x.slice(3)); });
+    API.log("HUD Ereignisse (" + names.length + "): " + names.join(" "));
+    L.forEach(function (x) { if (x.indexOf("ev ") === 0 && /map|chart|radar|track|nav|pos|coord/i.test(x)) API.log("HUD " + x); });
+    var keys = [];
+    for (var kk in window) { try { if (/^model|map|chart|track|radar/i.test(kk) && window[kk] && typeof window[kk] === "object") keys.push(kk); } catch (e) {} }
+    API.log("HUD Globale: " + keys.join(" "));
+    keys.forEach(function (kk) { API.log("HUD Modell " + kk + " = " + J(window[kk], 2500)); });
+    // Ereignisse mit Karten-Bezug vollstaendig mitlesen (je 3 Mal)
+    names.filter(function (n) { return /map|chart|radar|track|nav|pos|coord|world/i.test(n); }).forEach(function (n) {
+      var c = 0;
+      try { window.engine.on(n, function () { if (c++ < 3) API.log("HUD ev " + n + " " + J(Array.prototype.slice.call(arguments), 3000)); }); } catch (e) {}
+    });
+  }, 8000);
+  // Kachel-Elemente: wo und wie gross setzt das HUD die Karte? (3 Proben im Abstand von 15 s)
+  var probeN = 0, hudTiles = function () {
+    var all = document.getElementsByTagName("*"), out = [], par = null;
+    for (var i = 0; i < all.length && out.length < 12; i++) {
+      var e = all[i], src = (e.getAttribute && (e.getAttribute("src") || "")) + " " + (e.style ? e.style.backgroundImage || "" : "");
+      if (/chart|roads_/.test(src)) { out.push(e.tagName + " " + src.replace(/.*roads_/, "roads_").slice(0, 40) + " style=" + (e.getAttribute("style") || "").slice(0, 300)); par = par || e.parentNode; }
+    }
+    var t = API.shared.telemetry, P = t && t.pos;
+    API.log("HUD Kacheln (Pos " + (P ? P.x + "," + P.z : "?") + "): " + out.join(" | "));
+    if (par) API.log("HUD Karten-Container: " + String(par.outerHTML || "").slice(0, 2500));
+    if (par && par.parentNode) API.log("HUD Karten-Eltern: " + String((par.parentNode.getAttribute && par.parentNode.getAttribute("style")) || "") + " class=" + par.parentNode.className);
+    if (++probeN < 4) setTimeout(hudTiles, 15000);
+  };
+  setTimeout(hudTiles, 10000);
+}
+
+// --- HUD: Ziel aus der Spielkarte (M) uebernehmen. Das Spiel meldet es in ModelUIFreeRoamState.navigation:
+// state "OnRoute", destination_name = POI-Kennung (wie in unseren Spieldaten, z. B. poi_gas_nordschleife) und die Route
+// als SVG in Weltkoordinaten (x z). Bei Aenderung an den Server: id, Name und beide Enden der Route (fuer freie Ziele).
+if (API.name === "hud.html") {
+  if (window.__gameNavT) clearInterval(window.__gameNavT);
+  var gnLast = null;
+  window.__gameNavT = setInterval(function () {
+    var fr = window.ModelUIFreeRoamState, nv = null;
+    try { nv = fr && fr.navigation; } catch (e) {}
+    var on = !!(nv && nv.state === "OnRoute" && nv.svg_content), id = "", name = "", ends = null;
+    if (on) {
+      id = String(nv.destination_name || ""); try { name = String(nv.poi && nv.poi.name || ""); } catch (e) {}
+      var d = /\sd="([^"]+)"/.exec(String(nv.svg_content)), nums = d ? d[1].match(/-?\d+(\.\d+)?/g) : null;
+      if (nums && nums.length >= 4) ends = [+nums[0], +nums[1], +nums[nums.length - 2], +nums[nums.length - 1]];
+    }
+    var key = on ? id + "|" + name + "|" + (ends ? Math.round(ends[2]) + "," + Math.round(ends[3]) : "") : "off";
+    if (key === gnLast) return;
+    gnLast = key;
+    API.send({ t: "game-nav", on: on, id: id, name: name, ends: ends });
+  }, 1000);
+  nodes.push({ parentNode: { removeChild: function () { clearInterval(window.__gameNavT); } } });
+}
+
+// --- Test (einmalig): welche Kartenkacheln des Spiels gibt es, wie gross sind sie, laedt Gameface sie hier? ---
+if (isMedia && !window.__chartProbe) {
+  window.__chartProbe = true;
+  var probeRes = [], probeImgs = [];
+  [0, 1, 2, 3].forEach(function (lv) {
+    for (var q = 0; q < 26; q++) {
+      [[q, 8 >> lv], [8 >> lv, q]].forEach(function (xy) {
+        var im = document.createElement("img");
+        im.style.cssText = "position:absolute;left:-5000px;top:0;width:8px;height:8px;";
+        im.__k = lv + "_" + xy[0] + "_" + xy[1];
+        im.onload = function () { probeRes.push(this.__k + "=" + (this.naturalWidth || "?") + "x" + (this.naturalHeight || "?")); };
+        im.src = "coui://uiresources/content/tracks/eifel/generated/chart/roads_" + im.__k + ".texture";
+        document.body.appendChild(im); probeImgs.push(im);
+      });
+    }
+  });
+  setTimeout(function () {
+    var u = {}; probeRes.forEach(function (r) { u[r] = 1; });
+    API.log("Kacheln geladen: " + Object.keys(u).sort().join(" "));
+    probeImgs.forEach(function (im) { if (im.parentNode) im.parentNode.removeChild(im); });
+  }, 6000);
+}
+
+keep.dbg = { turnArrow: function () { return turnArrow.apply(null, arguments); }, box: function () { return box.apply(null, arguments); } }; // fuer Tests in der Vorschau
+return {
+  destroy: function () {
+    for (var i = 0; i < nodes.length; i++) if (nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]);
+    nodes = [];
+  }
+};

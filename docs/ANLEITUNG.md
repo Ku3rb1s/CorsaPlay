@@ -1,0 +1,153 @@
+# CorsaPlay-Anleitung
+
+[English](GUIDE.md) · Deutsch · [FAQ](FAQ.de.md) · [Zur Startseite](../README.de.md)
+
+## Inhalt
+
+1. [Installieren](#1-installieren)
+2. [Erste Fahrt](#2-erste-fahrt)
+3. [Die Seitenleiste](#3-die-seitenleiste)
+4. [Display deines Autos einstellen](#4-display-deines-autos-einstellen)
+5. [Touch per Maus](#5-touch-per-maus)
+6. [Navi (Eifel)](#6-navi-eifel)
+7. [Rennstrecken und Rundenzeiten](#7-rennstrecken-und-rundenzeiten)
+8. [Musik](#8-musik)
+9. [Kalender](#9-kalender)
+10. [Das Symbol neben der Uhr](#10-das-symbol-neben-der-uhr)
+11. [Updates und Deinstallieren](#11-updates-und-deinstallieren)
+
+## 1. Installieren
+
+**Du brauchst:** Windows 10 oder 11 (64 Bit) und Assetto Corsa EVO über Steam. Sonst nichts, Node.js ist dabei.
+
+1. AC EVO beenden.
+2. `CorsaPlay-Setup-<Version>.exe` von den [Releases](../../../releases/latest) laden und starten. Keine Adminrechte nötig; CorsaPlay landet in `%LOCALAPPDATA%\Programs\CorsaPlay`.
+3. Optionen:
+   - **CorsaPlay ins Spiel einbinden** (empfohlen): kopiert `version.dll` in den AC-EVO-Ordner und zwei Skripte samt Schrift nach `Gespeicherte Spiele\ACE\mods\uiresources`. Mit Mod-Loader ergänzt CorsaPlay außerdem eine Zeile in dessen In-Game-Loader.
+   - **Mit Windows starten**: CorsaPlay wartet unauffällig neben der Uhr und startet seinen Server, sobald AC EVO läuft.
+   - **Verknüpfung auf dem Desktop**.
+4. Am Ende **CorsaPlay jetzt starten** anhaken.
+
+**Ohne Installation:** `CorsaPlay-<Version>.zip` laden, in einen festen Ordner entpacken und `CorsaPlay.exe` doppelklicken. Beim ersten Start fragt es, ob es ins Spiel eingebunden werden soll.
+
+Das Setup findet das Spiel über Steam. Liegt AC EVO an einem ungewöhnlichen Ort: in PowerShell `tools\install-test.ps1 -GameDir "D:\Spiele\Assetto Corsa EVO"` ausführen.
+
+## 2. Erste Fahrt
+
+AC EVO starten und in ein Auto mit Mitteldisplay steigen, Cockpit-Sicht. Auf dem Display erscheint kurz das Startlogo, dann das Dashboard:
+
+![Dashboard](bilder/de/dashboard-dark.png)
+
+- **Links:** das Dock mit Uhrzeit, Empfang und deinen Apps. Das Raster unten öffnet den Home-Bildschirm. Im Rechtslenker Seitenleiste → Einstellungen → **Bildschirm** → **Rechtslenker** einschalten (wird je Auto gemerkt), dann sitzt das Dock rechts auf der Fahrerseite. Hochkante Displays haben es unten.
+- **Dashboard:** Karte, Fahrzeug-Kachel (Gang, Tempo, Tank, Drehzahl) und Musik.
+- **Seiten:** vom Dashboard nach rechts wischen = **Widgets**, nach links = **Home-Bildschirm** mit allen Apps. Die Punkte unten zeigen, wo du bist.
+
+| Home-Bildschirm | Widgets |
+|---|---|
+| ![Home](bilder/de/home.png) | ![Widgets](bilder/de/widgets.png) |
+
+**Apps:** Karten, Musik, Fahrzeug, Runden, Kalender und Display aus (dunkel mit Uhr und Tank).
+
+## 3. Die Seitenleiste
+
+Im Spiel die Maus an den **rechten Bildschirmrand** bewegen. Die CorsaPlay-Leiste gleitet herein, Maus weg schließt sie. Drei Reiter:
+
+- **Auto-Display:** CorsaPlay für dieses Auto an/aus, Apps öffnen, Widgets / Dashboard / Apps, Musiktasten.
+- **Navi:** Ziele in der Eifel (siehe [6](#6-navi-eifel)).
+- **Einstellungen:**
+  - *Darstellung:* Sprache (Deutsch/English), hell/dunkel/automatisch, Symbole, Hintergrund, Seitenleiste, Helligkeit, nachts dunkler, Griff am Rand, Fahrmodus zeigen.
+  - *Karte:* Zoom, Stil, Farbe, 3D, andere Fahrzeuge, Warnton bei zu schnell, Kurvenhinweise, Sektoren & Bremspunkte, Spiegeln.
+  - *Widgets:* welches Widget links und rechts steht (Uhr, Tank, Runde & Sektoren, Termine, Jetzt läuft).
+  - *Lenkrad:* die Taste „Display Page Cycle“ wechselt die CorsaPlay-App.
+  - *Touch per Maus:* siehe [5](#5-touch-per-maus).
+  - *Display:* der Bereich, den CorsaPlay auf dem Display dieses Autos nutzt (siehe [4](#4-display-deines-autos-einstellen)).
+
+## 4. Display deines Autos einstellen
+
+Jedes Auto hat ein anderes Display. CorsaPlay merkt sich den Bereich **je Auto**:
+
+1. Seitenleiste → Einstellungen → **Display** → **Bereich anpassen**.
+2. Auf dem Auto-Display erscheint ein Raster. Links, oben, Breite und Höhe so einstellen, dass CorsaPlay den Bildschirm füllt, ohne die eigenen Tasten des Autos zu verdecken.
+3. **Übernehmen.** Beim nächsten Mal mit diesem Auto nimmt CorsaPlay wieder diesen Bereich.
+
+Breite Displays zeigen Karte, Fahrzeug und Musik nebeneinander, hochkante untereinander:
+
+| Breitbild | Hochkant (Mercedes-AMG GT 63) |
+|---|---|
+| ![Breitbild](bilder/de/ultrawide.png) | ![Hochkant](bilder/de/amg-portrait.png) |
+
+## 5. Touch per Maus
+
+Das Spiel gibt Mausklicks nicht an das 3D-Display im Auto weiter. CorsaPlay umgeht das: Du zeigst einmal, wo das Display ist, danach wirkt jeder Klick darauf wie ein Tippen.
+
+1. Cockpit-Sicht, Kopf in der normalen Position.
+2. Seitenleiste → Einstellungen → **Touch per Maus** → **Einmessen**.
+3. Die vier blauen Kreuze im Auto-Display nacheinander anklicken, dann das Kreuz in der Mitte (Rechtsklick überspringt die Mitte).
+4. Fertig. Jetzt gilt:
+   - **Klick** = Tippen (Apps, Dock, Tasten, Musik, Kacheln).
+   - **Seitlich ziehen** = Wischen zwischen Widgets, Dashboard und Home.
+   - **Mausrad** über der Karte = Zoom, sonst = Seite wechseln.
+   - Ein weißer Punkt zeigt den Zeiger, das Ziel darunter bekommt einen blauen Rahmen (abschaltbar: *Zeiger anzeigen*).
+
+Bei anderer Sitzposition verschiebt **Mitte nachjustieren** die Einmessung mit einem Klick. Gespeichert wird je Auto.
+
+## 6. Navi (Eifel)
+
+Im freien Fahren in der Eifel baut CorsaPlay aus deinen Spieldateien eine Straßenkarte mit Tempolimits, Orten und Zielen.
+
+![Navi](bilder/de/map.png)
+
+- **Ziel wählen:** Seitenleiste → **Navi** → Art wählen (Tankstellen, Treffpunkte, Restaurants, Hotels, Orte, Sehenswertes …) und Ziel antippen. Oder ein Ziel in der Spielkarte (M) setzen: CorsaPlay übernimmt es.
+- **Tankstelle in der Nähe** sucht die nächste nach Fahrstrecke.
+- **Favoriten:** der Stern neben jedem Ziel (bis zu 8). Die letzten Ziele stehen auch da.
+- Unterwegs: oben Abbiegepfeil mit Entfernung, unten Ankunft, Minuten und Kilometer mit Fortschrittslinie. **Routenübersicht** zeigt die ganze Strecke.
+- **Tempolimit** oben rechts, auf Wunsch mit Warnton bei zu schnell.
+
+## 7. Rennstrecken und Rundenzeiten
+
+Auf Rennstrecken zeigt die Karte die Strecke aus der Ideallinie des Spiels mit deiner Position.
+
+- **Kurvenhinweise** („Leicht links“, „Haarnadel rechts“ …) im Karten-Banner. Abschaltbar unter Einstellungen → Karte.
+- **Sektoren & Bremspunkte** (ab Werk aus): Zeitlinien quer über die Strecke und die Bremspunkte in Rot.
+
+**Die Runden-App:**
+
+![Runden](bilder/de/laps.png)
+
+- Große Rundenzeit mit Delta zur Bestzeit, Fortschrittsbalken mit den Sektorgrenzen.
+- **S1, S2, S3:** der laufende Sektor ist blau und zählt mit. Fertige Sektoren: **lila** = bester Sektor, **grün** = schneller als die letzte Runde, **gelb** = langsamer, **grau** = Runde ungültig. Darunter der Abstand zum Bestsektor.
+- **Ideal (Bestsektoren):** die Summe deiner drei besten Sektoren.
+
+AC EVO liefert selbst keine Sektorzeiten; CorsaPlay misst sie über deine Position auf der Runde, mit den Zeitlinien der Strecke, wo das Spiel sie hat (sonst in Dritteln). Bestsektoren zählen nur aus gültigen Runden ab Start/Ziel.
+
+## 8. Musik
+
+CorsaPlay zeigt über Windows, was auf deinem PC läuft: Spotify, Apple Music, YouTube im Browser und die meisten anderen Player. Cover, Titel, Fortschritt sowie Play/Pause, zurück und weiter gehen vom Display und von der Seitenleiste aus.
+
+![Musik](bilder/de/music.png)
+
+Nichts zu sehen? Player starten und etwas abspielen, CorsaPlay erkennt es nach ein paar Sekunden.
+
+## 9. Kalender
+
+![Kalender](bilder/de/calendar.png)
+
+Der Kalender zeigt Datum, Feiertage und eigene Termine. Für eigene Termine eine `.ics`-Datei aus Google Kalender, Outlook oder Apple Kalender exportieren und nach `Dokumente\CorsaPlay\kalender` legen. CorsaPlay liest sie von selbst.
+
+## 10. Das Symbol neben der Uhr
+
+`CorsaPlay.exe` sitzt im Infobereich neben der Windows-Uhr (eventuell unter dem kleinen Pfeil). Rechts- oder Linksklick:
+
+- **Vorschau öffnen**: das Display im Browser, auch ohne Spiel (Klick wirkt dort wie Touch).
+- **Einrichtung (Display-Bereich)**, **Protokoll öffnen**, **CorsaPlay-Ordner öffnen**.
+- **Ins Spiel einbinden …**: Einbindung erneut (z. B. nach Verschieben des Spiels).
+- **Mit Windows starten**, **Server nur, wenn AC EVO läuft**.
+- **Server jetzt starten / neu starten**, **Beenden**.
+
+Stürzt der Server ab, startet CorsaPlay ihn bis zu dreimal neu und meldet sich dann; ein Klick auf die Meldung öffnet das Protokoll.
+
+## 11. Updates und Deinstallieren
+
+- **Update:** das neue Setup über das alte installieren. Deine Einstellungen bleiben.
+- **Nach einem Spiel-Update:** CorsaPlay prüft alle 5 Minuten, ob es noch im Spiel eingebunden ist, und repariert das selbst. Die Karte wird aus den neuen Spieldateien neu gebaut.
+- **Deinstallieren:** Windows-Einstellungen → Apps → **CorsaPlay** → Deinstallieren (bei beendetem Spiel). Das entfernt CorsaPlay, `version.dll`, die Skripte und den Autostart. Deine Daten in `Dokumente\CorsaPlay` bleiben; den Ordner bei Bedarf selbst löschen.

@@ -1,0 +1,8 @@
+# Abhaengigkeiten und Build
+app/node_modules/
+native/build/
+dist/
+# eigene Einstellungen (Einmessung, Bereich je Auto); Vorlage: client/display-config.example.json
+client/display-config.json
+# Protokolle
+*.log
