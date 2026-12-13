@@ -53,7 +53,7 @@
 
   // --- Display-App (live vom Server) ---
   function emit(m) {
-    for (var i = 0; i < listeners.length; i++) { try { listeners[i](m); } catch (e) { log("App-Fehler: " + e); } }
+    for (var i = 0; i < listeners.length; i++) { try { listeners[i](m); } catch (e) { log("App-Fehler: " + e + (e && e.stack ? " | " + String(e.stack).split("\n").slice(1, 4).join(" <- ").replace(/\s+/g, " ") : "")); } }
   }
   function startApp(src) {
     if (app && app.destroy) { try { app.destroy(); } catch (e) { log("App-Fehler beim Beenden: " + e); } }

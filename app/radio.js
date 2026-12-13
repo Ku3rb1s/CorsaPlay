@@ -333,7 +333,9 @@ function createRadio({ dataDir, toDisplays, pauseMedia, demo = false }) {
     start() { setTimeout(() => refreshBuiltin().catch(() => {}), 4000); },
     stateMsg, stationsMsg, setCar, setSpeed,
     command(m) {
-      if (demo) { if (m.cmd === "play" && m.id) state.current = m.id; else if (m.cmd === "step") { const L = stations(), i = L.findIndex((x) => x.id === state.current); if (L.length) state.current = L[(i + (m.dir < 0 ? L.length - 1 : 1)) % L.length].id; } else if (m.cmd === "toggle" || m.cmd === "stop") state.playing = !state.playing && m.cmd !== "stop"; else if (m.cmd === "vol") state.volume = Math.max(0, Math.min(100, state.volume + (Number(m.delta) || 0))); push(); return; }
+      if (demo) { if (m.cmd === "play" && m.id) state.current = m.id; else if (m.cmd === "step") { const L = stations(), i = L.findIndex((x) => x.id === state.current); if (L.length) state.current = L[(i + (m.dir < 0 ? L.length - 1 : 1)) % L.length].id; } else if (m.cmd === "toggle" || m.cmd === "stop") state.playing = !state.playing && m.cmd !== "stop"; else if (m.cmd === "vol") state.volume = Math.max(0, Math.min(100, state.volume + (Number(m.delta) || 0)));
+        if (m.cmd === "play" || (m.cmd === "toggle" && state.playing)) { state.playing = true; pauseMedia(); } // wie echt: Radio an pausiert die Musik
+        push(); return; }
       if (m.cmd === "play") play(m.id);
       else if (m.cmd === "stop") stopPlay();
       else if (m.cmd === "toggle") { if (state.playing) stopPlay(); else play(); }
