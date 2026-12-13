@@ -37,7 +37,7 @@ English · [Deutsch](README.de.md) · [Guide](docs/GUIDE.md) · [FAQ](docs/FAQ.m
 
 📅 **Calendar**: today's date, holidays and your own events from an `.ics` file.
 
-💡 **Ambient**: give the screen an ambient light in any color (presets, color field or RGB code) or following the album art.
+💡 **Ambient**: changes the color of the car's interior LED lighting live while you drive: presets, color field, RGB code or following the album art.
 
 ✨ **Looks like CarPlay**: dock, home screen, dashboard and a widget page to swipe through, light and dark, colored, dark or clear glass icons, page dots and smooth transitions. English and German. The dock moves to the right in right-hand drive cars.
 
@@ -66,7 +66,7 @@ From then on CorsaPlay sits as an icon next to the clock and starts by itself wh
 | ![Dashboard light](docs/bilder/en/dashboard-light.png) | ![Calendar](docs/bilder/en/calendar.png) |
 | Light mode | Calendar with holidays and your own events |
 | ![Race track map](docs/bilder/en/track.png) | ![Ambient](docs/bilder/en/ambient.png) |
-| Track map from the game's racing line | Ambient light in your color |
+| Track map from the game's racing line | Interior lighting in your color |
 | ![Dark icons](docs/bilder/en/icons-dark.png) | ![Clear icons](docs/bilder/en/icons-clear.png) |
 | Dark icons | Clear glass icons |
 

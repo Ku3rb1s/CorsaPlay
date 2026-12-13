@@ -21,7 +21,8 @@ add_library(corsaplay_core STATIC
   src/ws_client.cpp
   src/ws_bridge.cpp
   src/rtti.cpp
-  src/resource_hook.cpp)
+  src/resource_hook.cpp
+  src/car_light.cpp)
 target_include_directories(corsaplay_core PUBLIC src)
 target_compile_definitions(corsaplay_core PUBLIC ${COMMON_DEFS})
 target_compile_options(corsaplay_core PRIVATE ${COMMON_OPTS})

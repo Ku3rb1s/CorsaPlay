@@ -1,6 +1,7 @@
 // CorsaPlay native layer: wird als version.dll aus dem Spielordner geladen.
 #include <windows.h>
 
+#include "car_light.h"
 #include "config.h"
 #include "log.h"
 #include "resource_hook.h"
@@ -23,6 +24,7 @@ DWORD WINAPI Init(void*)
     corsaplay::LoadConfig();
     corsaplay::InstallWebSocketHook();
     corsaplay::InstallResourceHook(GetModuleHandleW(nullptr));
+    corsaplay::StartCarLight();
     return 0;
 }
 }

@@ -34,7 +34,10 @@ Ja. Straßendaten und Ziele gibt es im Spiel nur für das freie Fahren in der Ei
 Das passiert nicht mehr: Auf Strecken mit Ideallinie zeichnet CorsaPlay nur die Linie des Spiels. Nur auf Strecken ohne Ideallinie zeichnet CorsaPlay die Strecke beim Fahren auf; dort gibt eine saubere Runde die beste Karte. Zum Neuanfang die Datei der Strecke in `Dokumente\CorsaPlay\maps` löschen.
 
 ### Kann Ambiente die Farbe der Innenbeleuchtung im Auto ändern?
-Nein. Die Farbe des Ambientelichts im Auto lässt sich im Spiel nur im Fahrzeug-Konfigurator einstellen, nicht beim Fahren. Ambiente färbt den CorsaPlay-Bildschirm.
+Ja, live beim Fahren. Die Spiel-Schicht von CorsaPlay (`version.dll`) färbt das LED-Material des Autos direkt. Das Auto braucht eine im Konfigurator einstellbare LED-Beleuchtung; der Name des Materials muss „LED“ enthalten (getestet mit dem Mercedes-AMG GT 63).
+
+### Die Innenbeleuchtung ändert sich nicht
+Prüfen, ob CorsaPlay ins Spiel eingebunden ist (Seitenleiste → Einstellungen), und in `Dokumente\CorsaPlay\native.log` nach Zeilen mit `[licht]` schauen. „0 Ebene(n)“ heißt: Das Auto hat kein LED-Material, das CorsaPlay erkennt. Nach einem Spiel-Update steht dort evtl., dass das Spiel nicht passt; dann bleibt die Beleuchtung unverändert, bis CorsaPlay aktualisiert ist.
 
 ### Ich fahre einen Rechtslenker, das Dock ist auf der falschen Seite
 Seitenleiste → Einstellungen → Bildschirm → **Rechtslenker**. Gespeichert wird je Auto, das Dock wandert nach rechts.

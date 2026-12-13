@@ -131,7 +131,7 @@ AC EVO liefert selbst keine Sektorzeiten; CorsaPlay misst sie über deine Positi
 
 ## 8. Ambiente und Symbol-Stile
 
-**Ambiente** (App auf dem Home-Bildschirm) gibt dem CorsaPlay-Bildschirm ein Ambientelicht: eine leuchtende Leiste am oberen und unteren Rand und einen sanften Farbschimmer über dem Hintergrund, wie das Ambiente-Menü im echten Auto. Eine Voreinstellung, **Vom Cover** (folgt dem Cover der laufenden Musik) oder **Eigene** wählen, dazu die Stärke (leicht, mittel, stark). **Eigene** öffnet ein Farbfeld (Farbton von links nach rechts, Sättigung von oben nach unten) mit R/G/B-Reglern und einem Feld, in das du einen Code wie `#3FA9FF` oder `63, 169, 255` tippen oder einfügen kannst; Enter übernimmt ihn. CorsaPlay merkt sich deine letzte eigene Farbe.
+**Ambiente** (App auf dem Home-Bildschirm) färbt die LED-Innenbeleuchtung des Autos, live beim Fahren, wie das Ambiente-Menü im echten Auto. Nach etwa einer halben Sekunde leuchten die Leisten in der neuen Farbe. Eine Voreinstellung, **Vom Cover** (folgt dem Cover der laufenden Musik) oder **Eigene** wählen; **Aus** schaltet die LEDs aus. Solange du die App nicht benutzt hast, behält das Auto die Farbe aus dem Konfigurator. Die Helligkeit kommt aus dem Konfigurator. Funktioniert bei Autos, deren LED-Material im Konfigurator einstellbar ist (getestet mit dem Mercedes-AMG GT 63). **Eigene** öffnet ein Farbfeld (Farbton von links nach rechts, Sättigung von oben nach unten) mit R/G/B-Reglern und einem Feld, in das du einen Code wie `#3FA9FF` oder `63, 169, 255` tippen oder einfügen kannst; Enter übernimmt ihn. CorsaPlay merkt sich deine letzte eigene Farbe.
 
 ![Ambiente](bilder/de/ambient.png)
 

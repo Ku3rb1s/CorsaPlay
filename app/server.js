@@ -84,7 +84,7 @@ const t0 = Date.now();
 // Musik (Windows Media Session)
 const media = new (require("./media").Media)();
 media.on("media", (m) => { for (const c of clients) send(c, m); });
-media.on("art", (a) => { for (const c of clients) send(c, a); });
+media.on("art", (a) => { for (const c of clients) send(c, a); sendCarLight(); });
 if (!process.argv.includes("--no-media") && process.platform === "win32") media.start();
 // --demo-media: Musik ohne Windows Media Session (fuer Vorschau und Screenshots): eigener Titel und eigenes Cover (app/demo)
 if (process.argv.includes("--demo-media")) {
@@ -189,7 +189,36 @@ function sendDisplayState(c) {
 }
 function broadcastDisplays() { const m = displaysMsg(); for (const c of clients) if (c.wantsDisplays) send(c, m); }
 try { fs.watch(DISPLAY_APP, () => pushDisplay(true)); } catch (e) {}
-try { fs.watch(DISPLAY_CFG, () => pushDisplay(false)); } catch (e) {}
+try { fs.watch(DISPLAY_CFG, () => { pushDisplay(false); sendCarLight(); }); } catch (e) {}
+
+// Ambientebeleuchtung im Auto: die native Schicht (version.dll) verbindet sich mit /carlight und faerbt die LED-Leisten.
+// "Aus" = LEDs aus. Nie gewaehlt (kein "ambient" in den Einstellungen) = Farbe aus dem Konfigurator. "Vom Cover" folgt der Musik.
+function hslToRgb(h, s, l) {
+  s /= 100; l /= 100; const a = s * Math.min(l, 1 - l), f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+  return [f(0), f(8), f(4)];
+}
+function carLightMsg() {
+  const cfg = displayConfig();
+  if (cfg.ambient === undefined) return { t: "carlight", on: false };
+  const amb = String(cfg.ambient);
+  let rgb = null;
+  const hx = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(amb);
+  if (hx) rgb = [parseInt(hx[1], 16), parseInt(hx[2], 16), parseInt(hx[3], 16)];
+  else if (amb === "cover") {
+    const hm = /hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/.exec((media.art && media.art.color) || "");
+    rgb = hm ? hslToRgb(+hm[1], Math.max(70, +hm[2]), 60) : [191, 90, 242];
+  }
+  return rgb ? { t: "carlight", on: true, rgb } : { t: "carlight", on: false, off: true };
+}
+let carLightLast = "";
+function sendCarLight(force) {
+  const m = carLightMsg(), key = JSON.stringify(m);
+  if (key === carLightLast && !force) return;
+  carLightLast = key;
+  let n = 0;
+  for (const c of clients) if (c.carLight) { send(c, m); n++; }
+  if (n) console.log("[licht] Innenbeleuchtung: " + (m.on ? "rgb(" + m.rgb.join(",") + ")" : m.off ? "aus" : "Konfigurator-Farbe"));
+}
 
 wss.on("connection", (ws, req) => {
   const c = { id: nextId++, ws, in: 0, out: 0, rtt: [], url: req.url, agent: req.headers["user-agent"] || "" };
@@ -200,6 +229,7 @@ wss.on("connection", (ws, req) => {
   if (media.art) send(c, media.art);
   if (media.state) send(c, Object.assign({}, media.state, { positionMs: media.state.positionMs + (media.state.playing ? Date.now() - media.state.at : 0), at: Date.now() }));
 
+  if (/^\/carlight\b/.test(req.url)) { c.carLight = true; send(c, carLightMsg()); }
   if (/[?&]close=1/.test(req.url)) setTimeout(() => ws.close(4000, "test"), 150); // fuer bridge_test
 
   ws.on("message", (data, isBinary) => {

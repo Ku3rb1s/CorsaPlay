@@ -37,7 +37,7 @@ Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto 
 
 📅 **Kalender**: Datum, Feiertage und eigene Termine aus einer `.ics`-Datei.
 
-💡 **Ambiente**: Ambientelicht für den Bildschirm in jeder Farbe (Voreinstellungen, Farbfeld oder RGB-Code) oder passend zum Cover.
+💡 **Ambiente**: färbt die LED-Innenbeleuchtung des Autos live beim Fahren: Voreinstellungen, Farbfeld, RGB-Code oder passend zum Cover.
 
 ✨ **Sieht aus wie CarPlay**: Dock, Home-Bildschirm, Dashboard und eine Widget-Seite zum Wischen, hell und dunkel, farbige, dunkle oder klare Glas-Symbole, Seitenpunkte und weiche Übergänge. Deutsch und Englisch. Bei Rechtslenkern wandert das Dock nach rechts.
 
@@ -66,7 +66,7 @@ Danach sitzt CorsaPlay als Symbol neben der Uhr und startet von selbst, wenn AC 
 | ![Dashboard hell](docs/bilder/de/dashboard-light.png) | ![Kalender](docs/bilder/de/calendar.png) |
 | Helle Darstellung | Kalender mit Feiertagen und eigenen Terminen |
 | ![Streckenkarte](docs/bilder/de/track.png) | ![Ambiente](docs/bilder/de/ambient.png) |
-| Streckenkarte aus der Ideallinie des Spiels | Ambientelicht in deiner Farbe |
+| Streckenkarte aus der Ideallinie des Spiels | Innenbeleuchtung in deiner Farbe |
 | ![Dunkle Symbole](docs/bilder/de/icons-dark.png) | ![Klare Symbole](docs/bilder/de/icons-clear.png) |
 | Dunkle Symbole | Klare Glas-Symbole |
 

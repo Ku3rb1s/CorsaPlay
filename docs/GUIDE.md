@@ -131,7 +131,7 @@ AC EVO doesn't report sector times itself; CorsaPlay measures them from your pos
 
 ## 8. Ambient and icon styles
 
-**Ambient** (app on the home screen) gives the CorsaPlay screen an ambient light: a glowing strip at the top and bottom edge and a soft tint over the background, like the ambient lighting menu in a real car. Pick a preset, **From cover** (follows the album art of what's playing) or **Custom**, and the intensity (low, medium, high). **Custom** opens a color field (hue left to right, saturation top to bottom) with R/G/B sliders and a field where you can type or paste a code such as `#3FA9FF` or `63, 169, 255`; Enter applies it. CorsaPlay remembers your last custom color.
+**Ambient** (app on the home screen) changes the color of the car's interior LED lighting, live while you drive, like the ambient lighting menu in a real car. The strips switch to the new color in about half a second. Pick a preset, **From cover** (follows the album art of what's playing) or **Custom**; **Off** turns the LEDs off. Until you use the app, the car keeps its color from the configurator. Brightness comes from the configurator. Works on cars whose LED material can be set in the configurator (tested with the Mercedes-AMG GT 63). **Custom** opens a color field (hue left to right, saturation top to bottom) with R/G/B sliders and a field where you can type or paste a code such as `#3FA9FF` or `63, 169, 255`; Enter applies it. CorsaPlay remembers your last custom color.
 
 ![Ambient](bilder/en/ambient.png)
 

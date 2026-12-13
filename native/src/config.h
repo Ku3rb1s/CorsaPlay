@@ -18,6 +18,8 @@ struct Config {
     // Ressourcen-Hook: off | log (nur URLs) | dump (Display-Dateien zusaetzlich nach Dokumente\CorsaPlay\dump)
     //                  | inject (dump + unser Skript in displays.js einhaengen)
     std::string resources = "inject";
+    // Ambientebeleuchtung im Auto: Farbe vom Server holen (WebSocket-Adresse) oder off
+    std::string carLightUrl = "ws://127.0.0.1:47811/carlight";
 };
 
 const Config& GetConfig();

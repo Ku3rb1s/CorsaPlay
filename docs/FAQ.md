@@ -34,7 +34,10 @@ Yes. Road data and destinations exist in the game only for the Eifel free roam. 
 It shouldn't anymore: on tracks with racing line data CorsaPlay draws only the game's own line. Only on tracks without it does CorsaPlay record the track while you drive; there a clean lap gives the best map. To start over, delete the track's file in `Documents\CorsaPlay\maps`.
 
 ### Can Ambient change the car's interior light color?
-No. The game only lets you set the car's ambient light color in the car configurator, not while driving. Ambient colors the CorsaPlay screen.
+Yes, live while you drive. CorsaPlay's game layer (`version.dll`) colors the car's LED material directly. It needs a car whose LED lighting can be set in the configurator; the material's name must contain "LED" (tested with the Mercedes-AMG GT 63).
+
+### The interior light doesn't change
+Check that CorsaPlay is part of the game (Sidebar → Settings) and look into `Documents\CorsaPlay\native.log` for lines starting with `[licht]`. "0 Ebene(n)" means the car has no LED material CorsaPlay recognizes. After a game update the log may say the game doesn't match; then the lighting stays as it is until CorsaPlay is updated.
 
 ### I drive a right-hand drive car, the dock is on the wrong side
 Sidebar → Settings → Screen → **Right-hand drive**. It's saved per car and puts the dock on the right.

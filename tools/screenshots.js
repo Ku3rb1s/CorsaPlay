@@ -17,7 +17,7 @@ const SHOTS = [
   ["car", 1920, 1080, "app=car&theme=dark", 5000],
   ["laps", 1920, 1080, "app=laps&theme=dark", 205000],
   ["calendar", 1920, 1080, "app=cal&theme=light", 5000],
-  ["ambient", 1920, 1080, "app=ambient&theme=dark&ambient=3fa9ff&cockpit=2/3", 5000],
+  ["ambient", 1920, 1080, "app=ambient&theme=dark&ambient=3fa9ff", 5000],
   ["icons-dark", 1920, 1080, "app=home&theme=dark&icons=dark", 5000],
   ["icons-clear", 1920, 1080, "app=home&theme=dark&icons=clear", 5000],
   ["track", 1920, 1080, "app=map&theme=dark", 8000, 47898],

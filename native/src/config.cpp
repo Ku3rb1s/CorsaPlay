@@ -38,7 +38,9 @@ void LoadConfig()
                "hosts=127.0.0.1,localhost\n"
                "connect_timeout_ms=1500\n"
                "# resources: off | log | dump | inject (Skript in die Display-Seiten des Spiels)\n"
-               "resources=inject\n";
+               "resources=inject\n"
+               "# car_light: Ambientebeleuchtung im Auto aus der Ambiente-App (WebSocket-Adresse) oder off\n"
+               "car_light=ws://127.0.0.1:47811/carlight\n";
         Log("[config] native.ini angelegt (Standardwerte)");
         return;
     }
@@ -53,6 +55,7 @@ void LoadConfig()
         else if (key == "open" && (value == "sync" || value == "async")) g_config.open = value;
         else if (key == "resources" && (value == "off" || value == "log" || value == "dump" || value == "inject"))
             g_config.resources = value;
+        else if (key == "car_light") g_config.carLightUrl = value;
         else if (key == "connect_timeout_ms") g_config.connectTimeoutMs = std::max(100, atoi(value.c_str()));
         else if (key == "hosts") {
             g_config.hosts.clear();
