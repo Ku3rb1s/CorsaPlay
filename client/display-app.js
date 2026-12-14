@@ -549,6 +549,9 @@ function makeMap(parent, x, y, w, h, metersAcross, carX, carY, opt) {
   var host = m.el;
   // 3D: Gameface kennt perspective() und die perspective-Eigenschaft nicht (Karte wurde nur gestaucht) ->
   // Perspektive als matrix3d (m34 = -1/Abstand), dann rotateX
+  // Schrift und Ortsmarken liegen flach auf der geneigten Karte: senkrecht um 1/cos(Neigung) strecken, damit sie
+  // aufrecht und unverzerrt wirken wie in Apple Karten / Google Maps
+  m.upY = m.tilt ? 1 / Math.cos((opt.tilt ? 40 : 30) * Math.PI / 180) : 1;
   if (m.tilt) {
     host = box(m.el, 0, 0, w, h, "transform-origin:" + Math.round(carX) + "px " + Math.round(carY) + "px;transform:matrix3d(1,0,0,0,0,1,0,0,0,0,1," + (-1 / Math.round(h * 1.2)).toFixed(6) + ",0,0,0,1) rotateX(" + (opt.tilt ? 40 : 30) + "deg);");
   }
@@ -689,19 +692,6 @@ function curveName(a) {
 var themeSent = "";
 // Google Maps: Farben der Ortsmarken (Tanken blau, Essen orange, Hotel pink, Sehenswertes tuerkis, Werkstatt grau)
 var POICOL_G = { gas: "#1a73e8", meet: "#f29900", garage: "#5f6368", landmark: "#12b5cb", statue: "#12b5cb", restaurant: "#f57c00", hotel: "#e8467c", pin: "#ea4335" };
-// weisses Symbol im Kreis je Art (aus Kaestchen gebaut, damit es in Gameface ohne Bilder geht)
-function poiGlyph(c, cat, d) {
-  var W = "position:absolute;background:#fff;";
-  function q(x, y, w, h, extra) { box(c, d * x - d / 2 + d / 2, d * y, d * w, d * h, W + (extra || "")); }
-  var r1 = "border-radius:" + Math.max(1, Math.round(d * 0.05)) + "px;";
-  if (cat === "gas") { q(0.27, 0.24, 0.3, 0.52, r1); box(c, d * 0.32, d * 0.3, d * 0.2, d * 0.13, "position:absolute;background:" + (POICOL[cat]) + ";opacity:0.55;"); q(0.6, 0.36, 0.07, 0.3, r1); q(0.55, 0.33, 0.12, 0.06, ""); }
-  else if (cat === "restaurant") { q(0.3, 0.22, 0.05, 0.22, ""); q(0.38, 0.22, 0.05, 0.22, ""); q(0.46, 0.22, 0.05, 0.22, ""); q(0.3, 0.42, 0.21, 0.06, ""); q(0.37, 0.44, 0.07, 0.34, r1); q(0.6, 0.22, 0.1, 0.56, "border-radius:" + Math.round(d * 0.06) + "px " + Math.round(d * 0.06) + "px 1px 1px;"); }
-  else if (cat === "hotel") { q(0.2, 0.3, 0.08, 0.44, r1); q(0.2, 0.52, 0.6, 0.12, r1); q(0.33, 0.4, 0.16, 0.1, r1); q(0.72, 0.6, 0.08, 0.14, r1); }
-  else if (cat === "landmark" || cat === "statue") { box(c, d * 0.22, d * 0.14, 0, 0, "position:absolute;border-style:solid;border-color:transparent;border-bottom-color:#fff;border-width:0 " + Math.round(d * 0.28) + "px " + Math.round(d * 0.16) + "px " + Math.round(d * 0.28) + "px;"); q(0.27, 0.36, 0.08, 0.3, ""); q(0.46, 0.36, 0.08, 0.3, ""); q(0.65, 0.36, 0.08, 0.3, ""); q(0.2, 0.68, 0.6, 0.09, ""); }
-  else if (cat === "meet") { q(0.3, 0.2, 0.07, 0.6, r1); q(0.37, 0.22, 0.35, 0.24, "border-radius:0 " + Math.round(d * 0.04) + "px " + Math.round(d * 0.04) + "px 0;"); }
-  else if (cat === "garage") { q(0.2, 0.42, 0.6, 0.2, "border-radius:" + Math.round(d * 0.06) + "px;"); q(0.3, 0.3, 0.4, 0.16, "border-radius:" + Math.round(d * 0.08) + "px " + Math.round(d * 0.08) + "px 0 0;"); q(0.27, 0.6, 0.14, 0.14, "border-radius:50%;"); q(0.59, 0.6, 0.14, 0.14, "border-radius:50%;"); }
-  else q(0.38, 0.38, 0.24, 0.24, "border-radius:50%;");
-}
 var POICOL = { gas: "#0a84ff", meet: "#ff9f0a", garage: "#8e8e93", landmark: "#af52de", statue: "#af52de", restaurant: "#ff9500", hotel: "#5e5ce6" };
 function segEl(p, x1, y1, x2, y2, wpx, col) {
   var L = Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)), r = Math.atan2(y2 - y1, x2 - x1);
@@ -740,10 +730,23 @@ function gmBuild(m) {
     if (p.cat === "label") txt(lb, -k(15), -k(1.4), k(30), k(2.8), "color:" + (mdk ? "#e5e5ea" : "#3a3a3c") + ";" + haloCss + "text-align:center;font-weight:bold;letter-spacing:0.02em;font-size:" + k(small ? 1.7 : 2.2) + "px;", p.name);
     else {
       if (small) return;
-      var d = k(2.9), col = gcol[p.cat] || "#8e8e93";
-      var c0 = box(lb, -d / 2, -d / 2, d, d, "box-sizing:border-box;border-radius:50%;background:" + col + ";border:" + Math.max(2, k(0.25)) + "px solid #fff;box-shadow:0 " + k(0.15) + "px " + k(0.5) + "px rgba(0,0,0,0.3);");
-      poiGlyph(c0, p.cat, d);
-      txt(lb, d / 2 + k(0.6), -k(1.05), k(26), k(2.2), "color:" + (mdk ? "#f2f2f7" : col) + ";" + haloCss + "font-size:" + k(1.55) + "px;font-weight:bold;", p.name);
+      // Ortsmarken wie in den echten Apps: Symbol (Zapfsaeule, Besteck, Bett ...) weiss auf der Farbe der Art,
+      // Name daneben in derselben Farbe (auf dunkler Karte heller) mit Rand in Kartenfarbe.
+      //  Apple Karten: runder Punkt mit leichtem Verlauf und feinem weissen Rand.
+      //  Google Maps: Tropfen-Stecknadel, deren Spitze auf dem Ort steht.
+      var col = gcol[p.cat] || "#8e8e93", icn = navCat(p.cat)[3], ink = mdk ? mixWhite(col, 0.45) : col, lfs = k(2.1), cy;
+      if (MS() === "google") {
+        var d = k(4.4);
+        cy = -d * 0.95;
+        box(lb, -d / 2, cy - d / 2, d, d, "box-sizing:border-box;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:" + col + ";border:" + Math.max(1, k(0.18)) + "px solid " + (mdk ? "rgba(0,0,0,0.35)" : "#fff") + ";box-shadow:0 " + k(0.15) + "px " + k(0.5) + "px rgba(0,0,0,0.3);");
+        box(lb, -d * 0.29, cy - d * 0.29, d * 0.58, d * 0.58, "background-size:100% 100%;background-image:" + cpSvg(icn, "#fff") + ";");
+      } else {
+        var d = k(4.6);
+        cy = 0;
+        box(lb, -d / 2, -d / 2, d, d, "box-sizing:border-box;border-radius:50%;background:linear-gradient(180deg," + mixWhite(col, 0.3) + "," + col + " 75%);border:" + Math.max(1, k(0.2)) + "px solid #fff;box-shadow:0 " + k(0.15) + "px " + k(0.55) + "px rgba(0,0,0,0.3);");
+        box(lb, -d * 0.29, -d * 0.29, d * 0.58, d * 0.58, "background-size:100% 100%;background-image:" + cpSvg(icn, "#fff") + ";");
+      }
+      txt(lb, d / 2 + k(0.8), cy - lfs * 0.65, k(36), lfs, "color:" + ink + ";" + haloCss + "font-size:" + lfs + "px;font-weight:bold;letter-spacing:-0.01em;", p.name);
     }
     m.labels.push(lb);
   });
@@ -1017,7 +1020,8 @@ function paintGameMap(m, t, P) {
     m.ovCar.style.width = m.ovCar.style.height = Math.round(cd) + "px";
     m.ovCar.style.left = Math.round((P.x - G.cx) * s * mir - cd / 2) + "px"; m.ovCar.style.top = Math.round(-(P.z - G.cz) * s - cd / 2) + "px"; m.ovCar.style.display = "block";
   }
-  var rot = "rotate(" + (b * mir).toFixed(1) + "deg) scale(" + (1 / zm).toFixed(3) + ")"; // Schrift bleibt gleich gross
+  var hostFlat = m.host && m.host !== m.el && m.host.style.transform === "none"; // Uebersicht schaltet die Neigung ab
+  var rot = "rotate(" + (b * mir).toFixed(1) + "deg) scale(" + (1 / zm).toFixed(3) + "," + ((hostFlat ? 1 : m.upY || 1) / zm).toFixed(3) + ")"; // Schrift bleibt gleich gross und aufrecht
   for (n = 0; n < m.labels.length; n++) m.labels[n].style.transform = rot;
   paintOthers(m, t, m.world, function (x) { return (x - G.cx) * s * mir; }, function (z) { return -(z - G.cz) * s; });
 }
