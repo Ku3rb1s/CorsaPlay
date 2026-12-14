@@ -19,6 +19,7 @@
 - **AUTO zoom button** in Apple Maps and Google Maps; auto zoom now also zooms in before turns.
 
 ### Changed
+- **Map search button** only appears after a tap on the map (Apple and Google), Google as a round dark button. The text cursor sits right after the letters. The progress line in the arrival card is gone.
 - **Places on the map** look like Apple Maps and Google Maps: real symbols (pump, cutlery, bed …) on the category color, Apple as round dots, Google as drop pins; the name next to it in the same color. Labels and places stay upright and readable in 3D.
 - **CorsaPlay.exe** has its own window (left-click the icon): status at a glance (server, AC EVO, installed into the game, connected displays, update), big buttons for preview, setup, restart and log, switches for autostart and "only with AC EVO", and "Remove from game". Installing and removing run without a console window and end with a clear message.
 - **Vehicle** app rebuilt with five pages: overview, tyres (inner/middle/outer temperature, camber hint, dirt), power (horsepower and torque gauges, boost, exhaust, water and fuel pressure), electronics (brake bias, turbo, differential and driver aid levels) and service (brake pad and disc wear, tread, body).

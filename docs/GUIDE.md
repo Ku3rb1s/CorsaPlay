@@ -120,8 +120,8 @@ In free roam in the Eifel CorsaPlay builds a road map from your game files, with
 - **Set a destination:** sidebar → **Nav** → choose a type (gas stations, meeting points, restaurants, hotels, places, sights …) and a destination. Or set a destination on the game map (M): CorsaPlay takes it over.
 - **Nearby gas station** finds the closest one by driving distance.
 - **Search right in the map app** like CarPlay:
-  - *Apple Maps:* The sheet on the left has **Search**, **Pinned** and **Recents**. **Search** opens the keyboard and the types (gas stations, restaurants, hotels, meeting points, garages, sights, places), sorted by distance. Tap a place to see its type and straight-line distance; the blue **Go** button starts the route, the star pins it. Tap the map to hide the sheet, the magnifier at the top left brings it back.
-  - *Google Maps:* **Search** at the top left opens the page with tiles (recent places, pinned, types) and the keyboard. A place shows a preview with a green **Start** button.
+  - *Apple Maps:* The sheet on the left has **Search**, **Pinned** and **Recents**. **Search** opens the keyboard and the types (gas stations, restaurants, hotels, meeting points, garages, sights, places), sorted by distance. Tap a place to see its type and straight-line distance; the blue **Go** button starts the route, the star pins it. Tap the map to hide the sheet. Like the map buttons, the magnifier at the top left only appears when you tap the map.
+  - *Google Maps:* Tap the map for a round search button at the top left; it opens the page with tiles (recent places, pinned, types) and the keyboard. A place shows a preview with a green **Start** button.
   - *Keyboard:* QWERTZ like CabPlay; results appear as you type. "tank" finds all gas stations, for example.
   - *On the way:* tap the arrival card for **Route overview** and **End route**.
   - The sheet follows light and dark mode.

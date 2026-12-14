@@ -120,8 +120,8 @@ Im freien Fahren in der Eifel baut CorsaPlay aus deinen Spieldateien eine Straß
 - **Ziel wählen:** Seitenleiste → **Navi** → Art wählen (Tankstellen, Treffpunkte, Restaurants, Hotels, Orte, Sehenswertes …) und Ziel antippen. Oder ein Ziel in der Spielkarte (M) setzen: CorsaPlay übernimmt es.
 - **Tankstelle in der Nähe** sucht die nächste nach Fahrstrecke.
 - **Ziel direkt in der Karten-App suchen** wie in CarPlay:
-  - *Apple Karten:* Links das Blatt mit **Suchen**, **Angepinnt** und **Zuletzt**. **Suchen** zeigt die Tastatur und die Arten (Tankstellen, Restaurants, Hotels, Treffpunkte, Garagen, Sehenswertes, Orte), sortiert nach Entfernung. Ein Ziel antippen zeigt Art und Entfernung (Luftlinie), die blaue Taste **Route** startet, der Stern pinnt es an. Ein Tipp auf die Karte blendet das Blatt aus, die Lupe oben links holt es zurück.
-  - *Google Maps:* **Suchen** oben links öffnet die Seite mit Kacheln (Letzte Ziele, Angepinnt, Arten) und der Tastatur. Ein Ziel zeigt eine Vorschau mit grüner Taste **Starten**.
+  - *Apple Karten:* Links das Blatt mit **Suchen**, **Angepinnt** und **Zuletzt**. **Suchen** zeigt die Tastatur und die Arten (Tankstellen, Restaurants, Hotels, Treffpunkte, Garagen, Sehenswertes, Orte), sortiert nach Entfernung. Ein Ziel antippen zeigt Art und Entfernung (Luftlinie), die blaue Taste **Route** startet, der Stern pinnt es an. Ein Tipp auf die Karte blendet das Blatt aus. Die Lupe oben links erscheint wie die Kartentasten erst, wenn du auf die Karte tippst.
+  - *Google Maps:* Ein Tipp auf die Karte zeigt oben links einen runden Such-Knopf; er öffnet die Seite mit Kacheln (Letzte Ziele, Angepinnt, Arten) und der Tastatur. Ein Ziel zeigt eine Vorschau mit grüner Taste **Starten**.
   - *Tastatur:* deutsches QWERTZ wie in CabPlay, die Treffer erscheinen beim Tippen. „tank“ findet zum Beispiel alle Tankstellen.
   - *Unterwegs:* Antippen der Ankunft-Karte zeigt **Routenübersicht** und **Route beenden**.
   - Das Blatt folgt Hell und Dunkel.

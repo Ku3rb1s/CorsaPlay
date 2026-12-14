@@ -1546,17 +1546,6 @@ function paintNavBar(t) {
   var sec = left / (NAVV.v / 3.6), at = new Date(Date.now() + sec * 1000);
   var hh = at.getHours() + ":" + ("0" + at.getMinutes()).slice(-2), mn = String(Math.max(1, Math.round(sec / 60))), km = fmtKm(left), E = nv.eta;
   keep.etaNow = { hh: hh, mn: mn, km: km, name: R.name };
-  // Routen-Fortschritt: duenne Linie unten in der ETA-Karte (gefahrener Anteil seit dem Start der Route)
-  var NT = keep.navTot; if (!NT || NT.id !== R.id) NT = keep.navTot = { id: R.id, tot: left }; if (left > NT.tot) NT.tot = left;
-  if (E.el) {
-    if (!E.pg) {
-      var ew2 = parseFloat(E.el.style.width), eh2 = parseFloat(E.el.style.height), rad = Math.min(parseFloat(E.el.style.borderRadius) || 0, eh2 / 2), ph = Math.max(2, k(0.42));
-      E.pgW = ew2 - 2 * Math.max(rad, k(1.6));
-      var pgTrack = box(E.el, (ew2 - E.pgW) / 2, eh2 - ph - Math.max(2, k(0.5)), E.pgW, ph, "border-radius:" + ph + "px;background:" + (E.g || MTHEME === "dark" ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.1)") + ";");
-      E.pg = box(pgTrack, 0, 0, 0, ph, "border-radius:" + ph + "px;background:" + (E.g ? "#8ab4f8" : "#0a84ff") + ";");
-    }
-    E.pg.style.width = Math.round(E.pgW * Math.max(0, Math.min(1, 1 - left / Math.max(1, NT.tot)))) + "px";
-  }
   var key = hh + "|" + mn + "|" + km; if (E.key === key) return true; E.key = key;
   // Teile nebeneinander setzen: [Element, Text, fett?, Farbe?, Abstand danach]
   var place = function (parts, x0, fs, center, totalW) {
@@ -1646,6 +1635,9 @@ function mapControls(right, fh) {
       var h2 = box(pill, 0, i * hb, b, hb, ""); box(h2, (b - b * 0.42) / 2, (hb - b * 0.42) / 2, b * 0.42, b * 0.42, "background-size:100% 100%;background-image:" + cpSvg(z[0], "#fff", 2) + ";");
       tap(h2, function () { zoom(z[1]); });
     });
+    // Suche erscheint erst nach einem Tipp auf die Karte (wie die Kartentasten bei Apple)
+    mpCtlTimer();
+    zone(scr, FREE, 0, x - FREE, fh, function () { if (mpTapMap()) return; mpCtlToggle(); });
     return;
   }
   var a = k(7.2), m = k(1.6), gap = k(1.2), ax = right - a - m, ink = dark ? "#fff" : "#1c1c1e";
@@ -1666,6 +1658,7 @@ function mapControls(right, fh) {
   tap(aua, function () { keep.mapCtlUntil = Date.now() + 8000; autoZoom(); });
   function show(on) {
     cw.style.display = on ? "block" : "none";
+    if (refs.mpSearch && document.body.contains(refs.mpSearch)) refs.mpSearch.style.display = on ? "block" : "none";
     var S = refs.sb; if (!S || !S.aSign) return;
     var sh = on ? a + m : 0; if (S.R00 == null) S.R00 = S.R0;
     S.R0 = S.R00 - sh; S.aSign.style.left = (S.R0 - S.ad) + "px";
@@ -1754,6 +1747,16 @@ function mpPal(G) {
     gbtn: "rgba(28,28,34,0.92)", gtile: "rgba(24,24,30,0.9)", gpill: "rgba(48,52,58,0.82)", gcard: "rgba(44,60,70,0.93)", kbg: G ? "#141416" : "#0c0c0e", kfield: "#1c1c1e",
     osk: "rgba(40,42,48,0.9)", key: "rgba(255,255,255,0.2)", fn: "rgba(255,255,255,0.1)" };
 }
+// Google: Such-Knopf ein-/ausblenden (Apple macht das mit den Kartentasten in mapControls/show)
+function mpCtlShow(on) { if (refs.mpSearch && document.body.contains(refs.mpSearch)) refs.mpSearch.style.display = on ? "block" : "none"; }
+function mpCtlTimer() {
+  clearTimeout(keep.mapCtlT); var until = keep.mapCtlUntil || 0;
+  if (Date.now() < until) keep.mapCtlT = setTimeout(function () { mpCtlShow(false); }, until - Date.now());
+}
+function mpCtlToggle() {
+  var on = !(refs.mpSearch && refs.mpSearch.style.display === "block");
+  keep.mapCtlUntil = on ? Date.now() + 8000 : 0; mpCtlShow(on); mpCtlTimer();
+}
 function mapPanel(right, fh) {
   refs.mpHost = box(scr, 0, 0, AW, fh, "pointer-events:none;"); refs.mpR = right; refs.mpH = fh;
   mapPanelDraw();
@@ -1814,15 +1817,16 @@ function mapPanelDraw() {
   // ---------------- keine Ansicht offen: Einstieg ----------------
   if (!v) {
     if (navRouteOn() || !navHasPois()) return;
+    var sw = refs.mpSearch = box(H, 0, 0, 0, 0, "display:" + (Date.now() < (keep.mapCtlUntil || 0) ? "block" : "none") + ";");
     if (G) {
-      var gp = box(H, gx + k(1.6), k(1.6), k(24), k(7.6), "border-radius:" + k(3.8) + "px;background:" + P.gpill + ";box-shadow:0 " + k(0.4) + "px " + k(1.4) + "px rgba(0,0,0,0.25);");
-      ico(gp, k(2.4), k(1.9), k(3.8), "search");
-      txt(gp, k(7.6), (k(7.6) - k(3.4) * 1.25) / 2, k(15), k(3.4), "color:" + P.ink + ";font-weight:600;", "Suchen");
-      tap(gp, function () { mpOpen("search"); });
+      // runder dunkler Knopf wie die Google-Kartentasten rechts
+      var gb = k(8), gp = box(sw, gx + k(1.6), k(1.6), gb, gb, "border-radius:50%;background:#1b1b1d;box-shadow:0 " + k(0.6) + "px " + k(1.6) + "px rgba(0,0,0,0.3);");
+      ico(gp, gb * 0.27, gb * 0.27, gb * 0.46, "search", "#fff");
+      tap(gp, function () { keep.mapCtlUntil = 0; mpOpen("search"); });
     } else {
       var a = k(7.2), glass = mdk ? "background:linear-gradient(140deg,rgba(80,80,88,0.9),rgba(38,38,42,0.86) 45%,rgba(58,58,64,0.88));border:1px solid rgba(255,255,255,0.2);"
         : "background:linear-gradient(140deg,rgba(255,255,255,0.97),rgba(246,246,248,0.88) 40%,rgba(255,255,255,0.94));border:1px solid rgba(255,255,255,0.95);";
-      roundBtn(H, gx + k(1.6), k(1.6), a, "search", "box-sizing:border-box;" + glass + "box-shadow:0 " + k(0.6) + "px " + k(1.8) + "px rgba(0,0,0,0.25);", mdk ? "#fff" : "#1c1c1e",
+      roundBtn(sw, gx + k(1.6), k(1.6), a, "search", "box-sizing:border-box;" + glass + "box-shadow:0 " + k(0.6) + "px " + k(1.8) + "px rgba(0,0,0,0.25);", mdk ? "#fff" : "#1c1c1e",
         function () { keep.mpHide = false; keep.mp = null; mpShow(); });
     }
     return;
@@ -1979,7 +1983,11 @@ function mpKeyboard(H, gx, gw, fh, G) {
   var fs = k(3.6), tx = k(7.8), shown = q ? q : tr("Suchen"), tw = Math.min(fw - tx - k(3), textW(q, fs));
   var ft = txt(fld, tx, (d - fs * 1.25) / 2, fw - tx - k(3), fs, "color:" + (q ? P.ink : P.dim) + ";");
   ft.textContent = shown;
-  box(fld, tx + (q ? tw : 0) + k(0.3), (d - fs * 1.2) / 2, Math.max(2, k(0.35)), fs * 1.2, "background:#0a84ff;border-radius:2px;");
+  if (q) { // gemessene Breite (die Schaetzung textW liegt etwas daneben); Strich dicht hinter dem letzten Buchstaben
+    var msr = document.createElement("span"); msr.style.cssText = "position:absolute;left:0;top:0;white-space:pre;visibility:hidden;font-size:" + fs + "px;"; msr.textContent = q; fld.appendChild(msr);
+    var mw = msr.offsetWidth; fld.removeChild(msr); if (mw > 0) tw = Math.min(fw - tx - k(3), mw);
+  }
+  box(fld, tx + (q ? tw : 0) + Math.max(1, k(0.12)), (d - fs * 1.2) / 2, Math.max(2, k(0.3)), fs * 1.2, "background:#0a84ff;border-radius:2px;");
   var xb = box(bg, fx + fw + k(1.6), fy, d, d, "border-radius:50%;background:" + P.btn + ";");
   ico(xb, d * 0.27, d * 0.27, d * 0.46, "close", "#1c1c1e"); tap(xb, mpBack);
   // Tastatur-Tafel unten (CabPlay .osk)
