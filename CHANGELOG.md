@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed
+- **Touch with the mouse, more forgiving:** a click anywhere in the app bar on the left (e.g. in the gap above the app grid) hits the nearest icon there, and clicks just outside the display count as its edge. In the recorded drives these were nearly all of the misses. Calibration now checks itself: four corners that don't form a proper rectangle (wrong order, too small) start over, and a centre click more than a quarter of the display away from the cross is not taken (it once moved the touch area by 289 px).
 - **Notifications look like CabPlay again:** a floating glass pill at the bottom center over the app area (55 % wide, see-through with blur and a light edge), also on the dashboard, instead of a flat dark bar inside the map tile.
 - **Startup screen:** on ignition the real CorsaPlay logo now shows (as on GitHub and in the installer). Optional (Settings › Display › Startup screen, or ANZEIGE in the in-game bar): "Maker logo" shows the car's own startup screen from the game, like in the real car (CorsaPlay steps aside while the original display shows its start page, 1.5–4 s), or "None".
 
