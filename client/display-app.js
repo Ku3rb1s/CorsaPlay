@@ -764,17 +764,22 @@ function gmBuild(m) {
 }
 // Kacheln: 512 m je Kachel, Bildzeile 0 = kleinstes z; gespiegelt/gedreht wie die Karte (scale(mir, -1))
 var TILES = keep.tiles || (keep.tiles = { v: 0, map: {} });
+// Kacheln nur ergaenzen/entfernen statt alle neu zu bauen: beim schnellen Fahren kommen laufend neue Kacheln,
+// das komplette Neuaufbauen liess die ganze Karte bei jeder Kachel kurz flackern (Bilder neu dekodiert)
 function gmTiles(m) {
-  var G = keep.gmap, s = m.s, mir = cfg.mapMirror ? 1 : -1, S = 512, n = 0, key;
-  m.tileEl.innerHTML = ""; m.tk = TILES.v + "|" + MTH();
+  var G = keep.gmap, s = m.s, mir = cfg.mapMirror ? 1 : -1, S = 512, n = 0, key, keepK = {};
+  if (m.tilesFor !== m.tileEl) { m.tilesFor = m.tileEl; m.tiles = {}; m.tileEl.innerHTML = ""; }
+  m.tk = TILES.v + "|" + MTH();
   for (key in TILES.map) {
     var t = TILES.map[key]; if (t.theme !== MTH()) continue;
     if (Math.abs((t.x + 0.5) * S - G.cx) > G.R + S || Math.abs((t.y + 0.5) * S - G.cz) > G.R + S) continue;
+    var ek = key + "|" + t.url.length + "|" + s + "|" + mir; keepK[ek] = 1; n++;
+    if (m.tiles[ek]) continue;
     var xa = (t.x * S - G.cx) * s * mir, xb = ((t.x + 1) * S - G.cx) * s * mir, sz = S * s + 1;
-    box(m.tileEl, Math.min(xa, xb), -((t.y + 1) * S - G.cz) * s, sz, sz,
+    m.tiles[ek] = box(m.tileEl, Math.min(xa, xb), -((t.y + 1) * S - G.cz) * s, sz, sz,
       "background-image:url(" + t.url + ");background-size:100% 100%;transform:scale(" + mir + ",-1);");
-    n++;
   }
+  for (key in m.tiles) if (!keepK[key]) { var oe = m.tiles[key]; if (oe.parentNode) oe.parentNode.removeChild(oe); delete m.tiles[key]; }
   m.roadEl.style.display = n && !G.ov ? "none" : "block"; // Uebersicht: Kacheln aus, eigene Strassen an
 }
 // Route ab dem Auto: Position auf die Route projizieren (Suche ab dem letzten Abschnitt), gefahrene Abschnitte
@@ -3908,17 +3913,15 @@ function toast(kind, title, text, o) {
   o = o || {};
   if (toastEl && toastEl.parentNode) toastEl.parentNode.removeChild(toastEl);
   var dk = TH === "dark", fg = dk ? "#fff" : "#000", act = !!o.onTap, areaW = AW - FREE - RFREE;
-  var w = Math.min(areaW - k(4), Math.max(k(50), AW * 0.55)), is = k(7.6), h = is + k(2.6);
+  // wie CabPlay/CarPlay: schwebt unten mittig ueber dem App-Bereich (auch auf dem Dashboard ueber den Kacheln), 55 % breit
+  var w = Math.min(areaW - k(4), Math.max(k(56), AW * 0.55)), is = k(7.6), h = is + k(2.6);
   var x = FREE + (areaW - w) / 2, y = AH - BOT - k(1.6) - h, lift = h + k(1.6);
-  // Dashboard: unten in der Kartenkachel statt quer ueber Karte und Musik (wie Navi-Hinweise bei CarPlay)
-  var mc = keep.app === "dash" && refs.mapCard && refs.mapCard.parentNode ? refs.mapCard : null;
-  if (mc) {
-    var mx = parseFloat(mc.style.left) || 0, my = parseFloat(mc.style.top) || 0, mw = parseFloat(mc.style.width) || 0, mh = parseFloat(mc.style.height) || 0;
-    if (mw > k(30) && mh > h + k(4)) { w = mw - 2 * k(1.4); x = mx + k(1.4); y = my + mh - k(1.4) - h; lift = AH - y; }
-  }
-  toastEl = box(root, x, y, w, h, "z-index:20;box-sizing:border-box;border-radius:" + k(3.4) + "px;" +
-    (dk ? "background:rgba(52,52,58,0.95);border:1px solid rgba(255,255,255,0.14);" : "background:rgba(255,255,255,0.94);border:1px solid rgba(255,255,255,0.95);") +
-    "box-shadow:0 " + k(1.2) + "px " + k(3.6) + "px rgba(0,0,0,0.28);transform:translateY(" + lift + "px);opacity:0;" +
+  // Glas: durchscheinend mit Unschaerfe (wo das Spiel sie kann), heller Lichtrand oben, weicher Schatten
+  toastEl = box(root, x, y, w, h, "z-index:20;box-sizing:border-box;border-radius:" + Math.round(h / 2) + "px;overflow:hidden;" +
+    (dk ? "background:rgba(44,44,50,0.78);border:1px solid rgba(255,255,255,0.16);"
+        : "background:rgba(250,250,252,0.80);border:1px solid rgba(255,255,255,0.9);") +
+    "backdrop-filter:blur(" + k(3.2) + "px) saturate(1.8);-webkit-backdrop-filter:blur(" + k(3.2) + "px) saturate(1.8);" +
+    "box-shadow:inset 0 1px 1px rgba(255,255,255," + (dk ? "0.30" : "0.9") + "),0 " + k(1.2) + "px " + k(3.6) + "px rgba(0,0,0,0.32);transform:translateY(" + lift + "px);opacity:0;" +
     "transition:transform 0.42s cubic-bezier(0.32,0.72,0,1),opacity 0.3s;");
   // Symbol rund (CabPlay: .toast-app .icon / .toast .badge 7,6 rem, 50 %)
   var ix = k(1.3), iy = (h - is) / 2 - 1;
@@ -3956,6 +3959,7 @@ if (!GAME && /[?&]toast=(fuel|music|lap)\b/.test(location.search || "")) (functi
 var notifyAt = {};
 function notify(type, kind, title, text, o) {
   if (!cfg.notifyOn || !cfg.notify[type]) return false;
+  if (type !== "music" && Date.now() < (seen.quietUntil || 0)) return false;
   var gap = (o && o.gap) || 0, now = Date.now();
   if (gap && notifyAt[type + "|" + title] && now - notifyAt[type + "|" + title] < gap * 1000) return false;
   notifyAt[type + "|" + title] = now;
@@ -4020,7 +4024,10 @@ function modeOverlay(M) {
 }
 // Anlaesse: Titelwechsel, Runde beendet / neue Bestzeit, Sprit knapp
 var seen = keep.seen || (keep.seen = {});
+// Ruhezeit: nach dem Laden der Seite und nach Pause/ESC-Menue 3-4 s keine Meldungen (Werte springen dabei kurz auf 0 und zurueck)
+seen.quietUntil = Date.now() + 4000;
 function events(t) {
+  if (t && t.status && t.status !== "live") { seen.quietUntil = Date.now() + 3000; return; }
   var m = API.shared.music;
   if (m && m.available && m.title) {
     var key = m.title + "|" + m.artist;
@@ -4048,6 +4055,12 @@ function events(t) {
 // Sprit knapp: auf der Strecke nach Runden, auf der Landstrasse (Eifel) nach Reichweite mit Tankstelle und Route
 function fuelEvents(t, C) {
   if (!C) return;
+  // Nur im laufenden Spiel und mit gueltigen Werten: im ESC-Menue/Pause und beim Laden meldet das Spiel kurz 0 l
+  // (das gab "Tank fast leer" nach jedem ESC). Ein niedriger Stand muss 5 s bei Fahrt anliegen.
+  var now = Date.now();
+  if (t.status && t.status !== "live") { seen.fuelLowAt = 0; return; }
+  if (!(C.fuel > 0.3) || (C.fuelMax != null && C.fuelMax <= 0 && !(C.fuelLaps > 0) && !(C.rangeKm > 0))) { seen.fuelLowAt = 0; return; }
+  if (seen.fuelLv == null) { try { var sv = JSON.parse(window.localStorage.getItem("corsaplayFuelLv") || "null"); seen.fuelLv = sv && now - sv.at < 900000 && sv.car === (t.car && t.car.model) ? sv.lv : 0; } catch (e) { seen.fuelLv = 0; } }
   var road = !!keep.gmap, lv = 0;
   // Landstrasse: erst wenn der Tank in der Reserve ist (unter 12 %, fast leer unter 6 %) wie die Tankwarnung im Auto;
   // ohne Tankgroesse nach Reichweite. Wieder scharf, wenn nachgetankt (ueber 20 %)
@@ -4055,9 +4068,12 @@ function fuelEvents(t, C) {
   if (road && fr != null) lv = fr < 0.06 ? 2 : fr < 0.12 ? 1 : fr > 0.2 ? -1 : 0;
   else if (road && C.rangeKm > 0) lv = C.rangeKm < 15 ? 2 : C.rangeKm < 40 ? 1 : C.rangeKm > 80 ? -1 : 0;
   else if (C.fuelLaps > 0) lv = C.fuelLaps < 1 ? 2 : C.fuelLaps < 2 ? 1 : C.fuelLaps > 3 ? -1 : 0;
-  if (lv < 0) { seen.fuelLv = 0; return; }
-  if (lv <= (seen.fuelLv || 0)) return;
-  seen.fuelLv = lv;
+  if (lv < 0) { if (seen.fuelLv) { try { window.localStorage.removeItem("corsaplayFuelLv"); } catch (e) {} } seen.fuelLv = 0; seen.fuelLowAt = 0; return; }
+  if (lv <= (seen.fuelLv || 0)) { seen.fuelLowAt = 0; return; }
+  if (!seen.fuelLowAt || !(C.speed > 3)) { if (!seen.fuelLowAt) seen.fuelLowAt = now; return; }
+  if (now - seen.fuelLowAt < 5000) return;
+  seen.fuelLowAt = 0; seen.fuelLv = lv;
+  try { window.localStorage.setItem("corsaplayFuelLv", JSON.stringify({ lv: lv, at: now, car: C.model || "" })); } catch (e) {}
   if (road) {
     var g = nearestGas(t), rng = C.rangeKm > 0 ? "Noch " + Math.round(uKm(C.rangeKm)) + " " + U_KM + " Reichweite" : "Tank in der Reserve";
     notify("fuel", null, lv === 2 ? "Tank fast leer" : "Sprit wird knapp", rng + (g ? " · Tankstelle in ca. " + uDec(uKm(g.d * 1.1 / 1000), 1) + " " + U_KM : ""),

@@ -3,9 +3,13 @@
 ## Unreleased
 
 ### Changed
+- **Notifications look like CabPlay again:** a floating glass pill at the bottom center over the app area (55 % wide, see-through with blur and a light edge), also on the dashboard, instead of a flat dark bar inside the map tile.
 - **Startup screen:** on ignition the real CorsaPlay logo now shows (as on GitHub and in the installer). Optional (Settings › Display › Startup screen, or ANZEIGE in the in-game bar): "Maker logo" shows the car's own startup screen from the game, like in the real car (CorsaPlay steps aside while the original display shows its start page, 1.5–4 s), or "None".
 
 ### Fixed
+- **"Tank almost empty" after every ESC:** the game reports 0 l for a moment in the pause menu and while loading. Notifications are now paused in the menu and for 3 s after it (and after a display reloads); the fuel warning only counts in a running session, with a valid reading, held for 5 s while driving, and is remembered across reloads. The same fixes bogus "Damage" banners after ESC.
+- **Map flickered when driving fast:** every new map tile rebuilt all tiles. Tiles are now only added and removed.
+- **Speed limits:** the direction of each sign now comes from its rotation in the game data (it was guessed from the side of the road, wrong for 9 signs, e.g. back-to-back signs). Signs far off the road that landed next to a real sign for the same direction (they belong to a side road) are dropped. In a recorded drive the limit no longer jumps 50 → 100 at the junction near the Nürburg.
 - **CorsaPlay now follows the ignition:** with the ignition off the display is black like the original one, and on starting the car it shows the CorsaPlay logo for a moment, then the last app. The game signals this on the display page (page "off"), which CorsaPlay did not read before. Switching the ignition no longer counts as a page change either.
 
 ## 0.4.0 – 2026-12-14

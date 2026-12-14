@@ -11,7 +11,7 @@ const os = require("os");
 const KEY = Buffer.from("c135117da921979f", "hex");
 const ENTRY = 0x100;
 const CACHE = path.join(os.homedir(), "Documents", "CorsaPlay", "maps", "eifel-game.json");
-const VERSION = 7; // Cache-Format
+const VERSION = 8; // Cache-Format (8: Schilder mit Drehung)
 
 function findGame() {
   const cands = [];
@@ -197,18 +197,18 @@ function sceneWalk(b, cb) {
     if (wt === 2) { let L; [L, p] = varint(p); if (p + L > e) return out; out.push({ fn, wt, s: p, e: p + L }); p += L; }
     else if (wt === 0) { let v; [v, p] = varint(p); out.push({ fn, wt, v }); } else if (wt === 5) { out.push({ fn, wt, f: b.readFloatLE(p) }); p += 4; } else if (wt === 1) p += 8; else return out; } return out; };
   const vec = (q) => { const v = [0, 0, 0]; for (const x of fields(q.s, q.e)) if (x.wt === 5 && x.fn >= 1 && x.fn <= 3) v[x.fn - 1] = x.f; return v; };
-  const walk = (q, par) => {
-    let pos = null, ref = "", kids = [];
+  const walk = (q, par, pyaw) => {
+    let pos = null, yaw = 0, ref = "", kids = [];
     for (const x of fields(q.s, q.e)) {
-      if (x.fn === 4 && x.wt === 2) for (const y of fields(x.s, x.e)) if (y.fn === 1 && y.wt === 2) pos = vec(y);
+      if (x.fn === 4 && x.wt === 2) for (const y of fields(x.s, x.e)) { if (y.fn === 1 && y.wt === 2) pos = vec(y); if (y.fn === 2 && y.wt === 2) yaw = vec(y)[1]; }
       if (x.fn === 50 && x.wt === 2) ref = b.toString("latin1", x.s, x.e);
       if (x.fn === 2 && x.wt === 2) kids.push(x);
     }
-    const wp = pos ? [par[0] + pos[0], par[1] + pos[1], par[2] + pos[2]] : par;
-    if (ref) cb(ref, wp);
-    for (const k of kids) walk(k, wp);
+    const wp = pos ? [par[0] + pos[0], par[1] + pos[1], par[2] + pos[2]] : par, wy = (pyaw || 0) + yaw;
+    if (ref) cb(ref, wp, wy);
+    for (const k of kids) walk(k, wp, wy);
   };
-  for (const x of fields(0, b.length)) if (x.fn === 2 && x.wt === 2) walk(x, [0, 0, 0]);
+  for (const x of fields(0, b.length)) if (x.fn === 2 && x.wt === 2) walk(x, [0, 0, 0], 0);
 }
 function signKind(ref) {
   let m;
@@ -221,8 +221,10 @@ function signKind(ref) {
 function parseSigns(eifel, rs) {
   const out = []; let off = null;
   if (eifel) sceneWalk(eifel, (ref, p) => { if (!off && ref.indexOf("\\road_signs.scene") >= 0) off = p; const k = signKind(ref); if (k && k[0] === "T") out.push([p[0], p[2], "T", 0]); });
-  if (rs) { const o = off || [793.1, 0, 6107.9]; sceneWalk(rs, (ref, p) => { const k = signKind(ref); if (k) out.push([o[0] + p[0], o[2] + p[2], k[0], k[1]]); }); }
-  return out.map((q) => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10, q[2], q[3]]);
+  // Drehung (Grad) des Schildes: es gilt fuer Fahrer in Richtung (-sin, -cos) (geprueft: 146 von 156 Schildern passen zur Strassenseite,
+  // die uebrigen standen Ruecken an Ruecken oder weit abseits, dort lag die Seitenregel falsch)
+  if (rs) { const o = off || [793.1, 0, 6107.9]; sceneWalk(rs, (ref, p, yaw) => { const k = signKind(ref); if (k) out.push([o[0] + p[0], o[2] + p[2], k[0], k[1], yaw]); }); }
+  return out.map((q) => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10, q[2], q[3]].concat(q[4] != null ? [Math.round(q[4] * 10) / 10] : []));
 }
 function parsePois(b) {
   const R = reader(b), out = [];
@@ -521,9 +523,18 @@ class GameMap {
       if (!best) continue;
       const L = Math.hypot(best[0], best[1]) || 1; let ux = best[0] / L, uz = best[1] / L;
       if (ux * (q[1] - best[3]) - uz * (q[0] - best[2]) < 0) { ux = -ux; uz = -uz; } // Schild links von u -> Gegenrichtung
+      // Richtung besser aus der Drehung des Schildes (wenn sie eindeutig laengs zur Strasse steht)
+      if (q[4] != null) { const a = q[4] * Math.PI / 180, d = -Math.sin(a) * ux - Math.cos(a) * uz; if (d < -0.5) { ux = -ux; uz = -uz; } }
       const far = bd > 30; if (far) moved++;
       this.signs.push({ x: far ? best[2] : q[0], z: far ? best[3] : q[1], kind: q[2], v: q[3], ux, uz, moved: far || undefined });
     }
+    // auf die Strasse gesetztes Schild, das neben einem echten Schild derselben Richtung landet (bis 30 m): gehoert zu einer
+    // anderen Strasse (z. B. Einmuendung) und wuerde das Limit dort gleich wieder umwerfen -> weglassen
+    let dropped = 0;
+    this.signs = this.signs.filter((sg) => { if (!sg.moved || sg.kind === "T") return true;
+      const clash = this.signs.some((o) => o !== sg && !o.moved && o.kind !== "T" && Math.hypot(o.x - sg.x, o.z - sg.z) < 30 && o.ux * sg.ux + o.uz * sg.uz > 0.64);
+      if (clash) dropped++; return !clash; });
+    if (dropped) console.log("[spielkarte] " + dropped + " abseits stehende Schilder verworfen (gehoeren zu einer anderen Strasse)");
     const n = (k) => this.signs.filter((x) => x.kind === k).length;
     console.log("[spielkarte] Tempolimits: " + n("L") + " Schilder, " + n("E") + " Aufhebungen, " + n("T") + " Ortsschilder" + (moved ? ", " + moved + " auf die Strasse gesetzt" : "") + ", " + (this.signsRaw.length - this.signs.length) + " ohne Strasse");
   }
