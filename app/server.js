@@ -297,6 +297,25 @@ function sendCarLight(force) {
   if (n) console.log("[licht] Innenbeleuchtung: " + (m.on ? "rgb(" + m.rgb.join(",") + ")" : m.off ? "aus" : "Konfigurator-Farbe"));
 }
 
+// Display fuer CorsaPlay je Auto: fehlt das eingestellte (ab Werk display_3.html) in diesem Auto, z. B. im Porsche
+// 992 GT3 RS (nur display.html und display_2.html), blieb alles leer, bis man es in der Seitenleiste umstellte.
+// Jetzt waehlt der Server selbst: das groesste Display des Autos, bei gleicher Groesse das mit der hoechsten Nummer,
+// und speichert es wie eine Auswahl in der Seitenleiste. Ein eingestelltes Display, das es im Auto gibt, bleibt.
+const autoMediaT = {};
+function autoMediaSoon(car) { clearTimeout(autoMediaT[car]); autoMediaT[car] = setTimeout(() => autoMedia(car), 2500); } // warten, bis alle Seiten des Autos da sind
+function autoMedia(car) {
+  const pages = [...clients].filter((x) => x.native && x.displayInfo && x.displayInfo.car === car && x.ws.readyState === 1).map((x) => x.displayInfo);
+  if (!pages.length) return;
+  let dc; try { dc = JSON.parse(fs.readFileSync(DISPLAY_CFG, "utf8")); } catch (e) { return; } // kaputte Datei nicht anfassen
+  const mine = (dc.cars && dc.cars[car]) || {}, want = mine.media || (dc.default && dc.default.media) || "display_3.html";
+  if (pages.some((p) => p.file === want)) return;
+  const num = (f) => +((/display_?(\d*)\.html$/.exec(f) || [])[1] || 1);
+  const best = pages.slice().sort((a, b) => b.w * b.h - a.w * a.h || num(b.file) - num(a.file))[0];
+  dc.cars = dc.cars || {}; dc.cars[car] = Object.assign({}, mine, { media: best.file });
+  console.log(`[display] ${car}: ${want} gibt es nicht, nehme ${best.file} (${best.w}x${best.h}; Seiten: ${pages.map((p) => p.file).join(", ")})`);
+  try { fs.writeFileSync(DISPLAY_CFG, JSON.stringify(dc, null, 2) + "\n"); } catch (e) { console.log("[display] speichern: " + e.message); }
+}
+
 wss.on("connection", (ws, req) => {
   const c = { id: nextId++, ws, in: 0, out: 0, rtt: [], url: req.url, agent: req.headers["user-agent"] || "" };
   clients.add(c);
@@ -331,6 +350,7 @@ wss.on("connection", (ws, req) => {
         const car = (/\/cars\/([^/]+)\//.exec(d[2]) || [])[1] || "";
         c.displayInfo = { file: d[1], url: d[2], car, w: +d[3], h: +d[4] };
         broadcastDisplays();
+        if (car && c.native) autoMediaSoon(car);
       }
       if (!/Modell display_speed/.test(m.msg || "")) console.log(`[${c.id}] ${m.msg}`);
     }

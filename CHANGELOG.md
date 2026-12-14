@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **Cars without display_3** (e.g. Porsche 992 GT3 RS, which only has display.html and display_2.html) stayed empty until you picked the right display in the sidebar. CorsaPlay now picks one by itself when the set display is missing in the car: the largest, and with equal size the highest number. A display you chose that exists in the car is never changed.
+
 ## 0.3.1 – 2026-12-14
 
 ### Fixed
