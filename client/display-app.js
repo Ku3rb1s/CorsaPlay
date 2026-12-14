@@ -3841,35 +3841,55 @@ function fuelFrac(t) {
   return Math.max(0, Math.min(1, t.maxFuel > 0 ? C.fuel / t.maxFuel : C.fuel / 80));
 }
 
-// --- Meldungen wie CabPlay (.toast): Glas-Pille unten mittig mit Symbol, Titel, Text; verschwindet nach 6 s ---
+// --- Meldungen wie CabPlay (.toast): Glas-Pille unten mittig mit rundem Symbol, Titel, Text; verschwindet nach 6 s ---
 var toastEl = null, toastTimer = 0;
-// Banner wie CarPlay-Mitteilungen: oben ueber der App, Symbol links (App-Symbol oder farbiges Badge), Titel und Text;
-// o.onTap: Antippen fuehrt die Aktion aus (z. B. Route zur Tankstelle), sonst schliesst Antippen das Banner. o.ms = Anzeigedauer
+// Mitteilung wie CabPlay (style-src/03-ios-stil.css .toast.glass) und CarPlay: breite Glas-Pille unten mittig ueber
+// dem App-Bereich (ohne Seitenleiste), gleitet von unten herein; rundes Symbol links (App-Symbol, Cover oder farbiges
+// Badge), Titel gross und fett, Text darunter; mit Aktion ein Pfeil rechts (kein Knopf). Antippen: Aktion bzw. schliessen.
+// Masse in CabPlay-rem (k): Breite 55 %, Innenabstand 1,3/2,2, Symbol 7,6, Titel 2,6, Text 2,4, Abstand unten 1,6.
+// o.onTap: Aktion beim Antippen (z. B. Route zur Tankstelle); o.ms = Anzeigedauer
 function toast(kind, title, text, o) {
   if (!root || keep.app === "standby") return;
   o = o || {};
   if (toastEl && toastEl.parentNode) toastEl.parentNode.removeChild(toastEl);
-  var w = Math.min(AW - FREE - k(6), k(64)), h = k(7.6), x = FREE + (AW - FREE - w) / 2, act = !!o.onTap;
-  toastEl = box(root, x, k(1.6), w, h, "z-index:20;background:rgba(255,255,255,0.92);border:1px solid rgba(255,255,255,0.95);border-radius:" + k(2.6) + "px;" +
-    "box-shadow:0 " + k(1) + "px " + k(3) + "px rgba(0,0,0,0.28);");
-  var is = k(5), tw = w - is - k(act ? 15 : 7);
-  if (kind === "music") { var cv = box(toastEl, k(1.3), (h - is) / 2, is, is, "border-radius:" + k(1) + "px;background-color:#ddd;background-size:cover;background-position:center;"); setCover(cv); }
-  else if (o.badge) cpBadge(toastEl, k(1.3), (h - is) / 2, is, o.badge[0], o.badge[1]);
-  else icon(toastEl, kind, k(1.3), (h - is) / 2, is);
-  txt(toastEl, is + k(2.7), k(1.3), tw, k(2.2), "color:#000;font-weight:bold;", title);
-  txt(toastEl, is + k(2.7), k(4), tw, k(1.8), "color:rgba(0,0,0,0.65);", text);
+  var dk = TH === "dark", fg = dk ? "#fff" : "#000", act = !!o.onTap, areaW = AW - FREE - RFREE;
+  var w = Math.min(areaW - k(4), Math.max(k(50), AW * 0.55)), is = k(7.6), h = is + k(2.6);
+  var x = FREE + (areaW - w) / 2, y = AH - BOT - k(1.6) - h, lift = h + k(1.6);
+  toastEl = box(root, x, y, w, h, "z-index:20;box-sizing:border-box;border-radius:" + k(3.4) + "px;" +
+    (dk ? "background:rgba(52,52,58,0.95);border:1px solid rgba(255,255,255,0.14);" : "background:rgba(255,255,255,0.94);border:1px solid rgba(255,255,255,0.95);") +
+    "box-shadow:0 " + k(1.2) + "px " + k(3.6) + "px rgba(0,0,0,0.28);transform:translateY(" + lift + "px);opacity:0;" +
+    "transition:transform 0.42s cubic-bezier(0.32,0.72,0,1),opacity 0.3s;");
+  // Symbol rund (CabPlay: .toast-app .icon / .toast .badge 7,6 rem, 50 %)
+  var ix = k(1.3), iy = (h - is) / 2 - 1;
+  if (kind === "music") { var cv = box(toastEl, ix, iy, is, is, "border-radius:50%;background-color:#888;background-size:cover;background-position:center;"); setCover(cv); }
+  else if (o.badge) { var bd = cpBadge(toastEl, ix, iy, is, o.badge[0], o.badge[1]); bd.style.borderRadius = "50%"; var inr = bd.firstChild, pd = Math.round(is * 0.24); if (inr) { inr.style.left = inr.style.top = pd + "px"; inr.style.width = inr.style.height = (is - 2 * pd) + "px"; } }
+  else { var cw2 = box(toastEl, ix, iy, is, is, "border-radius:50%;overflow:hidden;"); icon(cw2, kind, 0, 0, is); }
+  var tx = ix + is + k(1.8), cw = act ? k(4.4) : 0, tw = w - tx - k(2.2) - (act ? cw + k(1) : 0);
+  var th = k(2.6) * 1.25 + k(0.2) + (text ? k(2.4) * 1.25 : 0), ty = (h - th) / 2 - 1;
+  var tEl = txt(toastEl, tx, ty, tw, k(2.6), "color:" + fg + ";font-weight:bold;"); fitT(tEl, title);
+  if (text) { var bEl = txt(toastEl, tx, ty + k(2.6) * 1.25 + k(0.2), tw, k(2.4), "color:" + fg + ";opacity:0.85;"); fitT(bEl, text); }
+  // Pfeil ohne Kreis wie CabPlay (.toast-go: 4,4 rem, Innenabstand 0,9, Deckkraft 0,8)
+  if (act) box(toastEl, w - k(2.2) - cw + k(0.9), (h - cw) / 2 + k(0.9), cw - k(1.8), cw - k(1.8), "background-size:100% 100%;opacity:0.8;background-image:" + cpSvg("chevron", dk ? "#fff" : "#000", 3) + ";");
   var el = toastEl;
-  function close() { if (el.parentNode) el.parentNode.removeChild(el); if (toastEl === el) toastEl = null; }
-  if (act) {
-    // Aktionsknopf rechts wie CarPlay ("Route")
-    var bw = k(11), bt = box(toastEl, w - bw - k(1.4), (h - k(4.4)) / 2, bw, k(4.4), "border-radius:" + k(2.2) + "px;background:#0a84ff;");
-    txt(bt, 0, k(1.1), bw, k(2.2), "color:#fff;text-align:center;font-weight:bold;font-size:" + k(1.8) + "px;", o.btn || "Öffnen");
-    tap(bt, function () { close(); o.onTap(); });
+  setTimeout(function () { el.style.transform = "translateY(0px)"; el.style.opacity = "1"; }, 30);
+  function close(anim) {
+    if (toastEl === el) toastEl = null;
+    if (!anim) { if (el.parentNode) el.parentNode.removeChild(el); return; }
+    el.style.transform = "translateY(" + Math.round(lift * 0.7) + "px)"; el.style.opacity = "0";
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
   }
-  tap(toastEl, function () { close(); if (act) o.onTap(); });
+  tap(toastEl, function () { close(false); if (act) o.onTap(); });
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(close, o.ms || 6000);
+  toastTimer = setTimeout(function () { close(true); }, o.ms || 6000);
 }
+// Vorschau im Browser: ?toast=fuel|music|lap zeigt ein Beispiel-Banner (zum Pruefen des Aussehens; nie im Spiel)
+if (!GAME && /[?&]toast=(fuel|music|lap)\b/.test(location.search || "")) (function (q) {
+  clearTimeout(keep.toastDemo); keep.toastDemo = setTimeout(function () {
+    if (q === "music") toast("music", "Santa, Can't You Hear Me", "Kelly Clarkson");
+    else if (q === "lap") toast("laps", "Neue Bestzeit", "1:58,412  ·  −0,734");
+    else toast(null, "Tank fast leer", "Noch 7 km Reichweite · Tankstelle in ca. 1,3 km", { badge: ["warning", "blue"], onTap: function () {}, ms: 600000 });
+  }, 2500);
+})(RegExp.$1);
 // Mitteilung einer Art nur, wenn sie in den Einstellungen an ist (Mitteilungen); gleiche Art hoechstens alle gap Sekunden
 var notifyAt = {};
 function notify(type, kind, title, text, o) {

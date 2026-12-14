@@ -215,9 +215,9 @@ Der Kalender zeigt Datum, Feiertage und eigene Termine. Für eigene Termine eine
 
 **Wetter** (App und Widget, wie in CabPlay): Himmel nach Wetter und Tageszeit im Spiel, Ort, Temperatur, Höchst- und Tiefstwert, „Stündlich“ mit den letzten Spielstunden und die Strecke (Luft, Asphalt, Regen, Grip). Alles kommt aus dem Spiel; eine Vorhersage hat AC EVO nicht. Die Bewölkung schätzt CorsaPlay aus dem Unterschied zwischen Asphalt und Luft.
 
-**Mitteilungen**: Banner oben im Display wie bei CarPlay, Antippen schließt sie. In **Einstellungen › Mitteilungen** (oder in der Seitenleiste unter MITTEILUNGEN) wählst du, was du bekommst: Rundenzeiten und Bestzeit, Tank-Assistent, Reifentemperatur, Boxengasse (Begrenzer vergessen), Flaggen und letzte Runde, Schaden, Wetter (Regen, kühler Asphalt), neues Tempolimit (Eifel) und neuer Titel. Die letzten beiden sind ab Werk aus.
+**Mitteilungen**: Banner unten mittig wie bei CarPlay und CabPlay, mit rundem Symbol; Antippen schließt sie oder führt die Aktion aus (Pfeil rechts). In **Einstellungen › Mitteilungen** (oder in der Seitenleiste unter MITTEILUNGEN) wählst du, was du bekommst: Rundenzeiten und Bestzeit, Tank-Assistent, Reifentemperatur, Boxengasse (Begrenzer vergessen), Flaggen und letzte Runde, Schaden, Wetter (Regen, kühler Asphalt), neues Tempolimit (Eifel) und neuer Titel. Die letzten beiden sind ab Werk aus.
 
-**Tank-Assistent**: Wird der Sprit knapp (Eifel: unter 50 km Reichweite, auf der Rennstrecke: unter 2 Runden), kommt ein Banner mit Reichweite und, in der Eifel, der nächsten Tankstelle. **Route** antippen, und das Navi führt dich hin.
+**Tank-Assistent**: Wird der Sprit knapp (Eifel: unter 50 km Reichweite, auf der Rennstrecke: unter 2 Runden), kommt ein Banner mit Reichweite und, in der Eifel, der nächsten Tankstelle. Banner antippen, und das Navi führt dich hin.
 
 ## 12. Das CorsaPlay-Fenster und das Symbol neben der Uhr
 
