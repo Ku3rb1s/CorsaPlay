@@ -60,7 +60,7 @@ Start AC EVO and get into a car with a center display, in cockpit view. A short 
 
 ## 3. The sidebar
 
-Move the mouse to the **right edge of the screen** in the game. The CorsaPlay sidebar slides in over the game; moving away closes it. A thin handle at the edge shows where it is (can be switched off). Choices open a pull-down menu with a checkmark like on iOS, "Now playing" has large buttons. It has four tabs:
+Move the mouse to the **right edge of the screen** in the game. The CorsaPlay sidebar slides in over the game (or on the left: Settings › Controls › In-game bar); moving away closes it. A thin handle at the edge shows where it is (can be switched off). Choices open a pull-down menu with a checkmark like on iOS, "Now playing" has large buttons. It has four tabs:
 
 | Start | Nav | Settings |
 |---|---|---|
@@ -77,7 +77,7 @@ Move the mouse to the **right edge of the screen** in the game. The CorsaPlay si
   - *Map:* style, color, zoom, 3D, other cars, mirror.
   - *Driving aids:* speeding warning tone, corner hints, sectors & braking points, drive mode change (CorsaPlay page, game display or off: with "game display" CorsaPlay hides briefly when you switch the drive mode and the car's real display shows the mode, like a real car; saved per car, e.g. off for the Porsche whose gauges already show it).
   - *Frame rate:* Settings › Display › Frame rate: Normal (10 fps, default), High (30) or Maximum (60). Higher looks smoother but costs a little performance.
-  - *Widgets, radio, controls:* left/right widget, car sound, edge handle.
+  - *Widgets, radio, controls:* left/right widget, dashboard top (vehicle, weather, calendar, clock, fuel, lap, trip computer; with a destination always the turn hints), in-game bar right/left, car sound, edge handle.
 - **Setup** (once per car or PC):
   - *Steering wheel:* the "Display Page Cycle" button switches the CorsaPlay app.
   - *Mouse touch:* see [5](#5-touch-with-the-mouse).

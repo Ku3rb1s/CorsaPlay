@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Changed
+- **In-game bar on the left (optional):** Settings › Home screen › In-game bar (or BEDIENUNG in the bar itself): right (default) or left; it then opens at the left screen edge.
+- **Dashboard widget above the music is selectable:** Vehicle (default), Weather, Calendar, Clock, Fuel, Lap & sectors or Trip computer (Settings › Widgets › Dashboard top). With a navigation destination it always shows the turn hints. Widgets that are too tall are scaled down to fit.
 - **Drive mode change per car:** the setting (CorsaPlay page, game display, off) is now saved for the current car, e.g. off for the Porsche whose gauges already show it. The overlay is shorter (1.8 s, game display 2 s).
 - **Frame rate (optional):** Settings › Display › Frame rate: Normal (10/s, default), High (30/s) or Maximum (60/s). The server sends the data at the same rate; takes effect right away.
 - **Notifications look like CabPlay and CarPlay:** a wide glass pill at the bottom center of the app area (not at the top), sliding in from below, with a large round icon (app icon, cover or colored badge), big bold title and text; actions show an arrow on the right instead of a blue button, tap the banner to run them. Light and dark like the rest.
