@@ -218,7 +218,7 @@ The calendar shows today's date, holidays and your own events. For your own even
 
 **Notifications**: banners at the bottom center like CarPlay and CabPlay, with a round icon; tap to dismiss or to run the action (arrow on the right). In **Settings › Notifications** (or NOTIFICATIONS in the sidebar) pick what you get: lap times and best lap, fuel assistant, tyre temperature, pit lane (limiter forgotten), flags and last lap, damage, weather (rain, cooling track), new speed limit (Eifel) and new song. The last two are off by default.
 
-**Fuel assistant**: when fuel runs low (Eifel: under 50 km range, race track: under 2 laps) a banner shows the range and, in the Eifel, the nearest gas station. Tap the banner and the navigation takes you there.
+**Fuel assistant**: when fuel runs low (Eifel: when the tank is in reserve, under 12 %, race track: under 2 laps) a banner shows the range and, in the Eifel, the nearest gas station. Tap the banner and the navigation takes you there.
 
 ## 12. The CorsaPlay window and the icon next to the clock
 

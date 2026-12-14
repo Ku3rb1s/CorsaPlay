@@ -680,6 +680,12 @@ setInterval(() => {
   }
   navTick(st);
   if (real) trip.update(st); st.trip = trip.msg();
+  // Reichweite wie der Bordcomputer im Auto: aus dem Durchschnittsverbrauch (diese Fahrt, sonst seit Reset), nicht aus dem
+  // Augenblicksverbrauch des Spiels (der ist beim Anfahren riesig: dann zeigte CorsaPlay 49 km, der Tacho 240 km)
+  if (st.car && st.car.fuel > 0) {
+    const T = st.trip, avg = T.start.km >= 5 ? T.start.fuel / T.start.km * 100 : T.reset.km >= 5 ? T.reset.fuel / T.reset.km * 100 : 0;
+    if (avg >= 3 && avg <= 60) st.car.rangeKm = Math.round(st.car.fuel / avg * 100);
+  }
   weather.update(st); st.wxh = weather.msg();
   const msg = Object.assign({ t: "state", seq: ++seq, ts: Date.now() }, st);
   let msgS = null; // einmal umwandeln statt je Client

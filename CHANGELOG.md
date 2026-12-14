@@ -12,6 +12,8 @@
 - **Notifications look like CabPlay and CarPlay:** a wide glass pill at the bottom center of the app area (not at the top), sliding in from below, with a large round icon (app icon, cover or colored badge), big bold title and text; actions show an arrow on the right instead of a blue button, tap the banner to run them. Light and dark like the rest.
 
 ### Fixed
+- **Fuel range and warning:** the range is now computed from the average consumption (this drive, else since reset) like the car's trip computer, not from the game's momentary consumption (which showed 49 km while the gauges said 240 km). On roads the low-fuel banner now only comes when the tank is in reserve (under 12 %, nearly empty under 6 %).
+- On the dashboard the notification banner now sits at the bottom of the map tile instead of across map and music. The drive mode row in the in-game bar no longer overlaps its menu.
 - Without the game (while it starts, shortly after quitting) the server's stand-in values no longer go into the trip computer and the track map.
 - Updates: a queued update no longer installs while the game is still running (menu, loading screen); the installer download gets 15 minutes instead of 15 s; the install script works with umlauts in the Windows user name.
 - Websites in a normal browser can no longer connect to CorsaPlay (and e.g. wipe the settings); settings are written safely (temp file, then rename).
