@@ -14,8 +14,9 @@
 8. [Ambiente und Symbol-Stile](#8-ambiente-und-symbol-stile)
 9. [Musik](#9-musik)
 10. [Kalender](#10-kalender)
-11. [Das Symbol neben der Uhr](#11-das-symbol-neben-der-uhr)
-12. [Updates und Deinstallieren](#12-updates-und-deinstallieren)
+11. [Bordcomputer, Wetter und Mitteilungen](#11-bordcomputer-wetter-und-mitteilungen)
+12. [Das Symbol neben der Uhr](#12-das-symbol-neben-der-uhr)
+13. [Updates und Deinstallieren](#13-updates-und-deinstallieren)
 
 ## 1. Installieren
 
@@ -183,7 +184,17 @@ Nichts zu sehen? Player starten und etwas abspielen, CorsaPlay erkennt es nach e
 
 Der Kalender zeigt Datum, Feiertage und eigene Termine. Für eigene Termine eine `.ics`-Datei aus Google Kalender, Outlook oder Apple Kalender exportieren und nach `Dokumente\CorsaPlay\kalender` legen. CorsaPlay liest sie von selbst.
 
-## 11. Das Symbol neben der Uhr
+## 11. Bordcomputer, Wetter und Mitteilungen
+
+**Bordcomputer** (App auf dem Home-Bildschirm): wie die Fahrtdaten im Kombiinstrument. Oben umschalten zwischen **Seit Start** (seit CorsaPlay läuft) und **Seit Reset** (bleibt über Neustarts, unten mit „Zurücksetzen“ und nochmal Tippen auf null). Groß Ø Verbrauch mit dem **aktuellen Verbrauch** (grün = sparsamer als der Schnitt, orange = mehr) und Reichweite mit Tankanzeige, darunter der **Verbrauch der letzten 30 km** (ein Balken je Kilometer, orange Linie = Schnitt) und Fahrstrecke, Fahrzeit, Ø Tempo, Höchsttempo. Den Bordcomputer gibt es auch als Widget.
+
+**Wetter** (App und Widget, wie in CabPlay): Himmel nach Wetter und Tageszeit im Spiel, Ort, Temperatur, Höchst- und Tiefstwert, „Stündlich“ mit den letzten Spielstunden und die Strecke (Luft, Asphalt, Regen, Grip). Alles kommt aus dem Spiel; eine Vorhersage hat AC EVO nicht. Die Bewölkung schätzt CorsaPlay aus dem Unterschied zwischen Asphalt und Luft.
+
+**Mitteilungen**: Banner oben im Display wie bei CarPlay, Antippen schließt sie. In **Einstellungen › Mitteilungen** (oder in der Seitenleiste unter MITTEILUNGEN) wählst du, was du bekommst: Rundenzeiten und Bestzeit, Tank-Assistent, Reifentemperatur, Boxengasse (Begrenzer vergessen), Flaggen und letzte Runde, Schaden, Wetter (Regen, kühler Asphalt), neues Tempolimit (Eifel) und neuer Titel. Die letzten beiden sind ab Werk aus.
+
+**Tank-Assistent**: Wird der Sprit knapp (Eifel: unter 50 km Reichweite, auf der Rennstrecke: unter 2 Runden), kommt ein Banner mit Reichweite und, in der Eifel, der nächsten Tankstelle. **Route** antippen, und das Navi führt dich hin.
+
+## 12. Das Symbol neben der Uhr
 
 `CorsaPlay.exe` sitzt im Infobereich neben der Windows-Uhr (eventuell unter dem kleinen Pfeil). Rechts- oder Linksklick:
 
@@ -195,7 +206,7 @@ Der Kalender zeigt Datum, Feiertage und eigene Termine. Für eigene Termine eine
 
 Stürzt der Server ab, startet CorsaPlay ihn bis zu dreimal neu und meldet sich dann; ein Klick auf die Meldung öffnet das Protokoll.
 
-## 12. Updates und Deinstallieren
+## 13. Updates und Deinstallieren
 
 - **Automatische Updates:** CorsaPlay schaut alle 6 Stunden auf GitHub nach einer neuen Version, lädt den Installer und prüft ihn (SHA-256). In der App **Einstellungen → Allgemein → Softwareupdate** siehst du den Stand. Tippe auf **Nach dem Spielen installieren**: sobald AC EVO beendet ist, installiert CorsaPlay still und startet neu. Deine Einstellungen bleiben.
 - **Update von Hand:** das neue Setup über das alte installieren.

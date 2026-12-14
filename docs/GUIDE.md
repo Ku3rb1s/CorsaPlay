@@ -14,8 +14,9 @@ English · [Deutsch](ANLEITUNG.md) · [FAQ](FAQ.md) · [Back to the start](../RE
 8. [Ambient and icon styles](#8-ambient-and-icon-styles)
 9. [Music](#9-music)
 10. [Calendar](#10-calendar)
-11. [The icon next to the clock](#11-the-icon-next-to-the-clock)
-12. [Updates and uninstalling](#12-updates-and-uninstalling)
+11. [Trip computer, weather and notifications](#11-trip-computer-weather-and-notifications)
+12. [The icon next to the clock](#12-the-icon-next-to-the-clock)
+13. [Updates and uninstalling](#13-updates-and-uninstalling)
 
 ## 1. Install
 
@@ -183,7 +184,17 @@ Nothing showing? Start the player and play something; CorsaPlay picks it up with
 
 The calendar shows today's date, holidays and your own events. For your own events, export an `.ics` file from Google Calendar, Outlook or Apple Calendar and put it into `Documents\CorsaPlay\kalender`. CorsaPlay reads it automatically.
 
-## 11. The icon next to the clock
+## 11. Trip computer, weather and notifications
+
+**Trip computer** (app on the home screen): like the trip data in a real instrument cluster. Switch between **Since start** (since CorsaPlay started) and **Since reset** (kept across restarts; reset with "Reset" and a second tap). Big average consumption with the **current consumption** (green = better than average, orange = worse) and range with a fuel gauge, below that **consumption over the last 30 km** (one bar per kilometre, orange line = average) plus distance, driving time, average and top speed. Also available as a widget.
+
+**Weather** (app and widget, like CabPlay): sky by weather and game time, place, temperature, high and low, "Hourly" with the past game hours, and the track (air, track temperature, rain, grip). Everything comes from the game; AC EVO has no forecast. CorsaPlay estimates cloud cover from the gap between track and air temperature.
+
+**Notifications**: banners at the top of the display like CarPlay; tap to dismiss. In **Settings › Notifications** (or NOTIFICATIONS in the sidebar) pick what you get: lap times and best lap, fuel assistant, tyre temperature, pit lane (limiter forgotten), flags and last lap, damage, weather (rain, cooling track), new speed limit (Eifel) and new song. The last two are off by default.
+
+**Fuel assistant**: when fuel runs low (Eifel: under 50 km range, race track: under 2 laps) a banner shows the range and, in the Eifel, the nearest gas station. Tap **Route** and the navigation takes you there.
+
+## 12. The icon next to the clock
 
 `CorsaPlay.exe` sits in the notification area next to the Windows clock (maybe under the small arrow). Right-click or left-click:
 
@@ -195,7 +206,7 @@ The calendar shows today's date, holidays and your own events. For your own even
 
 If the server crashes, CorsaPlay restarts it up to three times and then shows a message; click it for the log.
 
-## 12. Updates and uninstalling
+## 13. Updates and uninstalling
 
 - **Automatic updates:** every 6 hours CorsaPlay checks GitHub for a new version, downloads the installer and verifies it (SHA-256). **Settings → General → Software Update** on the display shows the status. Tap **Install after playing**: as soon as AC EVO is closed, CorsaPlay installs silently and restarts. Your settings stay.
 - **Manual update:** run the new setup over the old one.

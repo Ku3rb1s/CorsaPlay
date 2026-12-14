@@ -36,7 +36,7 @@ const CLIENT_DIR = path.join(__dirname, "..", "client");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".ttf": "font/ttf" };
 // App-Symbole (PNG, Stil wie CabPlay): die im Paket (client/icons); Dokumente\CorsaPlay\icons ergaenzt nur fehlende
 const ICON_DIRS = [path.join(__dirname, "..", "client", "icons"), path.join(require("os").homedir(), "Documents", "CorsaPlay", "icons")];
-const ICON_RE = /^(corsaplay|[bcd]-(settings|radio|nowplaying)|a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/;
+const ICON_RE = /^(corsaplay|[bcd]-(settings|radio|nowplaying|trip|weather)|a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/;
 const GLYPH_DIR = path.join(__dirname, "..", "client", "glyphs");
 function iconsMsg() {
   const map = {};
@@ -112,6 +112,10 @@ try { fs.mkdirSync(require("./calendar").DIR, { recursive: true }); } catch (e) 
 calendar.changed();
 setInterval(() => { const m = calendar.changed(); if (m) for (const c of clients) if (c.display) send(c, m); }, 60000);
 // Radio (wie CabPlay): Sender, Lauftext und Cover hier, Ton ueber corsaplay-radio.exe; Musik und Radio schliessen sich aus
+// Bordcomputer (Seit Start / Seit Reset), fuer alle Displays gleich
+const trip = require("./trip").createTrip({ dataDir: path.join(require("os").homedir(), "Documents", "CorsaPlay") });
+// Wetter-Verlauf je Spielstunde (Wetter-App)
+const weather = require("./weather").createWeather({ demo: process.argv.includes("--demo") });
 const radio = require("./radio").createRadio({ dataDir: path.join(require("os").homedir(), "Documents", "CorsaPlay"), toDisplays: (m) => toDisplays(m), pauseMedia: () => media.command("pause"), demo: process.argv.includes("--demo-media") });
 media.on("media", (m) => radio.onMedia(m));
 // Songtexte (wie CabPlay, LRCLIB): beim Titelwechsel holen und an die Displays
@@ -364,6 +368,7 @@ wss.on("connection", (ws, req) => {
       broadcastDisplays();
     }
     else if (m.t === "update" && m.cmd) { console.log(`[${c.id}] Update: ${m.cmd}`); updater.command(m); }
+    else if (m.t === "trip-reset") { console.log(`[${c.id}] Bordcomputer zurueckgesetzt`); trip.reset(); }
     else if (m.t === "radio" && m.cmd) { console.log(`[${c.id}] Radio: ${m.cmd}${m.id ? " " + m.id : ""}`); radio.command(m); }
     else if (m.t === "media" && m.cmd) { console.log(`[${c.id}] Musik: ${m.cmd}`); media.command(m.cmd); }
     else console.log(`[${c.id}] ${text.slice(0, 200)}`);
@@ -390,6 +395,8 @@ if (!process.argv.includes("--demo") && process.platform === "win32") {
   catch (e) { console.log("[telemetrie] nicht verfuegbar: " + e.message); }
 }
 let source = "";
+const DEMO_LOW = process.argv.includes("--demo-lowfuel");
+const demoFuel = { l: DEMO_LOW ? 4.2 : 42.5, at: 0 };
 const DEMO_TRACK = (() => { const i = process.argv.indexOf("--demo-track"); return i > 0 ? process.argv[i + 1] : ""; })();
 function demoState() {
   const t = (Date.now() - t0) / 1000;
@@ -414,11 +421,18 @@ function demoState() {
       const [tr, ly] = DEMO_TRACK.split("/"); session = { track: tr, layout: ly.replace(/^layout_/, "") }; npos = Math.round(d / tot * 1000) / 1000;
     }
   }
+  // Demo-Sprit: Verbrauch nach Tempo (ca. 7 bis 16 l/100 km), beim Leerwerden wieder voll
+  const dts = demoFuel.at ? Math.min(0.5, (Date.now() - demoFuel.at) / 1000) : 0; demoFuel.at = Date.now();
+  const vs = DEMO_EIFEL ? 68 : speed, lpk = (6.5 + vs / 28 + Math.max(0, Math.sin(t / 3)) * 3) / 100;
+  demoFuel.l -= vs * dts / 3600 * lpk; if (demoFuel.l < 1) demoFuel.l = DEMO_LOW ? 4.2 : 42.5;
   return { source: "demo", moving: true, pos, session,
-    car: { speed: Math.round(speed), rpm, maxRpm: 8000, gear, fuel: 42.5, fuelLaps: 7.3, fuelPerLap: 5.8, waterC: 88, oilC: 102,
+    // --demo-lowfuel: Tank fast leer (Tank-Assistent testen)
+    car: { speed: Math.round(speed), rpm, maxRpm: 8000, gear, fuel: Math.round(demoFuel.l * 100) / 100, fuelLaps: DEMO_LOW ? 0.8 : 7.3, fuelPerLap: 5.8, waterC: 88, oilC: 102,
+      fuelMax: 70, lp100: 9.8, rangeKm: Math.round(demoFuel.l / 0.098), oilBar: 4.1,
       // Demo: alle 30 s anderer Fahrmodus, damit die Einblendung in der Vorschau zu sehen ist
       mode: (() => { const i = Math.floor(t / 30) % 4; return { idx: i, name: ["Comfort", "Sport", "Sport+", "Race"][i], max: 3, tc: [3, 2, 2, 1][i], abs: [3, 3, 2, 2][i], esc: [2, 2, 1, 0][i], map: [1, 2, 3, 4][i] }; })() },
     lap: { npos: npos != null ? npos : Math.round((t % 92) / 92 * 1000) / 1000, current: Math.round((t % 92) * 1000), last: 91873, best: 90512, predicted: 91200, delta: Math.round(Math.sin(t / 7) * 900), lap: 3, laps: 12, pos: 4, drivers: 16 },
+    wx: { airC: 14.5, roadC: 19.8, wiper: 0, rainLights: false, grip: 1, fixed: false, airC0: 13.9, roadC0: 18.2 },
     tyres: [82, 85, 79, 81].map((c, i) => ({ tempC: c + Math.round(Math.sin(t / 5 + i) * 6), pressure: 27.4, wear: 0, brakeC: 340 })) };
 }
 // Hintergruende wie CabPlay (GitHub-Version): Farbpaare hell/dunkel als Verlauf plus die reinen Verlaeufe aus dem Katalog
@@ -556,6 +570,8 @@ setInterval(() => {
     }
   }
   navTick(st);
+  trip.update(st); st.trip = trip.msg();
+  weather.update(st); st.wxh = weather.msg();
   const msg = Object.assign({ t: "state", seq: ++seq, ts: Date.now() }, st);
   const now = Date.now();
   for (const c of clients) {

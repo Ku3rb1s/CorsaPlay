@@ -253,6 +253,16 @@ class AcEvoTelemetry {
         rangeKm: g && g.fuelLiterPerKm > 0.001 ? Math.round(p.fuel / g.fuelLiterPerKm) : 0,
         tripKm: g ? r1(g.currentKm) : 0, odoKm: g ? g.totalKm : 0, driveS: g ? g.totalDrivingTimeS : 0,
         oilBar: g ? r1(g.oilPressureBar) : 0,
+        // fuer Mitteilungen: Boxengassen-Begrenzer, Boxengasse, falsche Richtung, Schaden (0..1, groesster Wert)
+        pitLim: g ? !!g.electronics.isPitlimiterOn : false, inPit: g ? !!(g.isInPitLane || g.isInPitBox) : false,
+        wrongWay: g ? !!g.isWrongWay : false,
+        damage: g && g.carDamage ? r1(Math.max(g.carDamage.front, g.carDamage.rear, g.carDamage.left, g.carDamage.right, g.carDamage.center)) : 0,
+      },
+      // Wetter fuer das Wetter-Widget: Luft und Asphalt jetzt, Scheibenwischer/Regenlicht als Regen-Hinweis,
+      // Startwerte und "festes Wetter" aus den statischen Daten
+      wx: {
+        airC: r1(p.airTemp), roadC: r1(p.roadTemp), wiper: g ? g.instrumentation.wiperLevel : 0, rainLights: g ? !!g.instrumentation.rainLights : false,
+        grip: s.startingGrip, fixed: !!s.isStaticWeather, airC0: r1(s.startingAmbientTemperatureC), roadC0: r1(s.startingGroundTemperatureC),
       },
       g: { lat: r1(p.accG[0]), vert: r1(p.accG[1]), lon: r1(p.accG[2]) },
       tyres: tyres.map((t, i) => ({
@@ -266,7 +276,7 @@ class AcEvoTelemetry {
         gapAhead: r1(g.gapAhead), gapBehind: r1(g.gapBehind),
       } : null,
       session: { track: s.track || "", layout: s.trackConfiguration || "", name: s.sessionName || "",
-        flag: g ? FLAGS[g.flag] || String(g.flag) : "none", timeLeft: g ? g.sessionState.timeLeft : "",
+        flag: g ? FLAGS[g.flag] || String(g.flag) : "none", timeLeft: g ? g.sessionState.timeLeft : "", lastLap: g ? !!g.isLastLap : false,
         version: s.acEvoVersion || "", sm: s.smVersion || "",
         clock: g ? [g.timeOfDayHours, g.timeOfDayMinutes, g.timeOfDaySeconds] : null },
     };

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### New
+- **Trip computer** app like a real instrument cluster: since start / since reset, average and current consumption, range with fuel gauge, consumption over the last 30 km, distance, driving time, average and top speed. Also as a widget.
+- **Weather** app and widget like CabPlay, with the game's weather: air and track temperature, rain, game time, past hours, grip.
+- **Notifications** as banners at the top like CarPlay, each type can be switched on or off (lap times, fuel, tyres, pit lane, flags, damage, weather, speed limit, new song).
+- **Fuel assistant**: low fuel banner with range and the nearest gas station; tap Route to drive there (Eifel).
+
 ## 0.2.0 – 2026-12-14
 
 A big update: radio, a settings app, lyrics, a tidier sidebar and many fixes from real in-game testing.
