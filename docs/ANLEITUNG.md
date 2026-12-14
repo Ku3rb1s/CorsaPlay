@@ -169,7 +169,8 @@ AC EVO liefert selbst keine Sektorzeiten; CorsaPlay misst sie über deine Positi
 **In der App Einstellungen** im Auto-Display findest du jetzt auch, was sonst nur in der Seitenleiste stand:
 - **Hintergrund:** alle Hintergründe als Kacheln, der gewählte mit blauem Rand.
 - **Home-Bildschirm & App-Icons:** Symbole und wo die Seitenleiste sitzt (Automatisch, Links, Rechts, Unten).
-- **Home-Bildschirm bearbeiten** (wie CarPlay): Die Symbole wackeln, **Ziehen** verschiebt eine App an eine andere Stelle. Unten im Glasfeld wählst du den Stil aller Symbole: **Standard**, **Dunkel** oder **Klar**, mit Vorschau. Das Feld folgt Hell und Dunkel. Der Pfeil oben links beendet. Starten: Einstellungen → Home-Bildschirm & App-Icons → Home-Bildschirm bearbeiten, oder in der Seitenleiste im Spiel **Bearbeiten** neben AUTO-DISPLAY. Gilt in allen Autos.
+- **Symbole** (wie CarPlay): Der Home-Bildschirm erscheint mit einem Glasfeld unten: **Standard**, **Dunkel** oder **Klar**, mit Vorschau. Das Feld folgt Hell und Dunkel, verschieben lässt sich hier nichts. Der Pfeil oben links führt zurück in die Einstellungen.
+- **Home-Bildschirm bearbeiten** (wie CarPlay): Die Symbole wackeln, **Ziehen** verschiebt eine App an eine andere Stelle. Der Pfeil oben links beendet. Auch über **Bearbeiten** neben AUTO-DISPLAY in der Seitenleiste im Spiel. Gilt in allen Autos.
 - **Karten → Rennstrecke:** Kurvenhinweise sowie Sektoren und Bremspunkte.
 - **Allgemein → Lenkrad:** ob die Taste „Display Page Cycle“ die App wechselt.
 

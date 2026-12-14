@@ -169,7 +169,8 @@ AC EVO doesn't report sector times itself; CorsaPlay measures them from your pos
 **In the Settings app** on the car display you now also find what used to be only in the sidebar:
 - **Wallpaper:** all wallpapers as tiles, the chosen one with a blue frame.
 - **Home Screen & App Icons:** icons and where the sidebar sits (Automatic, Left, Right, Bottom).
-- **Edit home screen** (like CarPlay): the icons jiggle, **drag** moves an app to another place. In the glass panel at the bottom you pick the style of all icons: **Default**, **Dark** or **Clear**, with a preview. The panel follows light and dark. The arrow at the top left ends it. Start: Settings → Home Screen & App Icons → Edit home screen, or **Edit** next to AUTO-DISPLAY in the in-game sidebar. Applies to all cars.
+- **Icons** (like CarPlay): the home screen shows a glass panel at the bottom: **Default**, **Dark** or **Clear**, with a preview. The panel follows light and dark; nothing can be moved here. The arrow at the top left goes back to Settings.
+- **Edit home screen** (like CarPlay): the icons jiggle, **drag** moves an app to another place. The arrow at the top left ends it. Also via **Edit** next to AUTO-DISPLAY in the in-game sidebar. Applies to all cars.
 - **Maps → Race track:** corner hints, sectors and braking points.
 - **General → Steering wheel:** whether the "Display Page Cycle" button switches the app.
 

@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- **Edit the home screen like CarPlay:** icons jiggle, drag to move them; a glass panel at the bottom picks the icon style (Default, Dark, Clear) with a preview and follows light/dark. Start from Settings → Home Screen & App Icons → Edit home screen or **Edit** next to AUTO-DISPLAY in the in-game sidebar.
+- **Icon style and home screen editing like CarPlay:** Settings → Home Screen & App Icons → **Icons** shows the home screen with a glass panel (Default, Dark, Clear, with a preview, follows light/dark); **Edit home screen** makes the icons jiggle so they can be dragged. The two are separate. Also **Edit** next to AUTO-DISPLAY in the in-game sidebar.
 
 ### Changed
 - **No startup image by default:** the display goes straight to the last app. The CorsaPlay or maker logo can be turned on under Settings → Display → Startup screen.
