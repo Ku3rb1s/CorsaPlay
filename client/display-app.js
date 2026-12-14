@@ -493,14 +493,18 @@ function icon(parent, id, x, y, s) {
     p(0.455, 0.535, 0.09, 0.09, w + "border-radius:50%;");
   }
   if (id === "ambient") {
-    // Lichtleiste mit Schein und drei Strahlen; Farbe = gewaehlte Ambiente-Farbe (Dunkel) bzw. weiss
-    var ac = ist === "dark" ? (ambientColor() || "#bf5af2") : "#ffffff";
-    p(0.18, 0.44, 0.64, 0.3, "border-radius:50%;background:radial-gradient(closest-side, " + rgba(ac, 0.55) + ", transparent);");
-    p(0.2, 0.56, 0.6, 0.085, "background:" + ac + ";" + rr(0.045));
-    p(0.475, 0.2, 0.05, 0.16, "background:" + ac + ";" + rr(0.025));
-    p(0.3, 0.27, 0.05, 0.13, "background:" + ac + ";" + rr(0.025) + "transform:rotate(-35deg);");
-    p(0.65, 0.27, 0.05, 0.13, "background:" + ac + ";" + rr(0.025) + "transform:rotate(35deg);");
-    p(0.2, 0.7, 0.6, 0.05, "background:" + ac + ";opacity:0.45;" + rr(0.025));
+    // Lichtleiste mit Schein und drei Strahlen: im Hellen weiss auf dem Lila-Pink-Verlauf, im Dunkeln (wie die anderen
+    // dunklen Symbole) die Glyphe selbst in diesem Verlauf: oben lila, unten pink, ueber alle Teile durchgehend
+    var A0 = [94, 43, 255], A1 = [214, 36, 159], G0 = 0.18, G1 = 0.78;
+    function acAt(fy) { var f = Math.max(0, Math.min(1, (fy - G0) / (G1 - G0))); return "rgb(" + [0, 1, 2].map(function (i) { return Math.round(A0[i] + (A1[i] - A0[i]) * f); }).join(",") + ")"; }
+    function acBg(y0, h0) { return ist === "dark" ? "background:linear-gradient(180deg," + acAt(y0) + "," + acAt(y0 + h0) + ");" : "background:#ffffff;"; }
+    var glow = ist === "dark" ? "rgba(180,40,200,0.5)" : rgba("#ffffff", 0.55);
+    p(0.18, 0.44, 0.64, 0.3, "border-radius:50%;background:radial-gradient(closest-side, " + glow + ", transparent);");
+    p(0.2, 0.56, 0.6, 0.085, acBg(0.56, 0.085) + rr(0.045));
+    p(0.475, 0.2, 0.05, 0.16, acBg(0.2, 0.16) + rr(0.025));
+    p(0.3, 0.27, 0.05, 0.13, acBg(0.27, 0.13) + rr(0.025) + "transform:rotate(-35deg);");
+    p(0.65, 0.27, 0.05, 0.13, acBg(0.27, 0.13) + rr(0.025) + "transform:rotate(35deg);");
+    p(0.2, 0.7, 0.6, 0.05, acBg(0.7, 0.05) + "opacity:0.45;" + rr(0.025));
   }
   if (id === "radio") p(0.18, 0.18, 0.64, 0.64, "background-size:100% 100%;background-image:" + cpSvg("radio", ist === "dark" ? "#ff6b6b" : "#fff", 2) + ";"); // CabPlay-Radio (rot, Radio-Glyphe)
   if (id === "settings") {

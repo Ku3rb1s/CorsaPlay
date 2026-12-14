@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed
+- **Ambient icon, dark style:** the glyph now uses the purple-to-pink gradient of the light icon's background (like the other dark icons) instead of the chosen light colour.
 - **Fuel level was measured against 80 l** for every car (the tank size from the game was ignored): a full 70 l tank showed 88 %, a 100 l tank stayed at 100 % down to 80 l. Affects the fuel bar, ring, trip computer segments, vehicle page, low-fuel warning.
 - **Settings no longer mark a car as "set up"** by accident: changing any option used to store the display and area for the current car, so the new-car assistant card vanished and the car stopped following the default area.
 - **Calendar:** repeat rules now honour INTERVAL (every 2 weeks), UNTIL, COUNT, BYDAY (e.g. Mon+Wed) and EXDATE (cancelled dates), plus daily and monthly series. The list no longer claims "no more events" when they just didn't fit.
