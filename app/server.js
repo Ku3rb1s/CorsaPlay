@@ -204,6 +204,30 @@ function runInstallCheck() {
     if (changed) broadcastDisplays();
   } catch (e) { console.log("[update-check] " + e.message); }
 }
+// Ideallinien der Rennstrecken: mit passendem Zwischenspeicher sofort, sonst in einem eigenen Thread lesen
+// (das Spielpaket durchsuchen dauert Sekunden; direkt im Takt froren dabei Server und Displays ein).
+// Gibt die Linien zurueck oder null, solange sie noch geladen werden.
+let idealWorker = null;
+function idealReady() {
+  if (global.__ideal) return global.__ideal;
+  const GM = require("./gamemap");
+  if (GM.idealCacheFresh()) { global.__ideal = GM.idealLines(); return global.__ideal; }
+  if (idealWorker) return null;
+  console.log("[strecken] Ideallinien werden im Hintergrund gelesen");
+  const { Worker } = require("worker_threads");
+  const w = idealWorker = new Worker(path.join(__dirname, "ideal-worker.js"));
+  let done = false;
+  const finish = (ok) => {
+    if (done) return; done = true; idealWorker = null;
+    // Ergebnis steht im Zwischenspeicher; einlesen geht schnell. Fehlgeschlagen: leer (kein endloser Neuversuch)
+    try { global.__ideal = ok ? GM.idealLines() : (GM.idealCacheFresh() ? GM.idealLines() : {}); } catch (e) { global.__ideal = {}; }
+    trackMap.seedTried = null; // gleich passende Linie suchen
+  };
+  w.on("message", (m) => { if (!m.ok) console.log("[strecken] Ideallinien: " + m.err); finish(m.ok); });
+  w.on("error", (e) => { console.log("[strecken] Ideallinien: " + e.message); finish(false); });
+  w.on("exit", () => finish(false));
+  return null;
+}
 // Spiel-Update waehrend der Server laeuft (content.kspkg geaendert): Karte, Ziele, Schilder und Ideallinien neu lesen
 let pkgStamp = null;
 function checkGameUpdate() {
@@ -213,11 +237,13 @@ function checkGameUpdate() {
     if (pkgStamp && s !== pkgStamp) {
       console.log("[update-check] Spiel-Update erkannt: Karte und Strecken werden neu gelesen");
       global.__ideal = null; trackMap.seedTried = null; trackMap.fixed = false;
+      setTimeout(idealReady, 3000); // neue Ideallinien schon vor der naechsten Rennstrecke lesen
       gameMap.load(); if (gameMap.ready) { for (const c of clients) if (c.display) send(c, { t: "pois", list: gameMap.pois }); broadcastDisplays(); }
     }
     pkgStamp = s;
   } catch (e) {}
 }
+if (!process.argv.includes("--demo")) setTimeout(idealReady, 4000); // erster Start/nach Spiel-Update: schon vor der ersten Rennstrecke lesen
 setTimeout(runInstallCheck, 1500); setInterval(() => { runInstallCheck(); checkGameUpdate(); }, 5 * 60 * 1000); setTimeout(checkGameUpdate, 2000);
 // Alles, was eine Display-App zum Start braucht (Hintergrund, Symbole, Cover, Karte, Kalender, Navi, Tempolimit)
 function sendDisplayState(c) {
@@ -584,10 +610,10 @@ setInterval(() => {
     const b = trackMap.update(key, st.pos, st.moving !== false && st.car && st.car.speed > 3);
     // Rennstrecke ohne Strassendaten: Ideallinie aus den Spieldaten als Karte, wenn noch kaum aufgezeichnet
     // (neuer Versuch alle 10 s, solange keine passt – z. B. Start in der Box, weit weg von der Linie)
-    if (st.session && st.session.track && !/eifel|freeroam/i.test(key) && !trackMap.fixed && st.pos.x && !(trackMap.seedTried === key && Date.now() - (trackMap.seedAt || 0) < 10000)) {
+    if (st.session && st.session.track && !/eifel|freeroam/i.test(key) && !trackMap.fixed && st.pos.x && !(trackMap.seedTried === key && Date.now() - (trackMap.seedAt || 0) < 10000) && idealReady()) {
       const firstTry = trackMap.seedTried !== key; trackMap.seedTried = key; trackMap.seedAt = Date.now();
       try {
-        const GM = require("./gamemap"); global.__ideal = global.__ideal || GM.idealLines(); const best = GM.idealNear(global.__ideal, st.pos.x, st.pos.z, key);
+        const GM = require("./gamemap"); const best = GM.idealNear(global.__ideal, st.pos.x, st.pos.z, key);
         if (best) {
           trackMap.seed(best.pts, best.id);
           const mk = GM.idealMarks(best.id);

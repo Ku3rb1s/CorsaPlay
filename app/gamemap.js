@@ -719,7 +719,7 @@ class GameMap {
 // Ideallinien der Rennstrecken (content\tracks\<strecke>\layouts\*.ideal_line.aisplinedata, Protobuf: Feld 1 =
 // Liste von Punkten, je Punkt Feld 1 = Position {x, y, z} als float). Nur lesen; einmal je Spielstand vereinfacht
 // (Punkte ab 3 m Abstand) unter Dokumente\CorsaPlay\maps\ideal-lines.json zwischengespeichert.
-const IDEAL_CACHE = path.join(os.homedir(), "Documents", "CorsaPlay", "maps", "ideal-lines.json");
+const IDEAL_CACHE = path.join(process.env.CORSAPLAY_DATA_DIR || path.join(os.homedir(), "Documents", "CorsaPlay"), "maps", "ideal-lines.json");
 function pbVarint(b, o) { let v = 0, s = 0, c; do { c = b[o++]; v += (c & 0x7f) * Math.pow(2, s); s += 7; } while (c & 0x80); return [v, o]; }
 function pbFields(b, s, e) {
   const out = []; let o = s;
@@ -828,6 +828,14 @@ function idealLines() {
   console.log("[strecken] " + Object.keys(lines).length + " Ideallinien gelesen (" + (Date.now() - t0) + " ms)");
   return lines;
 }
+// Zwischenspeicher passt zum aktuellen Spielstand? Dann liest idealLines() nur die kleine JSON-Datei (schnell)
+function idealCacheFresh() {
+  try {
+    const dir = findGame(); if (!dir) return true; // ohne Spiel: idealLines() gibt sofort {} zurueck
+    const st = fs.statSync(path.join(dir, "content.kspkg")), stamp = st.size + ":" + Math.round(st.mtimeMs);
+    const c = JSON.parse(fs.readFileSync(IDEAL_CACHE, "utf8")); return c.stamp === stamp && c.v === 3;
+  } catch (e) { return false; }
+}
 // Ideallinie, die am naechsten an der Position liegt (hoechstens 30 m daneben), oder null
 // hint = Strecke/Layout aus dem Spiel: passende Namensteile machen ein Layout beliebter (Layouts teilen Abschnitte)
 function idealNear(lines, x, z, hint) {
@@ -841,4 +849,4 @@ function idealNear(lines, x, z, hint) {
     if (!best || score < best.score) best = { id, d, score, pts: p }; }
   return best;
 }
-module.exports = { GameMap, findGame, idealLines, idealNear, idealMarks };
+module.exports = { GameMap, findGame, idealLines, idealCacheFresh, idealNear, idealMarks };

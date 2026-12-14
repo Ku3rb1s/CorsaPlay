@@ -21,6 +21,7 @@
 - **AUTO zoom button** in Apple Maps and Google Maps; auto zoom now also zooms in before turns.
 
 ### Fixed
+- **Race track ideal lines** are read in a background thread (at server start when the cache is missing, and after a game update) instead of inside the telemetry loop; the displays no longer freeze for seconds on the first race track session.
 - **Clean stop:** CorsaPlay.exe now asks the server to quit (it saves trip data and the recorded map first) and only forces it after 4 s; previously up to 30 s of trip data were lost after every game session. The demo/preview server no longer writes demo kilometres into the real trip computer.
 - **Map:** the destination pin no longer piles up every 2 s while a route is active; the route overview shows "mi" in imperial; no game minimap tiles under the overview after re-zooming; remaining distance stays on the right part of routes that pass the same spot twice; turn info is calculated once per frame instead of three times; the corner search on race tracks only runs when corner hints are on.
 - **Touch:** rows scrolled out of view in Settings can no longer be tapped; taps on a banner, the drive-mode screen or the ignition-off screen no longer reach buttons underneath; a drag survives a rebuild of the in-game sidebar.
