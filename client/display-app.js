@@ -1310,9 +1310,6 @@ function carWidget(x, y, w, h) {
   var bt = box(c, P, fy + k(3.8), bw, k(1.2), "border-radius:" + k(0.6) + "px;background:" + TRACK + ";overflow:hidden;");
   refs.fuelBar = box(bt, 0, 0, 0, k(1.2), "border-radius:" + k(0.6) + "px;background:#30d158;");
   refs.fuelBarW = bw;
-  // Seitenpunkte wie in CarPlay (erster als Pille)
-  box(c, w - k(1.9), h / 2 - k(2.6), k(0.65), k(1.8), "background:" + INK + ";opacity:0.55;border-radius:" + k(0.35) + "px;");
-  for (var p = 0; p < 2; p++) box(c, w - k(1.9), h / 2 + k(0.2) + p * k(1.2), k(0.65), k(0.65), "background:" + INK + ";opacity:0.22;border-radius:50%;");
 }
 // Musik-Widget wie CarPlay (Dashboard rechts unten): verwischtes Cover als Glas, Cover oben mittig,
 // grosser Titel, Interpret, duenner Fortschritt, Tasten ueber die ganze Breite. Flach (21:9): Cover links.
