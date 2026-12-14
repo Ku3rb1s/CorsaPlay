@@ -1065,6 +1065,16 @@ function paintMap(m, t) {
     list.push([dx * s * mir, -dz * s, (q[0] - P.x) * s * mir, -(q[1] - P.z) * s]);
   }
   var j, L;
+  // Boxengasse aus den Spieldaten: schmalere Fahrbahn unter der Strecke (wie Apple/Google Karten die Boxengasse zeigen)
+  var PIT = M.marks && M.marks.pit, plist = [];
+  if (PIT) for (i = 2; i + 1 < PIT.length && plist.length < 320; i += 2) {
+    var px0 = PIT[i - 2] - P.x, pz0 = PIT[i - 1] - P.z; if (Math.abs(px0) > R || Math.abs(pz0) > R) continue;
+    plist.push([px0 * s * mir, -pz0 * s, (PIT[i] - P.x) * s * mir, -(PIT[i + 1] - P.z) * s]);
+  }
+  // schmaler und etwas grauer als die Strecke, mit eigenem Rand: liegt oft nur 15-20 m neben der Start-Ziel-Geraden
+  var proad = Math.max(k(0.8), road * 0.4), pedge = proad + Math.max(2, k(0.45)), pcol = MAPROAD === "#ffffff" ? "#dcdce2" : "#4a4a50";
+  for (j = 0; j < plist.length; j++) { L = plist[j]; seg(m, n++, L[0], L[1], L[2], L[3], pedge, MAPEDGE); }
+  for (j = 0; j < plist.length; j++) { L = plist[j]; seg(m, n++, L[0], L[1], L[2], L[3], proad, pcol); }
   for (j = 0; j < list.length; j++) { L = list[j]; seg(m, n++, L[0], L[1], L[2], L[3], edge, MAPEDGE); }
   for (j = 0; j < list.length; j++) { L = list[j]; seg(m, n++, L[0], L[1], L[2], L[3], road, MAPROAD); }
   var idx = nearestIdx(pts, P, m.idx); m.idx = idx;
@@ -1087,7 +1097,8 @@ function paintMap(m, t) {
   // Abbiegehinweis
   if (m.mv) {
     var cv = idx >= 0 ? nextCurve(pts, idx) : null, mv = m.mv;
-    if (!cv || !cfg.trackTurns) { mv.el.style.display = "none"; refs.trackTurn = null; return; }
+    // in der Boxengasse passen Kurvenhinweise der Ideallinie nicht
+    if (!cv || !cfg.trackTurns || (t.car && t.car.inPit)) { mv.el.style.display = "none"; refs.trackTurn = null; return; }
     var ang = Math.max(-150, Math.min(150, Math.round(cv.ang * mir / 5) * 5));
     // Dashboard: Kurvenhinweis wie die Route im Widget rechts oben statt als Banner in der Karte
     if (m === refs.map && refs.navW) {
@@ -1368,6 +1379,14 @@ screens.home = function () {
 //  Apple: mit Tempolimit nur das Schild (weiss, roter Rand), ohne Tempo; sonst dunkle Pille mit Gang und Tempo
 //  Google: immer dunkle Pille #1b1b1d, links das Schild (oder der Gang), rechts Tempo und km/h
 //  Zu schnell (mehr als 3 km/h drueber): Tempo orange. Darunter die Vorschau aufs naechste Limit (silberner Rand).
+// Zahl im runden Schild: ueber die ganze Innenflaeche, senkrecht mittig (Zeilenhoehe = Innenmass); Groesse nach Stellen,
+// damit "100" oder "130" wie auf einem echten Schild Rand zum roten Ring behaelt (Ziffern hoechstens ca. 62 % der Innenbreite)
+function signNum(el, inner, t) {
+  t = String(t); var n = t.length, f = n >= 3 ? 0.36 : n === 2 ? 0.5 : 0.58;
+  el.textContent = tr(t);
+  var st = el.style; st.left = "0px"; st.top = "0px"; st.width = st.height = Math.round(inner) + "px"; st.lineHeight = Math.round(inner) + "px";
+  st.fontSize = Math.round(inner * f) + "px"; st.letterSpacing = n >= 3 ? "-0.04em" : "-0.02em";
+}
 function speedBubble(parent, w, full) {
   var g = MS() === "google", rd = full ? k(6.6) : k(6), ph = rd + k(1), sw = k(7.4), pw = k(0.5) + rd + k(1.2) + sw + k(1.4);
   var R0 = w - k(1.4), T0 = k(1.4), S = refs.sb = { g: g, full: full, T0: T0, R0: R0 };
@@ -1380,11 +1399,11 @@ function speedBubble(parent, w, full) {
   // Apple: nur das Schild
   var ad = full ? k(7.6) : k(6.2), ab = full ? k(0.68) : k(0.56);
   S.aSign = box(parent, R0 - ad, T0, ad, ad, "display:none;box-sizing:border-box;border-radius:50%;background:#fff;border:" + ab + "px solid #e0312b;box-shadow:0 " + k(0.3) + "px " + k(1) + "px rgba(0,0,0,0.3);");
-  S.ad = ad;
+  S.ad = ad; S.aIn = ad - 2 * ab; S.rIn = rd - 2 * k(0.55); S.nIn = 0;
   S.aTxt = txt(S.aSign, 0, (ad - 2 * ab) / 2 - (full ? k(2.05) : k(1.7)), ad - 2 * ab, full ? k(4) : k(3.4), "color:#000;text-align:center;font-weight:bold;letter-spacing:-0.03em;font-size:" + (full ? k(3.2) : k(2.6)) + "px;");
   // Vorschau naechstes Limit: Pille unter dem Tempo, rechtsbuendig; erscheint mit kurzer Bewegung
   var sm = g && !full, nd = sm ? k(3) : k(3.4), nh = nd + k(0.7), dark = g || MTHEME === "dark";
-  S.nd = nd; S.nh = nh; S.nfs = sm ? k(1.4) : k(1.6);
+  S.nd = nd; S.nh = nh; S.nIn = nd - 2 * k(0.32); S.nfs = sm ? k(1.4) : k(1.6);
   S.next = box(parent, R0 - k(12), T0 + ph + k(0.7), k(12), nh, "opacity:0;transform:translateY(-" + k(0.6) + "px) scale(0.9);transition:opacity 0.35s,transform 0.5s cubic-bezier(0.2,0.9,0.3,1);" +
     "border-radius:" + Math.round(nh / 2) + "px;background:" + (dark ? "#1b1b1d" : "rgba(255,255,255,0.94)") + ";box-shadow:0 " + k(0.3) + "px " + k(1.2) + "px rgba(0,0,0,0.28);");
   S.nSign = box(S.next, k(0.35), k(0.35), nd, nd, "box-sizing:border-box;border-radius:50%;background:#fff;border:" + k(0.32) + "px solid #a7a7ad;box-shadow:0 " + k(0.1) + "px " + k(0.3) + "px rgba(0,0,0,0.25);" + (dark ? "opacity:0.92;" : ""));
@@ -1411,9 +1430,9 @@ function paintSpeed(C) {
     var rs = S.ring.style; rs.background = LM ? "#fff" : "#3a3a3c"; rs.borderColor = LM ? "#e0312b" : "#3a3a3c"; refs.bGear.style.color = LM ? "#000" : "#fff";
     S.next.style.top = (S.T0 + (apl ? S.ad : S.ph) + k(0.7)) + "px";
   }
-  refs.bSpeed.textContent = tr(uSpd(C.speed)); refs.bGear.textContent = tr(LM ? String(uLim(LM)) : gearText(C.gear));
-  if (apl) { var lt = String(uLim(LM)); if (S.aTxt.textContent !== lt) { S.aTxt.textContent = tr(lt); S.aTxt.style.fontSize = (S.full ? k(3.2) : k(2.6)) * (lt.length >= 3 ? 0.8 : 1) + "px"; } }
-  refs.bGear.style.fontSize = k(2.8) * (uLim(LM) >= 100 ? 0.8 : 1) + "px";
+  refs.bSpeed.textContent = tr(uSpd(C.speed));
+  var gk = LM ? String(uLim(LM)) : gearText(C.gear); if (refs.bGear.__k !== gk) { refs.bGear.__k = gk; signNum(refs.bGear, S.rIn, gk); }
+  if (apl) { var lt = String(uLim(LM)); if (S.aTxt.__k !== lt) { S.aTxt.__k = lt; signNum(S.aTxt, S.aIn, lt); } }
   var oc = over ? "#ff9f0a" : "#fff"; refs.bSpeed.style.color = oc; S.unit.style.color = over ? "#ff9f0a" : "rgba(255,255,255,0.9)";
   // Vorschau naechstes Limit (vom Server: etwa 12 s voraus)
   var N = LM && keep.next && keep.next.v ? keep.next : null, nk = N ? N.v + "|" + N.d : "";
@@ -1421,7 +1440,7 @@ function paintSpeed(C) {
     S.nk = nk;
     if (N) {
       var vt = String(uLim(N.v)), dt = fmtDist(N.d), tw2 = textW(dt, S.nfs, true), nw = k(0.35) + S.nd + k(0.7) + tw2 + k(1.3);
-      S.nV.textContent = tr(vt); S.nV.style.fontSize = (S.g && !S.full ? k(1.3) : k(1.45)) * (vt.length >= 3 ? 0.8 : 1) + "px";
+      signNum(S.nV, S.nIn, vt);
       S.nD.textContent = tr(dt); S.nD.style.width = (tw2 + k(0.6)) + "px";
       S.next.style.width = nw + "px"; S.next.style.left = (S.R0 - nw) + "px";
       S.next.style.opacity = "1"; S.next.style.transform = "none";
@@ -3929,7 +3948,7 @@ function moreEvents(t, C, L) {
   if (m && m.available && m.title && m.playing) { var tk = m.title + "|" + m.artist; if (seen.ntrack && seen.ntrack !== tk) notify("music", "music", m.title, m.artist || ""); seen.ntrack = tk; }
   // Tempolimit geaendert (Eifel, ab Werk aus)
   var lv = keep.limit && keep.limit.v && keep.gmap ? keep.limit.v : 0;
-  if (lv && seen.limitV && lv !== seen.limitV) notify("limit", null, "Tempolimit " + uSpd(lv) + " " + U_SPD, lv > seen.limitV ? "Ab hier schneller erlaubt" : "Ab hier langsamer");
+  if (lv && seen.limitV && lv !== seen.limitV) notify("limit", null, "Tempolimit " + uLim(lv) + " " + U_SPD, lv > seen.limitV ? "Ab hier schneller erlaubt" : "Ab hier langsamer");
   seen.limitV = lv;
   if (!C) return;
   // Flaggen und letzte Runde

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### New
+- **Pit lane on the race track map** (from the game data of every layout); corner hints are hidden while in the pit lane.
 - **Settings app** extended with what was only in the sidebar: wallpaper picker with tiles, sidebar position (Home Screen & App Icons), sectors and braking points (Maps → Race track), steering wheel button (General).
 - **Starts with AC EVO:** the game (version.dll) starts CorsaPlay when it is not running yet, and CorsaPlay quits completely after the game. Switch "Start with AC EVO" in the CorsaPlay window (on by default).
 - **Search in the map apps** like CarPlay, styled like the CabPlay sheet and keyboard.
@@ -27,6 +28,7 @@
 - **Car sound** for the radio: now a virtual car audio system with door speakers, tweeters, center, rear speakers and bass around the driver's seat (mirrored for right-hand drive).
 
 ### Fixed
+- **Speed limit signs:** the number now fits the sign with space to the red ring (also 100, 120, 130), centered, on Apple, Google, the dashboard and the next-limit preview. Speed limit notification in mph rounded like the sign.
 - Radio car sound fell back to plain stereo on devices not running at 48 kHz; the 3D sound now works there too.
 
 ## 0.2.0 – 2026-12-14

@@ -575,7 +575,7 @@ setInterval(() => {
         if (best) {
           trackMap.seed(best.pts, best.id);
           const mk = GM.idealMarks(best.id);
-          trackMap.marks = mk ? { src: best.id, sectors: mk.sectors, brakes: mk.brakes } : null; trackMap.version++;
+          trackMap.marks = mk ? { src: best.id, sectors: mk.sectors, brakes: mk.brakes, pit: mk.pit || null } : null; trackMap.version++;
           if (mk) console.log("[karte] " + key + ": " + mk.sectors.length + " Zeitlinien, " + mk.brakes.length + " Bremspunkte (" + best.id + ")");
         } else if (firstTry) console.log("[karte] " + key + ": keine passende Ideallinie (zeichnet den Weg auf)");
       }

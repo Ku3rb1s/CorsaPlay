@@ -135,6 +135,7 @@ Auf Rennstrecken zeigt die Karte die Strecke aus der Ideallinie des Spiels mit d
 
 ![Streckenkarte in Spa](bilder/de/track.png)
 
+- **Boxengasse** auf der Rennstrecken-Karte: schmale graue Spur neben der Strecke, aus den Spieldaten jedes Layouts. In der Boxengasse blendet CorsaPlay die Kurvenhinweise aus.
 - **Kurvenhinweise** („Leicht links“, „Haarnadel rechts“ …) im Karten-Banner und auf dem Dashboard im Widget rechts oben. Abschaltbar unter Einstellungen → Karte.
 - **Sektoren & Bremspunkte** (ab Werk aus): Sektorlinien quer über die Strecke in Gelb und die Bremspunkte in Rot.
 - Bei hohem Tempo zoomt die Karte heraus, damit du mehr von der Strecke siehst.

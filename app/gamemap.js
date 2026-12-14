@@ -733,7 +733,7 @@ function pbFields(b, s, e) {
   }
   return out;
 }
-function parseIdealLine(b) {
+function parseIdealLine(b, open) {
   const top = pbFields(b, 0, b.length).find((f) => f.fn === 1 && f.wt === 2); if (!top) return null;
   const out = []; let lx = null, lz = null, fx = null, fz = null;
   for (const f of pbFields(b, top.s, top.e)) {
@@ -743,8 +743,8 @@ function parseIdealLine(b) {
     if (fx === null) { fx = x; fz = z; }
     if (lx === null || Math.hypot(x - lx, z - lz) >= 3) { out.push(Math.round(x * 10) / 10, Math.round(z * 10) / 10); lx = x; lz = z; }
   }
-  if (out.length >= 4 && Math.hypot(out[0] - lx, out[1] - lz) < 40) out.push(out[0], out[1]); // Runde schliessen
-  return out.length >= 20 ? out : null;
+  if (!open && out.length >= 4 && Math.hypot(out[0] - lx, out[1] - lz) < 40) out.push(out[0], out[1]); // Runde schliessen (nicht die Boxengasse)
+  return out.length >= (open ? 8 : 20) ? out : null;
 }
 // Sektorgrenzen und Bremspunkte je Layout (nur lesen):
 //  - containers\timelines*.scene: Zeitmesslinien als je 4 Eckpunkte (Protobuf-Position 0a 0f 0d x 15 y 1d z);
@@ -806,7 +806,7 @@ function idealMarks(id) { return IDEAL_MARKS[id] || null; }
 function idealLines() {
   const dir = findGame(); if (!dir) return {};
   const pkg = path.join(dir, "content.kspkg"), st = fs.statSync(pkg), stamp = st.size + ":" + Math.round(st.mtimeMs);
-  try { const c = JSON.parse(fs.readFileSync(IDEAL_CACHE, "utf8")); if (c.stamp === stamp && c.v === 2) { IDEAL_MARKS = c.marks || {}; return c.lines; } } catch (e) {}
+  try { const c = JSON.parse(fs.readFileSync(IDEAL_CACHE, "utf8")); if (c.stamp === stamp && c.v === 3) { IDEAL_MARKS = c.marks || {}; return c.lines; } } catch (e) {}
   const t0 = Date.now(), fd = fs.openSync(pkg, "r"), lines = {};
   try {
     const toc = readToc(fd, st.size); if (!toc) return {};
@@ -817,8 +817,14 @@ function idealLines() {
     }
     IDEAL_MARKS = {};
     for (const id in lines) { try { IDEAL_MARKS[id] = trackMarks(fd, toc, id, lines[id]); } catch (e) {} }
+    // Boxengasse je Layout (layouts\<layout>.pitlane.aisplinedata, gleiches Format wie die Ideallinie, nicht geschlossen)
+    for (const k of toc.keys()) {
+      const m = /^content\\tracks\\([^\\]+)\\(?:content\\)?layouts\\(.+)\.pitlane\.aisplinedata$/.exec(k); if (!m) continue;
+      const id = m[1] + "/" + m[2]; if (!lines[id]) continue;
+      try { const pit = parseIdealLine(extract(fd, toc, k), true); if (pit) (IDEAL_MARKS[id] = IDEAL_MARKS[id] || { sectors: [], brakes: [] }).pit = pit; } catch (e) {}
+    }
   } finally { fs.closeSync(fd); }
-  try { fs.mkdirSync(path.dirname(IDEAL_CACHE), { recursive: true }); fs.writeFileSync(IDEAL_CACHE, JSON.stringify({ stamp, v: 2, lines, marks: IDEAL_MARKS })); } catch (e) {}
+  try { fs.mkdirSync(path.dirname(IDEAL_CACHE), { recursive: true }); fs.writeFileSync(IDEAL_CACHE, JSON.stringify({ stamp, v: 3, lines, marks: IDEAL_MARKS })); } catch (e) {}
   console.log("[strecken] " + Object.keys(lines).length + " Ideallinien gelesen (" + (Date.now() - t0) + " ms)");
   return lines;
 }
