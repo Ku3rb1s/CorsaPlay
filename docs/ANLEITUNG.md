@@ -48,7 +48,9 @@ AC EVO starten und in ein Auto mit Mitteldisplay steigen, Cockpit-Sicht. Auf dem
 |---|---|
 | ![Home](bilder/de/home.png) | ![Widgets](bilder/de/widgets.png) |
 
-**Apps:** Karten, Musik, Fahrzeug, Runden, Kalender und Display aus (dunkel mit Uhr und Tank).
+**Apps:** Karten, Musik, Radio, Jetzt läuft, Fahrzeug, Runden, Bordcomputer, Wetter, Kalender, Ambiente, Display aus (dunkel mit Uhr und Tank) und Einstellungen.
+
+**Fahrzeug** zeigt den Zustand des Autos in drei Karten: *Fahren* (Tempo, Gang, Drehzahl, Fahrmodus mit TC/ABS/ESC), *Reifen & Bremsen* (Auto von oben, an jeder Ecke Temperatur in Farbe, Druck und Bremse) und *Motor & Sprit* (Tank, Reichweite, Wasser, Öl, Öldruck, Verbrauch, Kilometerstand, Schaden).
 
 ## 3. Die Seitenleiste
 
@@ -67,7 +69,7 @@ Im Spiel die Maus an den **rechten Bildschirmrand** bewegen. Die CorsaPlay-Leist
   - *Home-Bildschirm:* Symbole (farbig, dunkel, klar), Musik-Symbol (automatisch, Apple Music, Spotify), Seitenleiste.
   - *Statusleiste:* Handy-Akku und Mobilfunk wie CabPlay.
   - *Karte:* Stil, Farbe, Zoom, 3D, andere Fahrzeuge, Spiegeln.
-  - *Fahrhilfen:* Warnton bei zu schnell, Kurvenhinweise, Sektoren & Bremspunkte, Fahrmodus zeigen.
+  - *Fahrhilfen:* Warnton bei zu schnell, Kurvenhinweise, Sektoren & Bremspunkte, Fahrmodus-Wechsel (CorsaPlay-Seite, Spiel-Display oder Aus: bei „Spiel-Display“ blendet sich CorsaPlay beim Umschalten des Fahrmodus ein paar Sekunden aus und das echte Display des Autos zeigt den Modus, wie im echten Auto).
   - *Widgets, Radio, Bedienung:* Widget links/rechts, Klang wie im Auto, Griff am Rand.
 - **Einrichtung** (einmal pro Auto bzw. PC):
   - *Lenkrad:* die Taste „Display Page Cycle“ wechselt die CorsaPlay-App.
@@ -124,7 +126,7 @@ Auf Rennstrecken zeigt die Karte die Strecke aus der Ideallinie des Spiels mit d
 - **Kurvenhinweise** („Leicht links“, „Haarnadel rechts“ …) im Karten-Banner und auf dem Dashboard im Widget rechts oben. Abschaltbar unter Einstellungen → Karte.
 - **Sektoren & Bremspunkte** (ab Werk aus): Sektorlinien quer über die Strecke in Gelb und die Bremspunkte in Rot.
 - Bei hohem Tempo zoomt die Karte heraus, damit du mehr von der Strecke siehst.
-- **Kartentasten** wie in CarPlay: bei Apple Karten ein Tipp auf die Karte zeigt rechts Ton, 2D/3D und Zoom (+ / −) für 8 Sekunden; bei Google Maps stehen die schwarzen Tasten immer rechts unten.
+- **Kartentasten** wie in CarPlay: bei Apple Karten ein Tipp auf die Karte zeigt rechts Ton, 2D/3D und Zoom (+ / −) für 8 Sekunden; bei Google Maps stehen die schwarzen Tasten immer rechts unten. **AUTO** schaltet zurück auf automatischen Zoom (blau = an): nach Tempo, und vor einer Abbiegung zoomt die Karte näher heran wie im echten Navi. Mit + / − zoomst du von Hand (1 Minute lang).
 
 **Die Runden-App:**
 
@@ -166,7 +168,7 @@ Nichts zu sehen? Player starten und etwas abspielen, CorsaPlay erkennt es nach e
 
 **Radio:** die App **Radio** spielt über 100 Sender (Deutschland, UK, USA, I LOVE RADIO). Sender antippen startet ihn, noch einmal antippen stoppt ihn. Die Pfeile neben den Tasten schalten zum vorigen/nächsten Sender, darunter die Lautstärke. Titel und Interpret kommen aus dem Stream, das Cover aus der iTunes-Suche. Startest du das Radio, pausiert Spotify & Co.; spielt die Musik wieder, geht das Radio aus. Der Ton kommt aus deinem PC (Windows-Standardgerät), nicht aus dem Soundsystem des Spiels.
 
-**Klang wie im Auto:** unter Einstellungen → Apps → Radio (oder in der Leiste unter *Radio*). Das Radio klingt dann wie aus den Autolautsprechern: weniger Bass und Höhen, leichter Hall wie im Innenraum, der Ton kommt von vorne aus dem Armaturenbrett (mit Kopfhörern am deutlichsten). Mit dem Tempo wird es lauter, damit es den Motor übertönt.
+**Klang wie im Auto:** unter Einstellungen → Apps → Radio (oder in der Leiste unter *Radio*). Das Radio klingt dann wie eine Auto-Anlage: Türlautsprecher links und rechts, Hochtöner vorne, leisere Lautsprecher hinten und Bass, alles räumlich um den Fahrerplatz mit Innenraum-Hall (mit Kopfhörern am deutlichsten; beim Rechtslenker gespiegelt). Mit dem Tempo wird es lauter, damit es den Motor übertönt.
 
 **Radio im Dashboard:** läuft das Radio (und keine andere Musik), zeigt das Musik-Kärtchen im Dashboard den Sender wie bei Spotify: Logo oder Cover, Titel, Sender und LIVE. Die Tasten schalten den Sender weiter oder stoppen ihn, ein Tipp aufs Kärtchen öffnet das Radio.
 

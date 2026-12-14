@@ -48,7 +48,9 @@ Start AC EVO and get into a car with a center display, in cockpit view. A short 
 |---|---|
 | ![Home](bilder/en/home.png) | ![Widgets](bilder/en/widgets.png) |
 
-**Apps:** Maps, Music, Vehicle, Laps, Calendar and Display off (dark screen with clock and fuel).
+**Apps:** Maps, Music, Radio, Now Playing, Vehicle, Laps, Trip computer, Weather, Calendar, Ambient, Display off (dark screen with clock and fuel) and Settings.
+
+**Vehicle** shows the car's status in three cards: *Driving* (speed, gear, revs, drive mode with TC/ABS/ESC), *Tyres & brakes* (car from above, each corner with colored temperature, pressure and brake) and *Engine & fuel* (fuel, range, water, oil, oil pressure, consumption, odometer, damage).
 
 ## 3. The sidebar
 
@@ -67,7 +69,7 @@ Move the mouse to the **right edge of the screen** in the game. The CorsaPlay si
   - *Home screen:* icons (color, dark, clear), music icon (automatic, Apple Music, Spotify), sidebar.
   - *Status bar:* phone battery and cellular like CabPlay.
   - *Map:* style, color, zoom, 3D, other cars, mirror.
-  - *Driving aids:* speeding warning tone, corner hints, sectors & braking points, show drive mode.
+  - *Driving aids:* speeding warning tone, corner hints, sectors & braking points, drive mode change (CorsaPlay page, game display or off: with "game display" CorsaPlay hides for a few seconds when you switch the drive mode and the car's real display shows the mode, like a real car).
   - *Widgets, radio, controls:* left/right widget, car sound, edge handle.
 - **Setup** (once per car or PC):
   - *Steering wheel:* the "Display Page Cycle" button switches the CorsaPlay app.
@@ -124,7 +126,7 @@ On race tracks the map shows the track from the game's own racing line, with you
 - **Corner hints** ("Slight left", "Hairpin right" …) in the map banner and, on the dashboard, in the widget top right. Switch off under Settings → Map.
 - **Sectors & brake points** (off by default): sector lines across the track in yellow and the braking points in red.
 - At speed the map zooms out so you see more of the track.
-- **Map buttons** like CarPlay: with Apple Maps, tap the map to show sound, 2D/3D and zoom (+ / −) on the right for 8 seconds; with Google Maps the black buttons always sit at the bottom right.
+- **Map buttons** like CarPlay: with Apple Maps, tap the map to show sound, 2D/3D and zoom (+ / −) on the right for 8 seconds; with Google Maps the black buttons always sit at the bottom right. **AUTO** switches back to automatic zoom (blue = on): by speed, and before a turn the map zooms in like a real navigation system. + / − zoom by hand (for one minute).
 
 **The Laps app:**
 
@@ -166,7 +168,7 @@ Nothing showing? Start the player and play something; CorsaPlay picks it up with
 
 **Radio:** the **Radio** app plays over 100 stations (Germany, UK, USA, I LOVE RADIO). Tap a station to start it, tap it again to stop. The arrows next to the play button switch to the previous/next station, the volume is below. Title and artist come from the stream, the cover from the iTunes search. Starting the radio pauses Spotify and the like; when music plays again, the radio stops. The sound comes from your PC (Windows default device), not through the game's sound system.
 
-**Car sound:** under Settings → Apps → Radio (or in the sidebar under *Radio*). The radio then sounds like the car speakers: less bass and treble, a little cabin reverb, and the sound comes from the dashboard in front of you (clearest with headphones). It gets louder with speed so it stays above the engine.
+**Car sound:** under Settings → Apps → Radio (or in the sidebar under *Radio*). The radio then sounds like a car audio system: door speakers left and right, tweeters up front, quieter rear speakers and bass, all placed around the driver's seat with cabin reverb (clearest with headphones; mirrored for right-hand drive). It gets louder with speed so it stays above the engine.
 
 **Radio on the dashboard:** while the radio is playing (and no other music), the music card on the dashboard shows the station like Spotify: logo or cover, title, station and LIVE. The buttons skip or stop the station, tapping the card opens the radio.
 

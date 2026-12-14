@@ -257,10 +257,13 @@ function createRadio({ dataDir, toDisplays, pauseMedia, demo = false }) {
 
   // ---------------------------------------------------------------- Abspielen (corsaplay-radio.exe)
   let proc = null, startedAt = 0, retries = 0, stopped = false;
-  // "Klang wie im Auto" (Einstellung radioCar): Autolautsprecher-Equalizer, Innenraum-Hall, von vorne; dazu mit dem
+  // "Klang wie im Auto" (Einstellung radioCar): wie eine Auto-Anlage mit mehreren Lautsprechern um den Fahrer, Hall; dazu mit dem
   // Tempo lauter wie in echten Autos (bis +45 % bei 180 km/h), damit das Radio den Motor uebertoent
   let car = false, gain = 1;
   function setCar(on) { on = !!on; if (on === car) return; car = on; console.log("[radio] Klang wie im Auto: " + (on ? "an" : "aus")); if (proc) send("car " + (on ? "on" : "off")); setSpeed(lastKmh); }
+  // Fahrerplatz (Rechtslenker = rechts): der Helfer spiegelt dann die virtuellen Lautsprecher
+  let seatRight = false;
+  function setSeat(right) { right = !!right; if (right === seatRight) return; seatRight = right; if (proc) send("seat " + (right ? "right" : "left")); }
   let lastKmh = 0;
   function setSpeed(kmh) {
     lastKmh = kmh > 0 ? kmh : 0;
@@ -294,6 +297,7 @@ function createRadio({ dataDir, toDisplays, pauseMedia, demo = false }) {
     p.stderr.on("data", (d) => console.log("[radio] " + String(d).trim()));
     p.on("exit", () => { proc = null; if (!stopped && state.playing) { state.playing = false; state.loading = false; push(); } });
     send("vol " + curve(state.volume));
+    if (seatRight) send("seat right");
     if (car) send("car on");
     if (gain !== 1) send("gain " + gain.toFixed(2));
     return p;
@@ -331,7 +335,7 @@ function createRadio({ dataDir, toDisplays, pauseMedia, demo = false }) {
 
   return {
     start() { setTimeout(() => refreshBuiltin().catch(() => {}), 4000); },
-    stateMsg, stationsMsg, setCar, setSpeed,
+    stateMsg, stationsMsg, setCar, setSeat, setSpeed,
     command(m) {
       if (demo) { if (m.cmd === "play" && m.id) state.current = m.id; else if (m.cmd === "step") { const L = stations(), i = L.findIndex((x) => x.id === state.current); if (L.length) state.current = L[(i + (m.dir < 0 ? L.length - 1 : 1)) % L.length].id; } else if (m.cmd === "toggle" || m.cmd === "stop") state.playing = !state.playing && m.cmd !== "stop"; else if (m.cmd === "vol") state.volume = Math.max(0, Math.min(100, state.volume + (Number(m.delta) || 0)));
         if (m.cmd === "play" || (m.cmd === "toggle" && state.playing)) { state.playing = true; pauseMedia(); } // wie echt: Radio an pausiert die Musik

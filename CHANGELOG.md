@@ -7,6 +7,15 @@
 - **Weather** app and widget like CabPlay, with the game's weather: air and track temperature, rain, game time, past hours, grip.
 - **Notifications** as banners at the top like CarPlay, each type can be switched on or off (lap times, fuel, tyres, pit lane, flags, damage, weather, speed limit, new song).
 - **Fuel assistant**: low fuel banner with range and the nearest gas station; tap Route to drive there (Eifel).
+- **Drive mode change**: new option "game display" hides CorsaPlay for a few seconds so the car's real display shows the new mode.
+- **AUTO zoom button** in Apple Maps and Google Maps; auto zoom now also zooms in before turns.
+
+### Changed
+- **Vehicle** app rebuilt: driving, tyres & brakes (car from above) and engine & fuel in clear cards.
+- **Car sound** for the radio: now a virtual car audio system with door speakers, tweeters, center, rear speakers and bass around the driver's seat (mirrored for right-hand drive).
+
+### Fixed
+- Radio car sound fell back to plain stereo on devices not running at 48 kHz; the 3D sound now works there too.
 
 ## 0.2.0 – 2026-12-14
 

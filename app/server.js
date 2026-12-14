@@ -368,6 +368,7 @@ wss.on("connection", (ws, req) => {
       broadcastDisplays();
     }
     else if (m.t === "update" && m.cmd) { console.log(`[${c.id}] Update: ${m.cmd}`); updater.command(m); }
+    else if (m.t === "seat") radio.setSeat(m.right === true); // Auto-Display meldet Rechtslenker (Radio-Raumklang)
     else if (m.t === "trip-reset") { console.log(`[${c.id}] Bordcomputer zurueckgesetzt`); trip.reset(); }
     else if (m.t === "radio" && m.cmd) { console.log(`[${c.id}] Radio: ${m.cmd}${m.id ? " " + m.id : ""}`); radio.command(m); }
     else if (m.t === "media" && m.cmd) { console.log(`[${c.id}] Musik: ${m.cmd}`); media.command(m.cmd); }
