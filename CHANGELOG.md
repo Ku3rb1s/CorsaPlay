@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 – 2026-12-14
 
 ### Fixed
 - **Automatic updates actually install now.** The update was found, downloaded and verified, but the install script never ran: PowerShell started without a console exits at once, and the CorsaPlay.exe job would have ended it anyway. The script now starts via WMI, outside CorsaPlay. An update you tap "Install" on during the game is also installed when CorsaPlay.exe stops the server after the game (it used to be lost). Updating from 0.2.0 or 0.3.0 still needs one manual install of the new version.
