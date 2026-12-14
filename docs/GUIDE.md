@@ -118,6 +118,12 @@ In free roam in the Eifel CorsaPlay builds a road map from your game files, with
 
 - **Set a destination:** sidebar → **Nav** → choose a type (gas stations, meeting points, restaurants, hotels, places, sights …) and a destination. Or set a destination on the game map (M): CorsaPlay takes it over.
 - **Nearby gas station** finds the closest one by driving distance.
+- **Search right in the map app** like CarPlay:
+  - *Apple Maps:* The sheet on the left has **Search**, **Pinned** and **Recents**. **Search** opens the keyboard and the types (gas stations, restaurants, hotels, meeting points, garages, sights, places), sorted by distance. Tap a place to see its type and straight-line distance; the blue **Go** button starts the route, the star pins it. Tap the map to hide the sheet, the magnifier at the top left brings it back.
+  - *Google Maps:* **Search** at the top left opens the page with tiles (recent places, pinned, types) and the keyboard. A place shows a preview with a green **Start** button.
+  - *Keyboard:* QWERTZ like CabPlay; results appear as you type. "tank" finds all gas stations, for example.
+  - *On the way:* tap the arrival card for **Route overview** and **End route**.
+  - The sheet follows light and dark mode.
 - **Favorites:** the star next to each destination (up to 8). Your last destinations are listed too.
 - On the way: turn arrow with distance at the top, arrival time, minutes and kilometers at the bottom with a progress line. **Route overview** shows the whole route.
 - **Speed limit** at the top right; optionally a warning tone when you're too fast.
@@ -146,6 +152,8 @@ AC EVO doesn't report sector times itself; CorsaPlay measures them from your pos
 ## 8. Ambient and icon styles
 
 **Ambient** (app on the home screen) changes the color of the car's interior LED lighting, live while you drive, like the ambient lighting menu in a real car. The strips switch to the new color in about half a second. Pick a preset, **From cover** (follows the album art of what's playing) or **Custom**; **Off** turns the LEDs off. Until you use the app, the car keeps its color from the configurator. Brightness comes from the configurator. Works on cars whose LED material can be set in the configurator (tested with the Mercedes-AMG GT 63). **Custom** opens a color field (hue left to right, saturation top to bottom) with R/G/B sliders and a field where you can type or paste a code such as `#3FA9FF` or `63, 169, 255`; Enter applies it. CorsaPlay remembers your last custom color.
+
+**Custom color:** Drag the dot in the color field and the R, G, B sliders. The color changes right away and is saved when you let go. In the game this works with touch by mouse: hold the button and drag.
 
 ![Ambient](bilder/en/ambient.png)
 

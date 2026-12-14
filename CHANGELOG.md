@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### New
+- **Search in the map apps** like CarPlay, styled like the CabPlay sheet and keyboard.
+  - Apple Maps: sheet with Search, Pinned, Recents and types, a place card with Go and a pin star.
+  - Google Maps: Search page with tiles, lists and a preview with Start.
+  - QWERTZ keyboard with results as you type.
+  - Tap the arrival card for Route overview and End route.
+  - Colors follow light and dark mode.
+- **Dragging:** the dot in the Ambient color field and the R/G/B sliders follow the finger or mouse, also in the game via touch by mouse. The sliders have a capsule knob like CabPlay.
 - **Trip computer** app like a real instrument cluster: since start / since reset, average and current consumption, range with fuel gauge, consumption over the last 30 km, distance, driving time, average and top speed. Also as a widget.
 - **Weather** app and widget like CabPlay, with the game's weather: air and track temperature, rain, game time, past hours, grip.
 - **Notifications** as banners at the top like CarPlay, each type can be switched on or off (lap times, fuel, tyres, pit lane, flags, damage, weather, speed limit, new song).

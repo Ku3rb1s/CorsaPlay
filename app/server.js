@@ -309,7 +309,7 @@ wss.on("connection", (ws, req) => {
       for (const d of clients) if (d.display) send(d, { t: "ui", cmd: "overview", on: nav.ov });
     }
     else if (m.t === "display-ui" && m.cmd === "calib") { if (m.i >= 0) calibBy = c; else if (calibBy) calibBy = null; const u2 = Object.assign({}, m, { t: "ui" }); for (const d of clients) if (d.display) send(d, u2); }
-    else if (m.t === "display-ui") { const u = Object.assign({}, m, { t: "ui" }); for (const d of clients) if (d.display) send(d, u); if (m.cmd !== "hover") console.log(`[${c.id}] Display-Bedienung: ${m.app || m.cmd || ""}`); }
+    else if (m.t === "display-ui") { const u = Object.assign({}, m, { t: "ui" }); for (const d of clients) if (d.display) send(d, u); if (!/^(hover|press|drag|release)$/.test(m.cmd)) console.log(`[${c.id}] Display-Bedienung: ${m.app || m.cmd || ""}`); }
     else if (m.t === "display-config-set" && m.cfg && typeof m.cfg === "object") {
       fs.writeFileSync(DISPLAY_CFG, JSON.stringify(m.cfg, null, 2) + "\n"); // fs.watch verteilt es an die Displays
     }

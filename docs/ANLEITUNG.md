@@ -118,6 +118,12 @@ Im freien Fahren in der Eifel baut CorsaPlay aus deinen Spieldateien eine Straß
 
 - **Ziel wählen:** Seitenleiste → **Navi** → Art wählen (Tankstellen, Treffpunkte, Restaurants, Hotels, Orte, Sehenswertes …) und Ziel antippen. Oder ein Ziel in der Spielkarte (M) setzen: CorsaPlay übernimmt es.
 - **Tankstelle in der Nähe** sucht die nächste nach Fahrstrecke.
+- **Ziel direkt in der Karten-App suchen** wie in CarPlay:
+  - *Apple Karten:* Links das Blatt mit **Suchen**, **Angepinnt** und **Zuletzt**. **Suchen** zeigt die Tastatur und die Arten (Tankstellen, Restaurants, Hotels, Treffpunkte, Garagen, Sehenswertes, Orte), sortiert nach Entfernung. Ein Ziel antippen zeigt Art und Entfernung (Luftlinie), die blaue Taste **Route** startet, der Stern pinnt es an. Ein Tipp auf die Karte blendet das Blatt aus, die Lupe oben links holt es zurück.
+  - *Google Maps:* **Suchen** oben links öffnet die Seite mit Kacheln (Letzte Ziele, Angepinnt, Arten) und der Tastatur. Ein Ziel zeigt eine Vorschau mit grüner Taste **Starten**.
+  - *Tastatur:* deutsches QWERTZ wie in CabPlay, die Treffer erscheinen beim Tippen. „tank“ findet zum Beispiel alle Tankstellen.
+  - *Unterwegs:* Antippen der Ankunft-Karte zeigt **Routenübersicht** und **Route beenden**.
+  - Das Blatt folgt Hell und Dunkel.
 - **Favoriten:** der Stern neben jedem Ziel (bis zu 8). Die letzten Ziele stehen auch da.
 - Unterwegs: oben Abbiegepfeil mit Entfernung, unten Ankunft, Minuten und Kilometer mit Fortschrittslinie. **Routenübersicht** zeigt die ganze Strecke.
 - **Tempolimit** oben rechts, auf Wunsch mit Warnton bei zu schnell.
@@ -146,6 +152,8 @@ AC EVO liefert selbst keine Sektorzeiten; CorsaPlay misst sie über deine Positi
 ## 8. Ambiente und Symbol-Stile
 
 **Ambiente** (App auf dem Home-Bildschirm) färbt die LED-Innenbeleuchtung des Autos, live beim Fahren, wie das Ambiente-Menü im echten Auto. Nach etwa einer halben Sekunde leuchten die Leisten in der neuen Farbe. Eine Voreinstellung, **Vom Cover** (folgt dem Cover der laufenden Musik) oder **Eigene** wählen; **Aus** schaltet die LEDs aus. Solange du die App nicht benutzt hast, behält das Auto die Farbe aus dem Konfigurator. Die Helligkeit kommt aus dem Konfigurator. Funktioniert bei Autos, deren LED-Material im Konfigurator einstellbar ist (getestet mit dem Mercedes-AMG GT 63). **Eigene** öffnet ein Farbfeld (Farbton von links nach rechts, Sättigung von oben nach unten) mit R/G/B-Reglern und einem Feld, in das du einen Code wie `#3FA9FF` oder `63, 169, 255` tippen oder einfügen kannst; Enter übernimmt ihn. CorsaPlay merkt sich deine letzte eigene Farbe.
+
+**Eigene Farbe:** Den Punkt im Farbfeld und die Regler R, G, B kannst du ziehen. Die Farbe ändert sich dabei sofort und wird beim Loslassen gespeichert. Im Spiel geht das über Touch per Maus: Maustaste halten und ziehen.
 
 ![Ambiente](bilder/de/ambient.png)
 
