@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed
+- Touch with the mouse: a click just next to a button (up to about 3 units away, e.g. at the edge of the display) now hits the nearest button instead of nothing. When touch is calibrated, the status row on the Start tab starts "Re-center" directly.
 - **Setup assistant for new cars:** a car that was never set up shows a card on the Start tab of the in-game bar. Four short steps: display page (with its size), format (whole page or 16:9, 2:1, 8:3, 3:1, 4:3, with the grid), touch calibration (can be skipped) and steering (right-hand drive, drive mode). Can be started again any time under Setup › Assistant.
 - **Easier per-car setup:** "Format" presets for the area (16:9, 2:1, 8:3, 3:1, 4:3, centered on the display page; 8:3 gives the Porsche area in one tap), "Copy from" another car (area, display, RHD, mirror, drive mode), and the touch calibration now follows area changes instead of needing a new calibration.
 - **Dashboard layout:** stacked (widget above the music) also on wide displays like the Porsche; side by side only from about 32:10, or choose it (Settings › Widgets › Dashboard layout). The map is a bit wider on wide displays, and the music tile shows the cover on top with progress and controls below, like CarPlay.
@@ -13,6 +14,7 @@
 - **Notifications look like CabPlay and CarPlay:** a wide glass pill at the bottom center of the app area (not at the top), sliding in from below, with a large round icon (app icon, cover or colored badge), big bold title and text; actions show an arrow on the right instead of a blue button, tap the banner to run them. Light and dark like the rest.
 
 ### Fixed
+- In-game bar: selection pills are as wide as their value, and the label stops before the pill instead of running into it.
 - Music tile on the dashboard: the cover now always sits on top with title, progress and controls below (like CarPlay), also on wide displays such as the BMW; cover-left only for extremely flat tiles.
 - Dashboard widgets (e.g. weather) were cut off in game: the size check now uses the set positions and font sizes, since text has no height yet in the game when it is built.
 - **Fuel range and warning:** the range is now computed from the average consumption (this drive, else since reset) like the car's trip computer, not from the game's momentary consumption (which showed 49 km while the gauges said 240 km). On roads the low-fuel banner now only comes when the tank is in reserve (under 12 %, nearly empty under 6 %).
