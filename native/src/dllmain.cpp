@@ -3,6 +3,7 @@
 
 #include "car_light.h"
 #include "config.h"
+#include "launcher_start.h"
 #include "log.h"
 #include "resource_hook.h"
 #include "ws_bridge.h"
@@ -21,6 +22,7 @@ DWORD WINAPI Init(void*)
         corsaplay::Log("nicht AC EVO: bleibt untaetig");
         return 0;
     }
+    corsaplay::StartLauncherWithGame();
     corsaplay::LoadConfig();
     corsaplay::InstallWebSocketHook();
     corsaplay::InstallResourceHook(GetModuleHandleW(nullptr));

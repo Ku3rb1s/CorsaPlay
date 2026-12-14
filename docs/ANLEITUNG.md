@@ -26,6 +26,7 @@
 2. `CorsaPlay-Setup-<Version>.exe` von den [Releases](../../../releases/latest) laden und starten. Keine Adminrechte nötig; CorsaPlay landet in `%LOCALAPPDATA%\Programs\CorsaPlay`.
 3. Optionen:
    - **CorsaPlay ins Spiel einbinden** (empfohlen): kopiert `version.dll` in den AC-EVO-Ordner und zwei Skripte samt Schrift nach `Gespeicherte Spiele\ACE\mods\uiresources`. Mit Mod-Loader ergänzt CorsaPlay außerdem eine Zeile in dessen In-Game-Loader.
+   - **Mit AC EVO starten** (Standard): Startest du das Spiel, startet CorsaPlay von selbst mit, und nach dem Spiel beendet es sich wieder ganz. Du musst nichts weiter tun.
    - **Mit Windows starten**: CorsaPlay wartet unauffällig neben der Uhr und startet seinen Server, sobald AC EVO läuft.
    - **Verknüpfung auf dem Desktop**.
 4. Am Ende **CorsaPlay jetzt starten** anhaken.
@@ -217,7 +218,7 @@ Der Kalender zeigt Datum, Feiertage und eigene Termine. Für eigene Termine eine
 - Oben der Zustand auf einen Blick: *Bereit* (wartet auf AC EVO), *Läuft im Spiel* mit der Zahl der verbundenen Displays, *AC EVO läuft – kein Display verbunden* mit einem Tipp, was zu tun ist, oder rot *Server startet nicht* (Klick öffnet das Protokoll).
 - Darunter: läuft AC EVO, ist CorsaPlay im Spiel eingebunden (sonst Taste **Einbinden**), wie viele Displays im Auto verbunden sind, und ob es ein Update gibt.
 - Große Tasten: **Vorschau**, **Display einrichten**, **Server starten / neu starten**, **Protokoll**.
-- Schalter: **Mit Windows starten**, **Nur wenn AC EVO läuft**.
+- Schalter: **Mit AC EVO starten**, **Mit Windows starten**, **Nur wenn AC EVO läuft**. Ist CorsaPlay mit dem Spiel gestartet, beendet es sich nach dem Spiel; nicht, solange das Fenster offen ist oder du den Server von Hand gestartet hast.
 - Unten: **Ordner öffnen**, **Aus dem Spiel entfernen**, **CorsaPlay beenden**.
 
 Das Fenster schließen (X oder Esc) versteckt es nur, CorsaPlay läuft neben der Uhr weiter. Einbinden und Entfernen laufen ohne schwarzes Konsolenfenster; danach kommt eine klare Meldung (z. B. „AC EVO läuft noch, bitte zuerst beenden“).

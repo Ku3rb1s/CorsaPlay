@@ -22,7 +22,8 @@ add_library(corsaplay_core STATIC
   src/ws_bridge.cpp
   src/rtti.cpp
   src/resource_hook.cpp
-  src/car_light.cpp)
+  src/car_light.cpp
+  src/launcher_start.cpp)
 target_include_directories(corsaplay_core PUBLIC src)
 target_compile_definitions(corsaplay_core PUBLIC ${COMMON_DEFS})
 target_compile_options(corsaplay_core PRIVATE ${COMMON_OPTS})
@@ -63,3 +64,6 @@ add_executable(corsaplay-radio media/radio_player.cpp)
 target_compile_definitions(corsaplay-radio PRIVATE ${COMMON_DEFS})
 target_compile_options(corsaplay-radio PRIVATE /W3 /utf-8 /EHsc /permissive- /await:strict)
 target_link_libraries(corsaplay-radio PRIVATE windowsapp)
+
+add_executable(start_test test/start_test.cpp)
+target_link_libraries(start_test PRIVATE corsaplay_core)

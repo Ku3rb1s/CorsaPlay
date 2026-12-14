@@ -41,7 +41,7 @@ const wchar_t* kWinClass = L"CorsaPlayWindow";
 const wchar_t* kGameExe = L"AssettoCorsaEVO.exe";
 
 enum : UINT {
-  ID_STATUS = 100, ID_PREVIEW, ID_SETUP, ID_LOG, ID_FOLDER, ID_INSTALL, ID_AUTOSTART, ID_WITHGAME, ID_START, ID_RESTART, ID_QUIT,
+  ID_STATUS = 100, ID_PREVIEW, ID_SETUP, ID_LOG, ID_FOLDER, ID_INSTALL, ID_AUTOSTART, ID_WITHGAME, ID_STARTGAME, ID_START, ID_RESTART, ID_QUIT,
   ID_OPEN, ID_UNINSTALL, ID_HEAD, ID_UPDATE
 };
 
@@ -64,6 +64,10 @@ struct App {
   bool uninstalling = false;
   bool withGame = true;   // Server nur, solange AC EVO laeuft
   bool manual = false;    // von Hand gestartet: laeuft auch ohne Spiel weiter
+  bool byGame = false;    // vom Spiel gestartet (version.dll): endet nach dem Spiel ganz
+  bool startWithGame = true;
+  bool sawGame = false;
+  ULONGLONG launchedAt = 0;
   bool foreign = false;   // Port schon belegt (anderer CorsaPlay-Server)
   bool gameRunning = false;
   bool stopping = false;
@@ -244,8 +248,16 @@ bool Installed(const fs::path& game) {
 void RefreshInstalled() { g.installed = Installed(g.game); g.installedAt = GetTickCount64(); }
 
 // ------------------------------------------------------------------ Einstellungen (Dokumente\CorsaPlay\launcher.ini)
-void LoadIni() { g.withGame = GetPrivateProfileIntW(L"launcher", L"withGame", 1, g.ini.c_str()) != 0; }
-void SaveIni() { WritePrivateProfileStringW(L"launcher", L"withGame", g.withGame ? L"1" : L"0", g.ini.c_str()); }
+void LoadIni() {
+  g.withGame = GetPrivateProfileIntW(L"launcher", L"withGame", 1, g.ini.c_str()) != 0;
+  g.startWithGame = GetPrivateProfileIntW(L"launcher", L"startWithGame", 1, g.ini.c_str()) != 0;
+}
+void SaveIni() {
+  WritePrivateProfileStringW(L"launcher", L"withGame", g.withGame ? L"1" : L"0", g.ini.c_str());
+  WritePrivateProfileStringW(L"launcher", L"startWithGame", g.startWithGame ? L"1" : L"0", g.ini.c_str());
+  // fuer die version.dll im Spiel: hier liegt CorsaPlay.exe
+  WritePrivateProfileStringW(L"launcher", L"exe", g.exe.c_str(), g.ini.c_str());
+}
 bool AskedInstall() { return GetPrivateProfileIntW(L"launcher", L"askedInstall", 0, g.ini.c_str()) != 0; }
 void SetAskedInstall() { WritePrivateProfileStringW(L"launcher", L"askedInstall", L"1", g.ini.c_str()); }
 
@@ -439,6 +451,13 @@ void AskUninstall() {
 void Tick() {
   g.en = ReadEnglish();
   g.gameRunning = GameRunning();
+  // vom Spiel gestartet: nach dem Spiel ganz beenden (nicht, solange das Fenster offen ist oder von Hand gestartet)
+  if (g.gameRunning) g.sawGame = true;
+  if (g.byGame && !g.gameRunning && !g.manual && !g.install && !(g.ui && IsWindowVisible(g.ui)) &&
+      (g.sawGame || GetTickCount64() - g.launchedAt > 120000)) {
+    DestroyWindow(g.wnd);
+    return;
+  }
   if (g.install && WaitForSingleObject(g.install, 0) == WAIT_OBJECT_0) InstallDone();
   if (GetTickCount64() - g.installedAt > 10000) RefreshInstalled();
   // Server beendet (Absturz)?
@@ -489,6 +508,7 @@ void Command(UINT cmd) {
     case ID_UNINSTALL: AskUninstall(); break;
     case ID_AUTOSTART: SetAutostart(!AutostartOn()); UpdateTip(); break;
     case ID_WITHGAME: g.withGame = !g.withGame; SaveIni(); Tick(); UpdateTip(); break;
+    case ID_STARTGAME: g.startWithGame = !g.startWithGame; SaveIni(); UpdateTip(); break;
     case ID_START: g.quickFails = 0; StartServer(true); break;
     case ID_RESTART: RestartServer(); break;
     case ID_HEAD: if (g.quickFails >= 3) Open(g.log.wstring()); break;
@@ -510,6 +530,7 @@ void ShowMenu() {
   AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
   if (g.installed) AppendMenuW(m, MF_STRING | (g.install ? MF_GRAYED : 0), ID_UNINSTALL, T(L"Aus dem Spiel entfernen …", L"Remove from the game …"));
   else AppendMenuW(m, MF_STRING | (g.install ? MF_GRAYED : 0), ID_INSTALL, T(L"Ins Spiel einbinden …", L"Install into the game …"));
+  AppendMenuW(m, MF_STRING | (g.startWithGame ? MF_CHECKED : 0), ID_STARTGAME, T(L"Mit AC EVO starten", L"Start with AC EVO"));
   AppendMenuW(m, MF_STRING | (AutostartOn() ? MF_CHECKED : 0), ID_AUTOSTART, T(L"Mit Windows starten", L"Start with Windows"));
   AppendMenuW(m, MF_STRING | (g.withGame ? MF_CHECKED : 0), ID_WITHGAME, T(L"Server nur, wenn AC EVO läuft", L"Run server only while AC EVO runs"));
   AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
@@ -639,11 +660,12 @@ float Layout(gp::Graphics* gr, float s, HDC dc) {
   y += 2 * bh + bg + 12 * s;
   // Schalter
   struct Tg { UINT id; std::wstring t, sub; bool on; };
-  Tg tg[2] = { { ID_AUTOSTART, T(L"Mit Windows starten", L"Start with Windows"), T(L"CorsaPlay ist nach dem Anmelden bereit.", L"CorsaPlay is ready after you sign in."), AutostartOn() },
+  Tg tg[3] = { { ID_STARTGAME, T(L"Mit AC EVO starten", L"Start with AC EVO"), T(L"Startet mit dem Spiel und beendet sich danach.", L"Starts with the game and quits afterwards."), g.startWithGame },
+               { ID_AUTOSTART, T(L"Mit Windows starten", L"Start with Windows"), T(L"CorsaPlay ist nach dem Anmelden bereit.", L"CorsaPlay is ready after you sign in."), AutostartOn() },
                { ID_WITHGAME, T(L"Nur wenn AC EVO läuft", L"Only while AC EVO runs"), T(L"Server startet und stoppt mit dem Spiel.", L"Server starts and stops with the game."), g.withGame } };
   const float th = 56 * s;
-  if (gr) RoundRect(*gr, kCard, P, y, CW, 2 * th, 14 * s);
-  for (int i = 0; i < 2; i++) {
+  if (gr) RoundRect(*gr, kCard, P, y, CW, 3 * th, 14 * s);
+  for (int i = 0; i < 3; i++) {
     const float ty = y + i * th;
     if (gr) {
       if (i) { gp::SolidBrush sb(kSep); gr->FillRectangle(&sb, P + 16 * s, ty, CW - 32 * s, std::max(1.0f, s)); }
@@ -656,7 +678,7 @@ float Layout(gp::Graphics* gr, float s, HDC dc) {
     }
     AddHit(P, ty, CW, th, tg[i].id);
   }
-  y += 2 * th + 14 * s;
+  y += 3 * th + 14 * s;
   // Fusszeile: Ordner, Entfernen, Beenden
   struct Lk { UINT id; std::wstring t; };
   std::vector<Lk> links{ { ID_FOLDER, T(L"Ordner öffnen", L"Open folder") } };
@@ -799,6 +821,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
   // nur einmal
   HANDLE mutex = CreateMutexW(nullptr, TRUE, L"CorsaPlay.Launcher");
   if (GetLastError() == ERROR_ALREADY_EXISTS) {
+    if (cmdLine && wcsstr(cmdLine, L"--game")) return 0; // vom Spiel gestartet, laeuft schon: still bleiben
     if (HWND other = FindWindowW(kClass, nullptr)) {
       DWORD pid = 0; GetWindowThreadProcessId(other, &pid); AllowSetForegroundWindow(pid);
       COPYDATASTRUCT cd{ 1, 0, nullptr }; SendMessageW(other, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&cd));
@@ -820,6 +843,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
   std::error_code ec;
   fs::create_directories(g.dataDir, ec);
   LoadIni();
+  SaveIni(); // Pfad der exe fuer die version.dll
   g.en = ReadEnglish();
   g.version = ReadVersion();
   g.game = GameDir();
@@ -849,7 +873,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
   AddIcon();
 
   // erster Start: noch nicht im Spiel eingebunden?
-  const bool autostart = cmdLine && wcsstr(cmdLine, L"--autostart");
+  g.byGame = cmdLine && wcsstr(cmdLine, L"--game");
+  g.launchedAt = GetTickCount64();
+  const bool autostart = g.byGame || (cmdLine && wcsstr(cmdLine, L"--autostart"));
   if (!autostart && !g.game.empty() && !g.installed && !AskedInstall()) {
     SetAskedInstall();
     if (MessageBoxW(nullptr, T(L"CorsaPlay ist noch nicht in AC EVO eingebunden.\n\nJetzt einbinden? (AC EVO muss dafür beendet sein.)\nDas geht auch später im CorsaPlay-Fenster.",

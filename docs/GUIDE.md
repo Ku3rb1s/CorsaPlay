@@ -26,6 +26,7 @@ English · [Deutsch](ANLEITUNG.md) · [FAQ](FAQ.md) · [Back to the start](../RE
 2. Download `CorsaPlay-Setup-<version>.exe` from the [releases](../../../releases/latest) and run it. No admin rights needed; CorsaPlay goes to `%LOCALAPPDATA%\Programs\CorsaPlay`.
 3. Options:
    - **Install CorsaPlay into the game** (recommended): copies `version.dll` into the AC EVO folder and two scripts plus the font into `Saved Games\ACE\mods\uiresources`. If you use Mod-Loader, CorsaPlay also adds one line to its in-game loader.
+   - **Start with AC EVO** (default): When you start the game, CorsaPlay starts with it and quits completely after the game. Nothing else to do.
    - **Start with Windows**: CorsaPlay waits quietly next to the clock and starts its server as soon as AC EVO runs.
    - **Desktop shortcut**.
 4. At the end, tick **Start CorsaPlay now**.
@@ -217,7 +218,7 @@ The calendar shows today's date, holidays and your own events. For your own even
 - At the top, the status at a glance: *Ready* (waiting for AC EVO), *Running in the game* with the number of connected displays, *AC EVO is running – no display connected* with a hint what to do, or red *Server does not start* (click opens the log).
 - Below: is AC EVO running, is CorsaPlay installed into the game (otherwise an **Install** button), how many displays in the car are connected, and whether an update is available.
 - Big buttons: **Preview**, **Set up display**, **Start / Restart server**, **Log**.
-- Switches: **Start with Windows**, **Only while AC EVO runs**.
+- Switches: **Start with AC EVO**, **Start with Windows**, **Only while AC EVO runs**. If CorsaPlay was started by the game, it quits after the game; not while the window is open or if you started the server by hand.
 - At the bottom: **Open folder**, **Remove from game**, **Quit CorsaPlay**.
 
 Closing the window (X or Esc) only hides it; CorsaPlay keeps running next to the clock. Installing and removing run without a black console window and end with a clear message (for example "AC EVO is still running, please close it first").
