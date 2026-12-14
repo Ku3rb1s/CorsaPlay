@@ -6,6 +6,7 @@
 - **Notifications look like CabPlay and CarPlay:** a wide glass pill at the bottom center of the app area (not at the top), sliding in from below, with a large round icon (app icon, cover or colored badge), big bold title and text; actions show an arrow on the right instead of a blue button, tap the banner to run them. Light and dark like the rest.
 
 ### Fixed
+- **Sidebar and touch gone after the pause menu:** after a few game requests without a readable URL (e.g. after switching cars) the DLL stopped reading URLs for good, so the HUD page that the game reloads after ESC no longer got CorsaPlay. Now such requests are only skipped.
 - **Cars without display_3** (e.g. Porsche 992 GT3 RS, which only has display.html and display_2.html) stayed empty until you picked the right display in the sidebar. CorsaPlay now picks one by itself when the set display is missing in the car: the largest, and with equal size the highest number. A display you chose that exists in the car is never changed.
 
 ## 0.3.1 – 2026-12-14

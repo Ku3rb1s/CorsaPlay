@@ -38,6 +38,7 @@ constexpr int kGetSpace = 1, kFinish = 8;
 
 std::atomic<OnResourceRequestFn> g_original{nullptr};
 std::atomic<bool> g_readUrls{true};
+std::atomic<long> g_readOk{0};
 std::atomic<long> g_requests{0}, g_unreadable{0}, g_wrapped{0}, g_injected{0}, g_passthrough{0};
 std::mutex g_mutex;
 std::unordered_map<std::string, long>* g_seen = new std::unordered_map<std::string, long>();
@@ -218,10 +219,18 @@ std::string Record(void* request)
     unsigned id = 0;
     const bool ok = ReadRequest(request, url, sizeof url, &id);
     if (!ok || !strstr(url, "://")) {
-        if (++g_unreadable >= 3 && g_readUrls.exchange(false))
+        // Einzelne Anfragen ohne lesbare URL gibt es im Spiel immer wieder (z. B. nach Autowechsel). Frueher schaltete
+        // das nach 3 solchen Anfragen das Lesen fuer immer ab: danach bekamen neu geladene Seiten (HUD nach ESC-Menue)
+        // kein CorsaPlay mehr, Seitenleiste und Klicks waren weg. Abschalten nur noch, wenn nie eine URL lesbar war
+        // (Schnittstelle passt wirklich nicht); sonst die Anfrage nur ueberspringen.
+        const long bad = ++g_unreadable;
+        if (bad >= 3 && g_readOk.load() == 0 && g_readUrls.exchange(false))
             Log("[ressourcen] URL nicht lesbar (Schnittstelle passt nicht?): Mitschreiben aus, Spiel laeuft unveraendert");
+        else if (bad == 1 || bad == 10 || bad == 100)
+            Log("[ressourcen] Anfrage ohne lesbare URL uebersprungen (%ld bisher)", bad);
         return {};
     }
+    ++g_readOk;
     std::lock_guard lock(g_mutex);
     // Abfragen mit wechselndem Namen (Mod-Loader: mods/play/s-<zahl>.json) nicht einzeln protokollieren
     std::string key = url;
