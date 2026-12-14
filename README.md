@@ -79,7 +79,7 @@ It adapts to each car's display, from wide screens to the small centre display:
 | | | |
 |---|---|---|
 | ![CorsaPlay in a Mercedes](docs/bilder/ingame/car-mercedes.jpg) | ![CorsaPlay in a Porsche 911 GT3 RS](docs/bilder/ingame/car-porsche.jpg) | ![CorsaPlay in a BMW M2](docs/bilder/ingame/car-bmw.jpg) |
-| Mercedes | Porsche 911 GT3 RS | BMW M2 |
+| Mercedes A45s | Porsche 911 GT3 RS | BMW M2 |
 
 ## Screenshots
 
