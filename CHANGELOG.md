@@ -6,6 +6,7 @@
 - **Edit the home screen like CarPlay:** icons jiggle, drag to move them; a glass panel at the bottom picks the icon style (Default, Dark, Clear) with a preview and follows light/dark. Start from Settings → Home Screen & App Icons → Edit home screen or **Edit** next to AUTO-DISPLAY in the in-game sidebar.
 
 ### Changed
+- **No startup image by default:** the display goes straight to the last app. The CorsaPlay or maker logo can be turned on under Settings → Display → Startup screen.
 - **Manufacturer startup image works:** many cars show their startup image only on the cluster, the centre display stays empty – CorsaPlay hid itself and showed black. Every display page now reports the image the game shows on its startup page and the CorsaPlay display shows it itself (loaded from the game at runtime). Without one it shows the CorsaPlay logo.
 - Icon style "Color" is now called "Default" like CarPlay.
 - **Startup screen every time:** it only appeared when the ignition went from off to on while the display was already running. Now it also shows when a session starts with the car already on, and an ignition change during a display reload (after a setting change) is no longer lost.

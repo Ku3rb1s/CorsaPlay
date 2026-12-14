@@ -97,7 +97,7 @@ Breite Displays zeigen Karte, Fahrzeug und Musik nebeneinander, hochkante untere
 |---|---|
 | ![Breitbild](bilder/de/ultrawide.png) | ![Hochkant](bilder/de/amg-portrait.png) |
 
-**Zündung:** Ist die Zündung aus, ist auch CorsaPlay aus (schwarz wie das Original-Display). Beim Starten erscheint kurz das CorsaPlay-Logo, danach die zuletzt benutzte App. Unter **Einstellungen › Anzeige › Startbild** lässt sich stattdessen das **Hersteller-Logo** wählen: das Startbild des Autos aus dem Spiel, wie im echten Auto.
+**Zündung:** Ist die Zündung aus, ist auch CorsaPlay aus (schwarz wie das Original-Display). Beim Starten erscheint direkt die zuletzt benutzte App. Unter **Einstellungen › Anzeige › Startbild** lässt sich ein Startbild einschalten: das **CorsaPlay-Logo** oder das **Hersteller-Logo** (das Startbild des Autos aus dem Spiel, wie im echten Auto).
 
 **Neues Auto einrichten:** Bei einem Auto, das noch nie eingerichtet war, zeigt die Leiste auf **Start** die Karte „Neues Auto“. **Einrichten** führt in vier Schritten durch Display, Format (z. B. 8:3, mit Raster), Touch und Lenkrad. Später jederzeit unter **Einrichtung › Assistent**. Der Bereich lässt sich auch dort mit **Format** oder **Übernehmen von** (anderes Auto) einstellen; das eingemessene Touch passt sich beim Ändern des Bereichs selbst an.
 

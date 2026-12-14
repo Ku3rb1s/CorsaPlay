@@ -40,7 +40,7 @@ var cfg = {
   // Bildrate der Display-App: normal (10/s), high (30/s), max (60/s); Server schickt die Daten im selben Takt
   fps: { high: 1, max: 1 }[all.fps] ? all.fps : "normal",
   // Startbild beim Einschalten der Zuendung: corsaplay = CorsaPlay-Logo, car = Startbild des Autos (das Original-Display zeigt es), off = keins
-  bootLogo: { car: 1, off: 1 }[all.bootLogo] ? all.bootLogo : "corsaplay",
+  bootLogo: { corsaplay: 1, car: 1 }[all.bootLogo] ? all.bootLogo : "off", // Standard: kein Startbild
   // eigene Reihenfolge der Apps im Home-Bildschirm (wie "CarPlay anpassen" am iPhone); fehlt = Standard
   // eigene Symbolfarbe je App wie CabPlay ("App anpassen": Farbfelder), { id: "blue" | "red" | ... }
   appColors: all.appColors && typeof all.appColors === "object" && !Array.isArray(all.appColors) ? all.appColors : {},
@@ -4282,7 +4282,7 @@ function power() {
   if (!mode && !SH.page) return;
   var lastPower = SH.cpPower === undefined ? true : SH.cpPower; // noch nie gemeldet = war aus
   if (lastPower === true && !off) { // gerade eingeschaltet
-    var bl = cfg.bootLogo || "corsaplay"; API.log("Zündung an: Start (" + bl + ")");
+    var bl = cfg.bootLogo || "off"; API.log("Zündung an: Start (" + bl + ")");
     if (bl === "corsaplay") { bootUntil = Date.now() + 2500; carBootAt = 0; }
     else if (bl === "car") { carBootAt = Date.now(); bootUntil = 0; }
   }
@@ -5288,7 +5288,7 @@ if (API.name === "hud.html" && document.body) (function () {
     cycle("Sprache", [["en", "English"], ["de", "Deutsch"]], LANG, "lang");
     cycle("Einheiten", [["metric", "km/h · km"], ["imperial", "mph · mi"]], c.units === "imperial" ? "imperial" : "metric", "units");
     sec("ANZEIGE", 6, "„Nachts dunkler“: Spielzeit 20 bis 6 Uhr oder mit Licht zusätzlich dunkler. Startbild: beim Einschalten der Zündung.");
-    cycle("Startbild", [["corsaplay", "CorsaPlay-Logo"], ["car", "Hersteller-Logo"], ["off", "Keins"]], c.bootLogo || "corsaplay", "bootLogo");
+    cycle("Startbild", [["corsaplay", "CorsaPlay-Logo"], ["car", "Hersteller-Logo"], ["off", "Keins"]], c.bootLogo || "off", "bootLogo");
     cycle("Bildrate", [["normal", "Normal (10/s)"], ["high", "Hoch (30/s)"], ["max", "Maximal (60/s)"]], c.fps || "normal", "fps");
     cycle("Hell / Dunkel", [["auto", "Nach Uhrzeit"], ["lights", "Nach Scheinwerfer"], ["light", "Hell"], ["dark", "Dunkel"]], c.theme || (c["default"] || {}).theme || "auto", "theme");
     var br = Math.max(30, Math.min(100, +c.brightness || 100));
