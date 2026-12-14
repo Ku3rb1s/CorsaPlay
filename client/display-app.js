@@ -3313,10 +3313,33 @@ function parseColor(t) {
   return null;
 }
 // eigene Farbe beim Ziehen: sofort im Display zeigen (ohne Umweg ueber den Server), beim Loslassen speichern
+// Beim Ziehen nur Punkt, Regler, Zahlen und Farbfeld verschieben (ambLive); frueher baute jede Bewegung den ganzen
+// Bildschirm neu auf (rund 25-mal je Sekunde). Ganz neu gezeichnet wird nur, wenn die Seite nicht offen ist.
 function ambDrag(hx, end) {
   cfg.ambient = hx; cfg.ambientCustom = hx; keep.ambCustom = true; keep.ambGrab = !end;
-  if (end) { clearTimeout(ambDrag.t); ambDrag.t = 0; setCustom(hx); if (keep.app === "ambient") go("ambient"); return; }
-  if (!ambDrag.t) ambDrag.t = setTimeout(function () { ambDrag.t = 0; if (keep.app === "ambient" && DRAG) go("ambient"); }, 35);
+  var show = function () { if (keep.app !== "ambient") return; if (refs.amb && document.body.contains(refs.amb.mk)) ambLive(cfg.ambient); else go("ambient"); };
+  if (end) { clearTimeout(ambDrag.t); ambDrag.t = 0; setCustom(hx); show(); return; }
+  if (!ambDrag.t) ambDrag.t = setTimeout(function () { ambDrag.t = 0; if (DRAG) show(); }, 20);
+}
+function ambHex(v3) { return "#" + v3.map(function (x) { var h = x.toString(16); return h.length < 2 ? "0" + h : h; }).join(""); }
+function ambLive(hx) {
+  var A = refs.amb, hsv = hex2hsv(hx); if (!A || !hsv) return;
+  var mr = keep.ambGrab ? k(2.8) : k(2), ms = A.mk.style;
+  ms.left = Math.round(hsv.h / 360 * A.pw - mr) + "px"; ms.top = Math.round((1 - hsv.s) * A.fh - mr) + "px";
+  ms.width = ms.height = Math.round(2 * mr) + "px"; ms.background = hx;
+  A.sw.style.background = hx; A.sw.style.boxShadow = "0 0 " + k(1.4) + "px " + rgba(hx, 0.6);
+  if (document.activeElement !== A.inp) A.inp.value = hx.toUpperCase();
+  if (A.cdot) A.cdot.style.background = hx;
+  var v = [parseInt(hx.slice(1, 3), 16), parseInt(hx.slice(3, 5), 16), parseInt(hx.slice(5, 7), 16)];
+  A.sl.forEach(function (S, i) {
+    A.rgb[i] = v[i];
+    var lo = v.slice(), hi = v.slice(); lo[i] = 0; hi[i] = 255;
+    S.tr.style.background = "linear-gradient(90deg," + ambHex(lo) + "," + ambHex(hi) + ")";
+    var kh = S.slH * 0.78 * (keep.ambGrab ? 1.18 : 1), kw = kh * 1.46, ks = S.kn.style;
+    ks.left = Math.round(v[i] / 255 * S.w - kw / 2) + "px"; ks.top = Math.round(S.slH * 0.3 - kh / 2) + "px";
+    ks.width = Math.round(kw) + "px"; ks.height = Math.round(kh) + "px"; ks.borderRadius = Math.round(kh / 2) + "px";
+    if (S.val.__v !== v[i]) { S.val.__v = v[i]; S.val.textContent = String(v[i]); }
+  });
 }
 function setAmbient(key, val) {
   var c = JSON.parse(JSON.stringify(API.cfg() || {})); c[key] = val;
@@ -3348,7 +3371,7 @@ screens.ambient = function () {
   // --- Raster der Voreinstellungen (mit "Eigene") ---
   var py = y, presH = split ? areaH - stH - k(4) : custom ? Math.min(rows * k(13), areaH * 0.34) : Math.min(rows * k(22), areaH - stH - k(4));
   var panH = custom && !wide ? areaH - presH - stH - k(4.4) : 0;
-  var cw = (RW - gap * (cols - 1)) / cols, ch = Math.max(k(6), (presH - gap * (rows - 1)) / rows), stroke = TH === "dark" ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.3)";
+  var cdot = null, cw = (RW - gap * (cols - 1)) / cols, ch = Math.max(k(6), (presH - gap * (rows - 1)) / rows), stroke = TH === "dark" ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.3)";
   AMB_COLORS.forEach(function (a, i) {
     var x = RX + (i % cols) * (cw + gap), yy = py + Math.floor(i / cols) * (ch + gap), on = a[0] === "custom" ? custom : !custom && cur === a[0];
     var swc = a[0] === "cover" ? "linear-gradient(135deg,#ff375f,#ff9f0a,#30d158,#0a84ff,#bf5af2)" : a[0] === "custom" ? "conic-gradient(#ff0000,#ffff00,#00ff00,#00ffff,#0000ff,#ff00ff,#ff0000)" : a[0] === "off" ? "transparent" : a[0];
@@ -3359,7 +3382,7 @@ screens.ambient = function () {
     // Strich durch den Kreis: Masse innerhalb des Rands, damit er genau in der Mitte sitzt
     if (a[0] === "off") { var bw = Math.max(2, k(0.3)), inn = d - 2 * bw; box(dot, inn * 0.06, (inn - bw) / 2, inn * 0.88, bw, "border-radius:" + bw + "px;background:" + stroke + ";transform:rotate(-45deg);"); }
     // eigene Farbe als Punkt in der Mitte des Farbkreises
-    if (a[0] === "custom") { var di = d * 0.42; box(dot, (d - di) / 2, (d - di) / 2, di, di, "box-sizing:border-box;border-radius:50%;background:" + cfg.ambientCustom + ";border:" + Math.max(2, k(0.3)) + "px solid #fff;"); }
+    if (a[0] === "custom") { var di = d * 0.42; cdot = box(dot, (d - di) / 2, (d - di) / 2, di, di, "box-sizing:border-box;border-radius:50%;background:" + cfg.ambientCustom + ";border:" + Math.max(2, k(0.3)) + "px solid #fff;"); }
     txt(t, 0, ch * 0.66, cw, k(2.2), DARK + "text-align:center;font-weight:" + (on ? "bold" : "normal") + ";font-size:" + k(2) + "px;", a[1]);
     tap(t, function () {
       if (a[0] === "custom") { keep.ambCustom = true; if (cur === cfg.ambientCustom) go("ambient"); else setAmbient("ambient", cfg.ambientCustom); }
@@ -3376,12 +3399,12 @@ screens.ambient = function () {
     box(fld, 0, 0, pw, fieldH, "background:linear-gradient(180deg,rgba(255,255,255,0),#ffffff);");
     var hsv = hex2hsv(cur), mr = k(2);
     if (hsv && keep.ambGrab) mr = k(2.8);
-    if (hsv) box(fld, hsv.h / 360 * pw - mr, (1 - hsv.s) * fieldH - mr, 2 * mr, 2 * mr, "box-sizing:border-box;border-radius:50%;border:" + Math.max(2, k(0.45)) + "px solid #fff;background:" + cur + ";box-shadow:0 0 0 " + Math.max(1, k(0.15)) + "px rgba(0,0,0,0.45),0 " + k(0.4) + "px " + k(1.2) + "px rgba(0,0,0,0.35);");
+    var mk = box(fld, hsv ? hsv.h / 360 * pw - mr : -100, hsv ? (1 - hsv.s) * fieldH - mr : -100, 2 * mr, 2 * mr, "box-sizing:border-box;border-radius:50%;border:" + Math.max(2, k(0.45)) + "px solid #fff;background:" + cur + ";box-shadow:0 0 0 " + Math.max(1, k(0.15)) + "px rgba(0,0,0,0.45),0 " + k(0.4) + "px " + k(1.2) + "px rgba(0,0,0,0.35);");
     // Punkt ziehen oder irgendwo ins Feld tippen
     drag(fld, function (u, v, end) { ambDrag(hsv2hex(Math.max(0, Math.min(359.9, u * 360)), Math.max(0, Math.min(1, 1 - v)), 1), end); });
     // Farbe und Code (#rrggbb oder R,G,B eintippen bzw. einfuegen, Enter uebernimmt)
     var iy = fy + fieldH + k(1.4);
-    box(scr, fx, iy, rowH, rowH, "border-radius:" + k(1.4) + "px;background:" + cur + ";box-shadow:0 0 " + k(1.4) + "px " + rgba(cur, 0.6) + ";");
+    var swEl = box(scr, fx, iy, rowH, rowH, "border-radius:" + k(1.4) + "px;background:" + cur + ";box-shadow:0 0 " + k(1.4) + "px " + rgba(cur, 0.6) + ";");
     var inW = Math.min(k(22), pw * 0.42), inp = document.createElement("input");
     inp.type = "text"; inp.value = cur.toUpperCase(); inp.spellcheck = false; inp.setAttribute("maxlength", "20");
     inp.style.cssText = "position:absolute;left:" + (fx + rowH + k(1.4)) + "px;top:" + iy + "px;width:" + inW + "px;height:" + rowH + "px;box-sizing:border-box;padding:0 " + k(1.4) + "px;border-radius:" + k(1.4) + "px;outline:none;font-family:inherit;font-weight:bold;font-size:" + k(2.5) + "px;" +
@@ -3394,16 +3417,19 @@ screens.ambient = function () {
     txt(scr, fx + rowH + inW + k(2.6), iy + (rowH - k(2.6)) / 2, pw - rowH - inW - k(3), k(2.4), MUTED + "font-size:" + k(2) + "px;", "#RRGGBB oder R, G, B");
     // R/G/B wie die Regler in CabPlay/iOS: Spur mit weissem Kapsel-Knopf (beim Ziehen groesser); ziehen oder tippen
     var rgbv = [parseInt(cur.slice(1, 3), 16), parseInt(cur.slice(3, 5), 16), parseInt(cur.slice(5, 7), 16)], ly = iy + rowH + k(1.4), lab = k(4), valW = k(6);
+    // fuer ambLive: beim Ziehen nur diese Teile aendern (rgbv wird dabei mitgefuehrt, die Regler rechnen damit)
+    refs.amb = { mk: mk, pw: pw, fh: fieldH, sw: swEl, inp: inp, cdot: cdot, rgb: rgbv, sl: [] };
     ["R", "G", "B"].forEach(function (nm, i) {
       var yy = ly + i * (slH + k(1)), sw2 = pw - lab - valW - k(1.6), lo = rgbv.slice(), hi = rgbv.slice(); lo[i] = 0; hi[i] = 255;
       var hexOf = function (v3) { return "#" + v3.map(function (x) { var h = x.toString(16); return h.length < 2 ? "0" + h : h; }).join(""); };
       txt(scr, fx, yy + (slH - k(2.6)) / 2, lab, k(2.6), DARK + "font-weight:bold;font-size:" + k(2.3) + "px;", nm);
       var tr2 = box(scr, fx + lab, yy + slH * 0.2, sw2, slH * 0.6, "border-radius:" + slH + "px;background:linear-gradient(90deg," + hexOf(lo) + "," + hexOf(hi) + ");box-shadow:inset 0 0 0 1px rgba(127,127,127,0.35);");
       var big = keep.ambGrab ? 1.18 : 1, kh = slH * 0.78 * big, kw = kh * 1.46;
-      box(tr2, rgbv[i] / 255 * sw2 - kw / 2, slH * 0.3 - kh / 2, kw, kh, "box-sizing:border-box;border-radius:" + Math.round(kh / 2) + "px;background:#fff;box-shadow:0 " + k(0.2) + "px " + k(0.6) + "px rgba(0,0,0,0.3),0 0 0 1px rgba(0,0,0,0.06);");
+      var kn = box(tr2, rgbv[i] / 255 * sw2 - kw / 2, slH * 0.3 - kh / 2, kw, kh, "box-sizing:border-box;border-radius:" + Math.round(kh / 2) + "px;background:#fff;box-shadow:0 " + k(0.2) + "px " + k(0.6) + "px rgba(0,0,0,0.3),0 0 0 1px rgba(0,0,0,0.06);");
       // Trefferflaeche so hoch wie die Zeile, Werte von 0 (links) bis 255 (rechts) wie die Spur
       drag(box(scr, fx + lab, yy, sw2, slH, ""), function (u, v, end) { var v3 = rgbv.slice(); v3[i] = Math.round(Math.max(0, Math.min(1, u)) * 255); ambDrag(hexOf(v3), end); });
-      txt(scr, fx + pw - valW, yy + (slH - k(2.6)) / 2, valW, k(2.6), DARK + "text-align:right;font-size:" + k(2.3) + "px;", String(rgbv[i]));
+      var val = txt(scr, fx + pw - valW, yy + (slH - k(2.6)) / 2, valW, k(2.6), DARK + "text-align:right;font-size:" + k(2.3) + "px;", String(rgbv[i]));
+      refs.amb.sl[i] = { tr: tr2, kn: kn, val: val, w: sw2, slH: slH };
     });
   }
 };
