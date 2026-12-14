@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **CorsaPlay now follows the ignition:** with the ignition off the display is black like the original one, and on starting the car it shows the CorsaPlay logo for a moment, then the last app. The game signals this on the display page (page "off"), which CorsaPlay did not read before. Switching the ignition no longer counts as a page change either.
+
 ## 0.4.0 – 2026-12-14
 
 ### Changed

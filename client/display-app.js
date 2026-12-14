@@ -4106,8 +4106,10 @@ function moreEvents(t, C, L) {
 var bootEl = null, bootUntil = 0, lastPower = null;
 function power() {
   if (!root) return;
-  var mode = API.shared.mode, off = mode === "off";
-  if (lastPower === true && !off) bootUntil = Date.now() + 2500; // gerade eingeschaltet
+  // Das Spiel meldet Zuendung aus ueber body data-page="off" (Original-Display schwarz), beim Einschalten "startup"
+  var mode = API.shared.mode, off = mode === "off" || API.shared.page === "off";
+  if (lastPower === true && !off) { bootUntil = Date.now() + 2500; API.log("Zündung an: Start"); } // gerade eingeschaltet
+  else if (lastPower === false && off) API.log("Zündung aus: Display aus");
   lastPower = off;
   var show = off || Date.now() < bootUntil;
   if (show && !bootEl) {
@@ -4513,7 +4515,7 @@ API.on(function (m) {
   if (m.t === "tick") {
     var mo = API.shared.mode, pg = API.shared.page;
     if (mo !== lastMode) { lastMode = mo; lastPage = pg; modeAt = Date.now(); }
-    else if (pg !== lastPage) { var was = lastPage; lastPage = pg; if (cfg.pageCycle && was && pg && Date.now() - modeAt > 2000 && pg !== "startup" && was !== "startup") API.send({ t: "page-cycle", page: pg }); }
+    else if (pg !== lastPage) { var was = lastPage; lastPage = pg; if (cfg.pageCycle && was && pg && Date.now() - modeAt > 2000 && pg !== "startup" && was !== "startup" && pg !== "off" && was !== "off") API.send({ t: "page-cycle", page: pg }); }
   }
   if (!root) return;
   if (m.t === "ui" && m.cmd === "press") { if (isMedia) dragStart(+m.u, +m.v); return; }
