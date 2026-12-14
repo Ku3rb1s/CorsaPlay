@@ -4267,18 +4267,24 @@ function moreEvents(t, C, L) {
 }
 
 // --- Zuendung: aus = Display schwarz, beim Einschalten kurz das Startlogo wie CabPlay (.power/.boot) ---
-var bootEl = null, bootUntil = 0, lastPower = null, carBootAt = 0;
+// Der Zuendungszustand liegt im Lader (API.shared), der ein Neuladen der App (Einstellung geaendert) ueberlebt: sonst
+// ging ein Einschalten waehrend des Neuladens verloren. Erste Meldung der Display-Seite mit Zuendung an (Sitzung
+// beginnt, Auto laeuft schon) zaehlt wie Einschalten -> das Startbild kommt jedes Mal, nicht nur nach aus -> an.
+var bootEl = null, bootUntil = 0, carBootAt = 0;
 function power() {
   if (!root) return;
   // Das Spiel meldet Zuendung aus ueber body data-page="off" (Original-Display schwarz), beim Einschalten "startup"
-  var mode = API.shared.mode, off = mode === "off" || API.shared.page === "off";
+  var mode = API.shared.mode, off = mode === "off" || API.shared.page === "off", SH = API.shared;
+  // Spielseite noch ohne Zustand (gerade geladen): abwarten, sonst zaehlt "leer" als Zuendung an
+  if (!mode && !SH.page) return;
+  var lastPower = SH.cpPower === undefined ? true : SH.cpPower; // noch nie gemeldet = war aus
   if (lastPower === true && !off) { // gerade eingeschaltet
     var bl = cfg.bootLogo || "corsaplay"; API.log("Zündung an: Start (" + bl + ")");
     if (bl === "corsaplay") bootUntil = Date.now() + 2500;
     else if (bl === "car") { carBootAt = Date.now(); bootUntil = 0; root.style.visibility = "hidden"; clearTimeout(peekTimer); }
   }
   else if (lastPower === false && off) API.log("Zündung aus: Display aus");
-  lastPower = off;
+  SH.cpPower = off;
   // Hersteller-Startbild: CorsaPlay unsichtbar, das Original-Display zeigt seine Startseite
   if (carBootAt) { var ce = Date.now() - carBootAt; if (off || ce > 4000 || (ce > 1500 && API.shared.page !== "startup")) { carBootAt = 0; root.style.visibility = "visible"; } }
   var show = off || Date.now() < bootUntil;
