@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- **Arrange apps:** your own order for the home screen, like "Customize CarPlay": Settings → Home Screen & App Icons → Arrange apps (list with up/down arrows, restore default), or in the in-game sidebar with **Arrange** next to AUTO-DISPLAY.
+- **Edit the home screen like CabPlay:** icons jiggle, drag to move them, tap for "Customize app" with CabPlay's 13 colour swatches (own icon colour in all three icon styles, "Default" resets). Start from Settings → Home Screen & App Icons → Edit home screen or **Edit** next to AUTO-DISPLAY in the in-game sidebar; **Done** in the bar at the bottom ends it.
 
 ### Changed
 - **Ambient icon, dark style:** the glyph now uses the purple-to-pink gradient of the light icon's background (like the other dark icons) instead of the chosen light colour.

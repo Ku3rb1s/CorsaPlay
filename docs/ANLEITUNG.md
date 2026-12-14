@@ -72,7 +72,7 @@ Im Spiel die Maus an den **rechten Bildschirmrand** bewegen. Die CorsaPlay-Leist
 - **Einstellungen** (in kleinen Gruppen wie bei iOS):
   - *Allgemein:* Sprache (Deutsch/English, wechselt sofort), Einheiten (km/h · km oder mph · Meilen, auch °F, Gallonen, psi).
   - *Anzeige:* hell/dunkel (nach Uhrzeit, nach Scheinwerfer, hell, dunkel), Helligkeit, nachts dunkler, Hintergrund.
-  - *Home-Bildschirm:* Symbole (farbig, dunkel, klar), Musik-Symbol (automatisch, Apple Music, Spotify), Seitenleiste, **Apps anordnen**.
+  - *Home-Bildschirm:* Symbole (farbig, dunkel, klar), Musik-Symbol (automatisch, Apple Music, Spotify), Seitenleiste, **Home-Bildschirm bearbeiten**.
   - *Statusleiste:* Handy-Akku und Mobilfunk wie CabPlay.
   - *Karte:* Stil, Farbe, Zoom, 3D, andere Fahrzeuge, Spiegeln.
   - *Fahrhilfen:* Warnton bei zu schnell, Kurvenhinweise, Sektoren & Bremspunkte, Fahrmodus-Wechsel (CorsaPlay-Seite, Spiel-Display oder Aus: bei „Spiel-Display“ blendet sich CorsaPlay beim Umschalten des Fahrmodus kurz aus und das echte Display des Autos zeigt den Modus, wie im echten Auto; gilt je Auto, z. B. Aus beim Porsche, dessen Tacho den Wechsel schon zeigt).
@@ -169,7 +169,7 @@ AC EVO liefert selbst keine Sektorzeiten; CorsaPlay misst sie über deine Positi
 **In der App Einstellungen** im Auto-Display findest du jetzt auch, was sonst nur in der Seitenleiste stand:
 - **Hintergrund:** alle Hintergründe als Kacheln, der gewählte mit blauem Rand.
 - **Home-Bildschirm & App-Icons:** Symbole und wo die Seitenleiste sitzt (Automatisch, Links, Rechts, Unten).
-- **Apps anordnen** (wie „CarPlay anpassen“ am iPhone): Liste aller Apps, mit den Pfeilen rechts eine App nach oben oder unten schieben; „Standard wiederherstellen“ setzt die Reihenfolge zurück. In der Seitenleiste im Spiel geht es auch: bei **AUTO-DISPLAY** auf **Anordnen** tippen, dann mit den Pfeilen neben den Symbolen verschieben, **Fertig** schließt. Die Reihenfolge gilt für den Home-Bildschirm in allen Autos.
+- **Home-Bildschirm bearbeiten** (wie CabPlay): Die Symbole wackeln. **Ziehen** verschiebt eine App an eine andere Stelle, **Antippen** öffnet „App anpassen“ mit den Farbfeldern aus CabPlay (eigene Symbolfarbe, „Standard“ nimmt sie zurück). Mit eigener Farbe wird das Symbol eine Kachel im Farbverlauf mit weißem Zeichen, im Stil „Dunkel“ ist das Zeichen in der Farbe. **Fertig** in der Leiste unten beendet. Starten: Einstellungen → Home-Bildschirm & App-Icons → Home-Bildschirm bearbeiten, oder in der Seitenleiste im Spiel **Bearbeiten** neben AUTO-DISPLAY. Gilt in allen Autos.
 - **Karten → Rennstrecke:** Kurvenhinweise sowie Sektoren und Bremspunkte.
 - **Allgemein → Lenkrad:** ob die Taste „Display Page Cycle“ die App wechselt.
 

@@ -14,6 +14,9 @@ const ctx = { keep: {} }; // ohne PNG-Liste: cpSvg liefert das SVG
 vm.runInNewContext(grab("var CP_ICONS = {").replace(/\n};?$/, "\n};") + "\n" + grab("function svgUrl(") + "\n" + grab("function cpSvg(") + "\nthis.CP_ICONS = CP_ICONS; this.cpSvg = cpSvg;", ctx);
 const jobs = [];
 for (const name of Object.keys(ctx.CP_ICONS)) for (const c of COLORS) jobs.push({ file: name + "_" + c.slice(1) + ".png", url: ctx.cpSvg(name, c).replace(/^url\('/, "").replace(/'\)$/, "") });
+// "App anpassen" (eigene Symbolfarbe wie CabPlay): im Stil Dunkel ist die Glyphe in der hellen Farbe des Paars
+const CUST = ["#5ac8fa", "#8e8cff", "#7fe3ff", "#3ae374", "#8ff0d0", "#64e3d4", "#ffe066", "#ffb340", "#ff6b6b", "#ff8fb8", "#c38bff", "#5b5b60", "#a1a1a6"];
+for (const name of ["radio", "settings", "route", "sun"]) for (const c of CUST) if (!COLORS.includes(c)) jobs.push({ file: name + "_" + c.slice(1) + ".png", url: ctx.cpSvg(name, c).replace(/^url\('/, "").replace(/'\)$/, "") });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
