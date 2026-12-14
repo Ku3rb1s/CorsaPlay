@@ -210,6 +210,7 @@ setTimeout(runInstallCheck, 1500); setInterval(() => { runInstallCheck(); checkG
 // Alles, was eine Display-App zum Start braucht (Hintergrund, Symbole, Cover, Karte, Kalender, Navi, Tempolimit)
 function sendDisplayState(c) {
   for (const w of wallpaperMsgs(currentWallpaper())) send(c, w);
+  send(c, { t: "wallpapers", list: wallpaperList() }); // Auswahl in der App Einstellungen
   send(c, iconsMsg());
   if (media.art) send(c, media.art);
   send(c, radio.stationsMsg()); send(c, radio.stateMsg()); send(c, lyrics.stateMsg()); send(c, updater.stateMsg());

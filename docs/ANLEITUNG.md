@@ -160,6 +160,14 @@ AC EVO liefert selbst keine Sektorzeiten; CorsaPlay misst sie über deine Positi
 
 **Symbol-Stile** (Einstellungen → Darstellung → Symbole) wie in CabPlay: **Farbig**, **Dunkel** (dunkle Kacheln mit farbigen Symbolen) und **Klar** (Glaskacheln mit weißen Symbolen).
 
+**In der App Einstellungen** im Auto-Display findest du jetzt auch, was sonst nur in der Seitenleiste stand:
+- **Hintergrund:** alle Hintergründe als Kacheln, der gewählte mit blauem Rand.
+- **Home-Bildschirm & App-Icons:** Symbole und wo die Seitenleiste sitzt (Automatisch, Links, Rechts, Unten).
+- **Karten → Rennstrecke:** Kurvenhinweise sowie Sektoren und Bremspunkte.
+- **Allgemein → Lenkrad:** ob die Taste „Display Page Cycle“ die App wechselt.
+
+Nur in der Seitenleiste bleibt, was je Auto eingerichtet wird: Touch per Maus, Bildschirmbereich, Rechtslenker und Spiegeln.
+
 | Dunkel | Klar |
 |---|---|
 | ![Dunkle Symbole](bilder/de/icons-dark.png) | ![Klare Symbole](bilder/de/icons-clear.png) |

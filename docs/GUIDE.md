@@ -160,6 +160,14 @@ AC EVO doesn't report sector times itself; CorsaPlay measures them from your pos
 
 **Icon styles** (Settings → Appearance → Icons), like CabPlay: **Color**, **Dark** (dark tiles with colored symbols) and **Clear** (glass tiles with white symbols).
 
+**In the Settings app** on the car display you now also find what used to be only in the sidebar:
+- **Wallpaper:** all wallpapers as tiles, the chosen one with a blue frame.
+- **Home Screen & App Icons:** icons and where the sidebar sits (Automatic, Left, Right, Bottom).
+- **Maps → Race track:** corner hints, sectors and braking points.
+- **General → Steering wheel:** whether the "Display Page Cycle" button switches the app.
+
+Only the per-car setup stays in the sidebar: touch by mouse, screen area, right-hand drive and mirroring.
+
 | Dark | Clear |
 |---|---|
 | ![Dark icons](bilder/en/icons-dark.png) | ![Clear icons](bilder/en/icons-clear.png) |

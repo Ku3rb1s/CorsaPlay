@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### New
+- **Settings app** extended with what was only in the sidebar: wallpaper picker with tiles, sidebar position (Home Screen & App Icons), sectors and braking points (Maps → Race track), steering wheel button (General).
 - **Starts with AC EVO:** the game (version.dll) starts CorsaPlay when it is not running yet, and CorsaPlay quits completely after the game. Switch "Start with AC EVO" in the CorsaPlay window (on by default).
 - **Search in the map apps** like CarPlay, styled like the CabPlay sheet and keyboard.
   - Apple Maps: sheet with Search, Pinned, Recents and types, a place card with Go and a pin star.
