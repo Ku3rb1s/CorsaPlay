@@ -2,18 +2,15 @@
   CorsaPlay Prototyp ins Spiel bringen (zum Testen) oder wieder entfernen.
 
   .\install-test.ps1                 # version.dll in den Spielordner, corsaplay-ws.js/-display.js in den mods-Ordner
-  .\install-test.ps1 -HookLoader     # zusaetzlich: des Mod-Loaders In-Game-Loader laedt corsaplay-ws.js mit (HUD und Menues)
-  .\install-test.ps1 -Uninstall      # alles zurueck (auch den Loader aus der Sicherung)
+  .\install-test.ps1 -Uninstall      # alles zurueck
 
   Hinweise:
   * Spiel vorher beenden.
-  * -HookLoader haengt eine Zeile an Saved Games\ACE\mods\uiresources\js\mod-loader.js (gehoert Mod-Loader; Sicherung
-    daneben als .corsaplay-backup). Mod-Loader schreibt die Datei vermutlich bei Updates neu - dann einfach erneut ausfuehren.
-    Ohne Mod-Loader braucht es fuer den Test eine andere Stelle, die das Skript laedt (siehe README).
+  * CorsaPlay haengt sich in kein anderes Mod-Werkzeug ein. Eine Zeile, die aeltere Versionen in fremde Loader
+    geschrieben haben, wird beim Installieren und Deinstallieren nur wieder entfernt.
 #>
 param(
   [string]$GameDir,
-  [switch]$HookLoader,
   [switch]$Uninstall
 )
 $ErrorActionPreference = 'Stop'
@@ -39,6 +36,15 @@ $dllTarget = Join-Path $GameDir 'version.dll'
 $loader = Join-Path $modsJs 'mod-loader.js'
 $backup = "$loader.corsaplay-backup"
 
+# Aeltere Versionen haben eine Zeile an einen fremden Loader gehaengt: nur diese eigene Zeile wieder entfernen
+function Remove-OldLoaderLine {
+  if ((Test-Path $loader) -and (Select-String -Path $loader -SimpleMatch $marker -Quiet)) {
+    (Get-Content $loader -Raw) -replace "(?s)\r?\n?/\*CORSAPLAY-WS\*/.*$", '' | Set-Content $loader -NoNewline -Encoding utf8
+    Write-Host "Old CorsaPlay line removed from the foreign loader"
+  }
+  if (Test-Path $backup) { Remove-Item $backup }
+}
+
 function Test-OurDll($path) {
   # unsere DLL erkennt man an ihrem Protokolltext
   $bytes = [IO.File]::ReadAllBytes($path)
@@ -51,11 +57,7 @@ if ($Uninstall) {
     $js = Join-Path $modsJs $n
     if (Test-Path $js) { Remove-Item $js; Write-Host "removed: $js" }
   }
-  if (Test-Path $backup) { Move-Item $backup $loader -Force; Write-Host "Mod-Loader loader restored from backup" }
-  elseif ((Test-Path $loader) -and (Select-String -Path $loader -SimpleMatch $marker -Quiet)) {
-    (Get-Content $loader -Raw) -replace "(?s)\r?\n?/\*CORSAPLAY-WS\*/.*$", '' | Set-Content $loader -NoNewline -Encoding utf8
-    Write-Host "Line removed from the Mod-Loader loader"
-  }
+  Remove-OldLoaderLine
   return
 }
 
@@ -82,13 +84,6 @@ New-Item -ItemType Directory -Force $modsFont | Out-Null
 Copy-Item (Join-Path $root 'client\InterVariable.woff2'), (Join-Path $root 'client\Inter-OFL.txt') $modsFont -Force
 Write-Host "Display: $modsJs\corsaplay-display.js" -ForegroundColor Green
 
-# 3. optional: des Mod-Loaders Loader laedt das Skript mit
-if ($HookLoader) {
-  if (-not (Test-Path $loader)) { throw "Mod-Loader loader not found ($loader)." }
-  if (Select-String -Path $loader -SimpleMatch $marker -Quiet) { Write-Host 'Loader already loads corsaplay-ws.js.'; return }
-  Copy-Item $loader $backup -Force
-  $line = "`n$marker(function(){try{var s=document.createElement('script');s.src='js/corsaplay-ws.js';(document.head||document.documentElement).appendChild(s);}catch(e){}})();`n"
-  Add-Content -Path $loader -Value $line -NoNewline -Encoding utf8
-  Write-Host "Mod-Loader loader now loads corsaplay-ws.js (backup: $backup)" -ForegroundColor Green
-}
+# 3. Reste aelterer Versionen aufraeumen
+Remove-OldLoaderLine
 Write-Host "`nDone. Start CorsaPlay, then the game. Log: Documents\CorsaPlay\native.log"

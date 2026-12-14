@@ -295,7 +295,10 @@ function createRadio({ dataDir, toDisplays, pauseMedia, demo = false }) {
       }
     });
     p.stderr.on("data", (d) => console.log("[radio] " + String(d).trim()));
-    p.on("exit", () => { proc = null; if (!stopped && state.playing) { state.playing = false; state.loading = false; push(); } });
+    p.stdin.on("error", () => {});
+    const end = () => { if (proc === p) proc = null; if (!stopped && state.playing) { state.playing = false; state.loading = false; push(); } };
+    p.on("exit", end);
+    p.on("error", (e) => { console.log("[radio] Wiedergabe startet nicht: " + e.message); end(); state.error = "Wiedergabe nicht möglich"; push(); });
     send("vol " + curve(state.volume));
     if (seatRight) send("seat right");
     if (car) send("car on");
@@ -310,6 +313,7 @@ function createRadio({ dataDir, toDisplays, pauseMedia, demo = false }) {
     retries = 0; startedAt = Date.now();
     db.last = s.id; save();
     pauseMedia();
+    if (!player()) { state.playing = false; state.loading = false; state.error = "Wiedergabe nicht möglich"; push(); return; } // Helfer fehlt: nicht ewig "laedt"
     send("play " + s.url);
     readMeta(s.url, s.id);
     console.log("[radio] ▶ " + s.name);

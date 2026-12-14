@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const DIR = path.join(process.env.CORSAPLAY_DATA_DIR || path.join(os.homedir(), "Documents", "CorsaPlay"), "maps");
+const DIR = path.join(require("../datadir").dataDir(), "maps");
 const STEP = 3;        // neuer Punkt ab 3 m Abstand
 const JUMP = 60;       // groesserer Sprung pro Takt = Teleport (Box, Neustart): neuer Abschnitt
 const NEAR = 6;        // schon bekannt, wenn ein gespeicherter Punkt naeher als 6 m liegt
@@ -51,7 +51,7 @@ class TrackMap {
   }
   save() {
     if (!this.dirty || !this.key || this.fixed) return;
-    try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(path.join(DIR, safeName(this.key) + ".json"), JSON.stringify({ key: this.key, pts: this.pts })); } catch (e) {}
+    try { fs.mkdirSync(DIR, { recursive: true }); require("../datadir").writeAtomic(path.join(DIR, safeName(this.key) + ".json"), JSON.stringify({ key: this.key, pts: this.pts })); } catch (e) {}
     this.dirty = false;
   }
   // pos: {x, z} in Metern; liefert die Fahrtrichtung (Grad, 0 = +z, im Uhrzeigersinn) aus den letzten Metern

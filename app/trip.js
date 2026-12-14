@@ -15,7 +15,7 @@ function createTrip({ dataDir }) {
   let last = 0, lastFuel = null, dirty = false;
   // Verbrauchsverlauf wie im Kombiinstrument: ein Wert je gefahrenem Kilometer, die letzten 30 km
   const hist = []; let bucket = { km: 0, fuel: 0 };
-  function save() { if (!dirty) return; dirty = false; try { fs.mkdirSync(dataDir, { recursive: true }); fs.writeFileSync(file, JSON.stringify(reset)); } catch (e) { /* egal */ } }
+  function save() { if (!dirty) return; dirty = false; try { fs.mkdirSync(dataDir, { recursive: true }); require("./datadir").writeAtomic(file, JSON.stringify(reset)); } catch (e) { /* egal */ } }
   setInterval(save, 30000).unref();
   process.on("exit", save);
 

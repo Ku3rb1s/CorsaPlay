@@ -8,7 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const DIR = path.join(os.homedir(), "Documents", "CorsaPlay", "kalender");
+const DIR = path.join(require("./datadir").dataDir(), "kalender");
 
 function easter(y) { // Gauss/Meeus
   const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
@@ -35,7 +35,34 @@ function holidays(y) {
   return list;
 }
 
-// --- ICS (einfach): VEVENT mit DTSTART/DTEND/SUMMARY/RRULE FREQ=YEARLY|WEEKLY ---
+// --- ICS (einfach): VEVENT mit DTSTART/DTEND/SUMMARY/LOCATION, RRULE (FREQ DAILY/WEEKLY/MONTHLY/YEARLY,
+//     INTERVAL, UNTIL, COUNT, BYDAY bei woechentlich) und EXDATE (ausgefallene Termine) ---
+const WD = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+function dayOnly(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+// passt die Regel (ohne COUNT/UNTIL/EXDATE) auf den Tag d?
+function ruleHit(e, d) {
+  const sd = dayOnly(e.start); if (d < sd) return false;
+  const iv = e.interval || 1, n = Math.round((d - sd) / 864e5);
+  if (e.freq === "DAILY") return n % iv === 0;
+  if (e.freq === "WEEKLY") {
+    const days = e.byday && e.byday.length ? e.byday : [sd.getDay()];
+    const wk = Math.floor((n + (sd.getDay() + 6) % 7) / 7); // Wochen ab dem Montag der ersten Woche
+    return wk % iv === 0 && days.indexOf(d.getDay()) >= 0;
+  }
+  if (e.freq === "MONTHLY") { const mn = (d.getFullYear() - sd.getFullYear()) * 12 + d.getMonth() - sd.getMonth(); return mn % iv === 0 && d.getDate() === sd.getDate(); }
+  if (e.freq === "YEARLY") return (d.getFullYear() - sd.getFullYear()) % iv === 0 && d.getMonth() === sd.getMonth() && d.getDate() === sd.getDate();
+  return false;
+}
+function occurs(e, d) {
+  if (e.exdates && e.exdates.indexOf(key(d)) >= 0) return false;
+  if (e.until && d > dayOnly(e.until)) return false;
+  if (!ruleHit(e, d)) return false;
+  if (e.count > 0) { // n-ter Termin der Serie? (Tage ab Beginn zaehlen; hoechstens ~3 Jahre)
+    let c = 0; for (let x = dayOnly(e.start), i = 0; x <= d && i < 1200; x = addDays(x, 1), i++) if (ruleHit(e, x)) c++;
+    if (c > e.count) return false;
+  }
+  return true;
+}
 function parseDate(v) {
   const m = /(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?/.exec(v || "");
   if (!m) return null;
@@ -55,9 +82,11 @@ function readIcs() {
       const s = parseDate(get("DTSTART")), en = parseDate(get("DTEND"));
       if (!s) continue;
       const title = get("SUMMARY").replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\n/g, " ") || "Termin";
-      const rr = /FREQ=(YEARLY|WEEKLY)/.exec(get("RRULE"));
+      const rule = get("RRULE"), rr = /FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)/.exec(rule), rv = (n) => { const m = new RegExp("(?:^|;)" + n + "=([^;]+)").exec(rule); return m ? m[1] : ""; };
+      const until = parseDate(rv("UNTIL")), byday = rv("BYDAY").split(",").map((x) => WD[x.replace(/^[+-]?\d+/, "")]).filter((x) => x != null);
+      const exdates = []; body.replace(/^EXDATE[^:\n]*:(.*)$/gm, (a, v) => { v.split(",").forEach((x) => { const p = parseDate(x.trim()); if (p) exdates.push(key(p.date)); }); return a; });
       const loc = get("LOCATION").replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\n/g, " ");
-      events.push({ start: s.date, end: en ? en.date : null, allDay: s.allDay, title, loc, freq: rr ? rr[1] : "", cal: path.basename(f, ".ics") });
+      events.push({ start: s.date, end: en ? en.date : null, allDay: s.allDay, title, loc, freq: rr ? rr[1] : "", interval: +rv("INTERVAL") || 1, count: +rv("COUNT") || 0, until: until ? until.date : null, byday, exdates, cal: path.basename(f, ".ics") });
     }
   }
   return events;
@@ -74,8 +103,7 @@ class Calendar {
     for (const h of holidays(d.getFullYear())) if (h.day === k) out.push({ title: h.title, time: "Ganztägig", allDay: true, kind: h.kind });
     for (const e of this.ics) {
       let hit = false;
-      if (e.freq === "YEARLY") hit = e.start.getMonth() === d.getMonth() && e.start.getDate() === d.getDate() && e.start <= addDays(d, 1);
-      else if (e.freq === "WEEKLY") hit = e.start.getDay() === d.getDay() && e.start <= addDays(d, 1);
+      if (e.freq) hit = occurs(e, d);
       else if (e.allDay) { const end = e.end || addDays(e.start, 1); hit = d >= e.start && d < end; }
       else hit = key(e.start) === k;
       if (!hit) continue;

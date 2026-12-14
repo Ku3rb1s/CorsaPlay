@@ -17,7 +17,7 @@
 
 **Am einfachsten: `CorsaPlay-Setup-<Version>.exe`** von der Release-Seite laden und starten (AC EVO vorher beenden).
 Es braucht keine Adminrechte und installiert nach `%LOCALAPPDATA%\Programs\CorsaPlay`, mit Startmenü-Eintrag. Zur Wahl stehen:
-**Ins Spiel einbinden** (version.dll in den Spielordner, Skripte in den mods-Ordner; mit Mod-Loader auch dessen Loader-Zeile),
+**Ins Spiel einbinden** (version.dll in den Spielordner, Skripte in den mods-Ordner),
 **Mit Windows starten** und eine Desktop-Verknüpfung. Am Ende startet `CorsaPlay.exe`: Symbol rechts unten neben der Uhr,
 der Server startet unsichtbar, sobald AC EVO läuft. Rechtsklick aufs Symbol: Vorschau, Einrichtung, Protokoll, Ins Spiel
 einbinden, Mit Windows starten, „Server nur, wenn AC EVO läuft“, Beenden. Protokoll: `Dokumente\CorsaPlay\server.log`.
@@ -37,10 +37,7 @@ Konsolenfenster. Node.js muss in keinem Fall installiert sein (liegt im Paket).
 Release-Paket bauen: `tools\build-release.ps1` (baut die DLL, legt `dist\CorsaPlay-<Version>.zip` an: Server mit Paketen, `node.exe`, `bin\version.dll`, `bin\corsaplay-media.exe`, App-Symbole, Installer, `.cmd`-Dateien; ohne eigene Einstellungen). `-NoBuild` nimmt die zuletzt gebaute DLL. Mit Inno Setup (6 oder 7; `-Iscc <Pfad zu ISCC.exe>`, sonst Suche in PATH und den üblichen Ordnern) entsteht zusätzlich `dist\CorsaPlay-Setup-<Version>.exe` aus `installer/CorsaPlay.iss`. Ohne Inno Setup gibt es nur das ZIP. Version: `app/package.json`. Eigene Einstellungen entstehen beim ersten Start aus `client/display-config.example.json`.
 
 AC EVO zeichnet seine Oberfläche mit Gameface (`cohtml`) als HTML-Seiten: Menüs, HUD und die Displays im Auto.
-Mod-Loader tauscht Daten mit diesen Seiten über **die Logdatei** (Seite → Hub, mit 4 KB Füllzeilen) und
-**Dateien, die die Seite abfragt** (Hub → Seite, Video als Base64-JPEG-Textdateien, bis 700 ms Verzögerung).
-
-Dieser Prototyp gibt den Seiten stattdessen **echte WebSockets** zu einer lokalen App, in beide Richtungen,
+CorsaPlay gibt diesen Seiten **echte WebSockets** zu einer lokalen App, in beide Richtungen,
 ohne Dateien und ohne Abhängigkeit vom Spiel-Build.
 
 ```
@@ -106,15 +103,15 @@ Mit `--frames <ordner> --fps 30` schickt der Server JPEGs binär, angezeigt per 
 ## Im Spiel testen
 
 ```powershell
-.\tools\install-test.ps1 -HookLoader   # Spiel vorher beenden
+.\tools\install-test.ps1   # Spiel vorher beenden
 node app\server.js
 ```
 
 Danach AC EVO starten. Im HUD (und in den Menüs) erscheint unten links die Messtafel. Die native Seite protokolliert
 nach `Dokumente\CorsaPlay\native.log`, Einstellungen stehen in `native.ini` daneben.
 
-`-HookLoader` hängt eine Zeile an des Mod-Loaders `mod-loader.js` (Sicherung daneben). Das ist nur fürs Testen: Eigene
-Seiten in die Spielpakete zu bringen, also `content.kspkg` zu patchen wie Mod-Loader es tut, ist ein eigener Schritt.
+CorsaPlay hängt sich in kein anderes Mod-Werkzeug ein und verändert `content.kspkg` nicht. Eine Loader-Zeile, die ältere
+Versionen geschrieben haben, entfernt das Skript beim Installieren und Deinstallieren wieder.
 
 Entfernen: `.\tools\install-test.ps1 -Uninstall`
 
@@ -123,7 +120,7 @@ Entfernen: `.\tools\install-test.ps1 -Uninstall`
 * Die Umleitung greift: Der IAT-Eintrag zeigte vorher auf cohtml `+0x132150`, die leere Standardfassung.
 * `intro.html`, `menu.html`, `singleplayer.html` und `hud.html` verbinden sich jeweils in unter 1 ms (`open=sync`, `deliver=pump`).
 * Im HUD kommen **~60 Nachrichten/s, 0 verloren**. Rundlauf Seite → App → Seite: 12 ms im HUD (etwa ein Frame),
-  18–33 ms in den Menüs. Zum Vergleich: Mod-Loader braucht bis zu 700 ms.
+  18–33 ms in den Menüs.
 * Beim Seitenwechsel ruft cohtml `Terminate(1001)`; der Socket wird sauber freigegeben. Die vtable-Reihenfolge
   von `ISocketListener` stimmt also: kein Absturz, kein Hänger.
 * Seit dem Fix nach dem ersten Test schickt `Terminate` auch einen Close-Frame (vorher meldete der Server 1006).
@@ -334,7 +331,6 @@ Das Karten-Symbol folgt dem Kartenstil: Apple Karten (`a-maps`, `c-/d-amaps`) od
 
 **Nach Updates (`app/installcheck.js`):** beim Serverstart und alle 5 Minuten:
 - eigene Dateien im mods-Ordner fehlen oder veraltet: neu kopieren
-- Zeile im Mod-Loader nach einem Loader-Update weg: wieder eintragen (nur wenn vorher mit `-HookLoader` installiert, erkennbar an der Sicherung)
 - `version.dll` fehlt oder ist fremd: Hinweis in der Seitenleiste (kopieren nur bei beendetem Spiel mit `install-test.ps1`)
 
 Spieldaten: Ändert sich `content.kspkg` (Spielupdate), wird die Karte neu gelesen; scheitert das, nutzt CorsaPlay die letzte gute Karte und zeigt den Hinweis in der Seitenleiste. Warnungen im Protokoll bei ungewöhnlich wenigen Straßen, Zielen oder Schildern.
@@ -438,8 +434,8 @@ Mit Ort (LOCATION), Countdown („in 25 Min.“) und 7 Tagen Vorschau.
   deshalb Eifel. Für alle Rennstrecken liest der Server die Ideallinien (`layouts\*.ideal_line.aisplinedata`, nur lesen)
   und gibt damit die Strecken-Karte vor, solange noch kaum aufgezeichnet ist. Zwischenspeicher:
   `Dokumente\CorsaPlay\maps\ideal-lines.json` (neu bei jedem Spiel-Update).
-- **Setup:** `tools\CorsaPlay-Setup.ps1` prüft Node.js, holt die Pakete, bindet CorsaPlay ins Spiel ein (install-test.ps1,
-  mit Mod-Loader auch die Loader-Zeile), legt „Start CorsaPlay server.cmd“ an und richtet auf Wunsch den **Autostart** ein
+- **Setup:** `tools\CorsaPlay-Setup.ps1` prüft Node.js, holt die Pakete, bindet CorsaPlay ins Spiel ein (install-test.ps1),
+  legt „Start CorsaPlay server.cmd“ an und richtet auf Wunsch den **Autostart** ein
   (Verknüpfung im Autostart-Ordner → `tools\corsaplay-autostart.ps1`: startet den Server, sobald AC EVO läuft, und
   beendet ihn danach; Protokoll `Dokumente\CorsaPlay\server.log`). `-Uninstall` nimmt alles zurück.
 - **Update-Prüfung:** alle 5 Min. Einbindung prüfen/reparieren (wie bisher) und neu: ändert sich content.kspkg während

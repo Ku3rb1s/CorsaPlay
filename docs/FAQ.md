@@ -54,8 +54,8 @@ The radio plays through your PC's default sound device, not through the game. Ch
 ### How do updates work?
 Every 6 hours CorsaPlay asks GitHub for the latest release. A newer installer is downloaded to your temp folder and only offered if its SHA-256 checksum matches the release's `SHA256SUMS.txt`. In **Settings → General → Software Update** tap **Install after playing**; once AC EVO is closed, CorsaPlay installs silently and restarts. Nothing is installed while you play.
 
-### Does CorsaPlay work with Mod-Loader?
-Yes. If Mod-Loader is installed, the setup adds one line to its in-game loader so CorsaPlay also loads there. Mod-Loader may rewrite that file on its own updates; CorsaPlay checks every 5 minutes and adds the line again.
+### Do I need other mods or tools?
+No. CorsaPlay is standalone and doesn't hook into any other mod tool. A line that older CorsaPlay versions wrote into another tool's loader is removed when you install.
 
 ### Does it cost performance?
 Very little. The display app draws a few hundred to about 1,300 elements, measured at around 2–3 ms per frame on the map. The local server runs next to the game and only sends small updates (10 per second) to the display.

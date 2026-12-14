@@ -35,7 +35,7 @@ if (FRAMES_DIR) {
 const CLIENT_DIR = path.join(__dirname, "..", "client");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".ttf": "font/ttf" };
 // App-Symbole (PNG, Stil wie CabPlay): die im Paket (client/icons); Dokumente\CorsaPlay\icons ergaenzt nur fehlende
-const ICON_DIRS = [path.join(__dirname, "..", "client", "icons"), path.join(require("os").homedir(), "Documents", "CorsaPlay", "icons")];
+const ICON_DIRS = [path.join(__dirname, "..", "client", "icons"), path.join(require("./datadir").dataDir(), "icons")];
 const ICON_RE = /^(corsaplay(-256)?|[bcd]-(settings|radio|nowplaying|trip|weather)|a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/;
 const GLYPH_DIR = path.join(__dirname, "..", "client", "glyphs");
 function iconsMsg() {
@@ -141,10 +141,10 @@ setInterval(() => { const m = calendar.changed(); if (m) for (const c of clients
 // Radio (wie CabPlay): Sender, Lauftext und Cover hier, Ton ueber corsaplay-radio.exe; Musik und Radio schliessen sich aus
 // Bordcomputer (Seit Start / Seit Reset), fuer alle Displays gleich
 // Vorschau/Screenshots (--demo): Demo-Kilometer nicht in den echten Bordcomputer (trip.json) schreiben
-const trip = require("./trip").createTrip({ dataDir: process.argv.includes("--demo") ? path.join(require("os").tmpdir(), "corsaplay-demo") : path.join(require("os").homedir(), "Documents", "CorsaPlay") });
+const trip = require("./trip").createTrip({ dataDir: process.argv.includes("--demo") ? path.join(require("os").tmpdir(), "corsaplay-demo") : require("./datadir").dataDir() });
 // Wetter-Verlauf je Spielstunde (Wetter-App)
 const weather = require("./weather").createWeather({ demo: process.argv.includes("--demo") });
-const radio = require("./radio").createRadio({ dataDir: path.join(require("os").homedir(), "Documents", "CorsaPlay"), toDisplays: (m) => toDisplays(m), pauseMedia: () => media.command("pause"), demo: process.argv.includes("--demo-media") });
+const radio = require("./radio").createRadio({ dataDir: require("./datadir").dataDir(), toDisplays: (m) => toDisplays(m), pauseMedia: () => media.command("pause"), demo: process.argv.includes("--demo-media") });
 media.on("media", (m) => radio.onMedia(m));
 // Songtexte (wie CabPlay, LRCLIB): beim Titelwechsel holen und an die Displays
 const lyrics = require("./lyrics").createLyrics({ toDisplays: (m) => toDisplays(m), demo: process.argv.includes("--demo-media") });
@@ -202,7 +202,7 @@ function displaysMsg() {
     nav: { ready: gameMap.ready, dest: nav.dest, fromGame: !!nav.fromGame, pois: gameMap.pois.concat(gameMap.custom && nav.dest === gameMap.custom.id ? [gameMap.custom] : []).map((p) => [p.id, p.cat, p.name]) }, install: installState,
     mapInfo: { ready: gameMap.ready, error: gameMap.error || "", stale: !!gameMap.stale } };
 }
-// Nach Updates (Spiel, Mod-Loader): Einbindung pruefen und eigene Dateien reparieren (installcheck.js); beim Start und alle 5 Min.
+// Nach Spiel-Updates: Einbindung pruefen und eigene Dateien reparieren (installcheck.js); beim Start und alle 5 Min.
 let installState = null;
 function runInstallCheck() {
   try {
@@ -247,6 +247,7 @@ function checkGameUpdate() {
     if (pkgStamp && s !== pkgStamp) {
       console.log("[update-check] Spiel-Update erkannt: Karte und Strecken werden neu gelesen");
       global.__ideal = null; trackMap.seedTried = null; trackMap.fixed = false;
+      gameMap.closePkg(); tiles.reset(); for (const c of clients) c.tilesSent = new Set(); // Kacheln aus dem neuen Paket
       setTimeout(idealReady, 3000); // neue Ideallinien schon vor der naechsten Rennstrecke lesen
       gameMap.load(); if (gameMap.ready) { for (const c of clients) if (c.display) send(c, { t: "pois", list: gameMap.pois }); broadcastDisplays(); }
     }
@@ -318,11 +319,11 @@ const autoMediaT = {}, autoMiss = {};
 function autoMediaSoon(car) { clearTimeout(autoMediaT[car]); autoMediaT[car] = setTimeout(() => autoMedia(car), 2500); } // warten, bis alle Seiten des Autos da sind
 function autoMedia(car) {
   const pages = [...clients].filter((x) => x.native && x.displayInfo && x.displayInfo.car === car && x.ws.readyState === 1).map((x) => x.displayInfo);
-  if (!pages.length) return;
+  if (!pages.length) { delete autoMiss[car]; return; } // Auto verlassen: naechstes Mal wieder zweimal pruefen
   let dc; try { dc = JSON.parse(fs.readFileSync(DISPLAY_CFG, "utf8")); } catch (e) { return; } // kaputte Datei nicht anfassen
   const mine = (dc.cars && dc.cars[car]) || {}, def = (dc.default && dc.default.media) || "display_3.html", want = mine.media || def;
   const disp = pages.filter((p) => /^display(_\d+)?\.html$/.test(p.file)); // nur Seiten, die man in der Seitenleiste waehlen kann
-  if (!disp.length) return;
+  if (!disp.length) { delete autoMiss[car]; return; }
   // automatisch gewaehlt, und die eigentlich eingestellte Seite (eigene Wahl oder Standard) kam spaeter doch: wieder die nehmen
   const back = mine.mediaWant || def;
   if (mine.mediaAuto && mine.media !== back && disp.some((p) => p.file === back)) {
@@ -504,7 +505,7 @@ wss.on("connection", (ws, req) => {
 function send(c, obj) {
   if (c.ws.readyState !== 1) return;
   // Seite liest nicht mehr (Ladebildschirm, haengt): laufende Daten verwerfen statt Speicher zu fuellen; Einmaliges geht trotzdem
-  if (c.ws.bufferedAmount > 1e6 && (obj.t === "state" || obj.t === "map")) return; // Kacheln nicht: die gelten als geschickt
+  if (c.ws.bufferedAmount > 1e6 && obj.t === "state") return; // nur laufende Daten; Karte, Kacheln usw. kommen nur einmal
   c.out++;
   c.ws.send(JSON.stringify(obj));
 }
@@ -587,7 +588,7 @@ function sendTiles(P) {
       const k = c.mapTheme + "_" + x + "_" + y; if (c.tilesSent.has(k)) continue;
       c.tilesSent.add(k);
       const th = c.mapTheme;
-      tiles.get(x, y, th, (png) => { if (png && c.mapTheme === th) send(c, { t: "tile", x, y, theme: th, data: png.toString("base64") }); });
+      tiles.get(x, y, th, (png) => { if (png && c.mapTheme === th) send(c, { t: "tile", x, y, theme: th, data: png.toString("base64") }); else if (!png && !tiles.mem.has(k)) c.tilesSent.delete(k); }); // Fehler: spaeter nochmal
     }
   }
 }

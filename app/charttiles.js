@@ -9,7 +9,7 @@ const path = require("path");
 const os = require("os");
 const zlib = require("zlib");
 
-const TILE_DIR = path.join(os.homedir(), "Documents", "CorsaPlay", "maps", "tiles");
+const TILE_DIR = path.join(require("./datadir").dataDir(), "maps", "tiles");
 const SIZE = 512;
 const VERSION = 3;
 
@@ -117,6 +117,8 @@ class ChartTiles {
   // pkg: { fd, toc } von gamemap (geoeffnet, nur lesen), stamp = Groesse+Datum der Paketdatei
   constructor(open) { this.open = open; this.dir = null; this.queue = []; this.busy = false; this.mem = new Map(); }
   key(x, y, theme) { return theme + "_" + x + "_" + y; }
+  // nach einem Spiel-Update: neuer Ordner, alte Kacheln aus dem Speicher
+  reset() { this.dir = null; this.mem.clear(); }
   file(x, y, theme) { return path.join(this.dir, this.key(x, y, theme) + ".png"); }
   // Kachel als PNG (Buffer) oder null, wenn es sie nicht gibt; cb wird spaeter aufgerufen (eine Kachel nach der anderen)
   get(x, y, theme, cb) {
@@ -129,10 +131,11 @@ class ChartTiles {
     this.busy = true;
     const j = this.queue.shift();
     setImmediate(() => {
-      let data = null;
-      try { data = this.make(j.x, j.y, j.theme); } catch (e) { console.log("[kacheln] " + e.message); }
+      let data = null, failed = false;
+      try { data = this.make(j.x, j.y, j.theme); } catch (e) { failed = true; console.log("[kacheln] " + e.message); }
       const k = this.key(j.x, j.y, j.theme);
-      this.mem.set(k, data); if (this.mem.size > 80) this.mem.delete(this.mem.keys().next().value);
+      // Fehler nicht dauerhaft merken (spaeter neu versuchen); "gibt es nicht" schon
+      if (!failed) { this.mem.set(k, data); if (this.mem.size > 80) this.mem.delete(this.mem.keys().next().value); }
       this.busy = false;
       try { j.cb(data); } catch (e) {}
       this.pump();
@@ -156,7 +159,7 @@ class ChartTiles {
     if (!bgB) for (let i = 0; i < 1024 * 1024; i++) { bg[i * 4] = 32; bg[i * 4 + 1] = 64; bg[i * 4 + 2] = 48; }
     const rd = rdB && rdB.length === 1048576 ? decodePaged(rdB, "bc3", 256, 256, 4, 4) : Buffer.alloc(1024 * 1024 * 4);
     const out = png(compose(bg, rd, theme), 1024, 1024);
-    fs.writeFileSync(f, out);
+    require("./datadir").writeAtomic(f, out); // keine halbe Kachel nach Absturz
     return out;
   }
 }

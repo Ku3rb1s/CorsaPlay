@@ -40,10 +40,8 @@ if (-not (Test-Path (Join-Path $app 'node_modules\ws'))) {
 }
 Write-Host "Server packages present" -ForegroundColor Green
 
-# 3. Ins Spiel einbinden (version.dll, Skripte, Schrift; mit Mod-Loader auch die Loader-Zeile)
-$loader = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Saved Games\ACE\mods\uiresources\js\mod-loader.js'
+# 3. Ins Spiel einbinden (version.dll, Skripte, Schrift)
 $args2 = @{}; if ($GameDir) { $args2.GameDir = $GameDir }
-if (Test-Path $loader) { $args2.HookLoader = $true }
 & (Join-Path $PSScriptRoot 'install-test.ps1') @args2
 
 # 4. Startdatei zum Doppelklicken

@@ -25,7 +25,7 @@
 1. AC EVO beenden.
 2. `CorsaPlay-Setup-<Version>.exe` von den [Releases](../../../releases/latest) laden und starten. Keine Adminrechte nötig; CorsaPlay landet in `%LOCALAPPDATA%\Programs\CorsaPlay`.
 3. Optionen:
-   - **CorsaPlay ins Spiel einbinden** (empfohlen): kopiert `version.dll` in den AC-EVO-Ordner und zwei Skripte samt Schrift nach `Gespeicherte Spiele\ACE\mods\uiresources`. Mit Mod-Loader ergänzt CorsaPlay außerdem eine Zeile in dessen In-Game-Loader.
+   - **CorsaPlay ins Spiel einbinden** (empfohlen): kopiert `version.dll` in den AC-EVO-Ordner und zwei Skripte samt Schrift nach `Gespeicherte Spiele\ACE\mods\uiresources`.
    - **Mit AC EVO starten** (Standard): Startest du das Spiel, startet CorsaPlay von selbst mit, und nach dem Spiel beendet es sich wieder ganz. Du musst nichts weiter tun.
    - **Mit Windows starten**: CorsaPlay wartet unauffällig neben der Uhr und startet seinen Server, sobald AC EVO läuft.
    - **Verknüpfung auf dem Desktop**.

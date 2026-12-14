@@ -10,7 +10,7 @@ const os = require("os");
 
 const KEY = Buffer.from("c135117da921979f", "hex");
 const ENTRY = 0x100;
-const CACHE = path.join(os.homedir(), "Documents", "CorsaPlay", "maps", "eifel-game.json");
+const CACHE = path.join(require("./datadir").dataDir(), "maps", "eifel-game.json");
 const VERSION = 8; // Cache-Format (8: Schilder mit Drehung)
 
 function findGame() {
@@ -371,15 +371,21 @@ class GameMap {
   pkg() {
     if (this._pkg !== undefined) return this._pkg;
     this._pkg = null;
+    let fd = null;
     try {
       const dir = findGame(); if (!dir) return null;
-      const f = path.join(dir, "content.kspkg"), st = fs.statSync(f), fd = fs.openSync(f, "r");
+      const f = path.join(dir, "content.kspkg"), st = fs.statSync(f); fd = fs.openSync(f, "r"); // nur lesen
       const all = readToc(fd, st.size); if (!all) { fs.closeSync(fd); return null; }
       const toc = new Map(); for (const [k, v] of all) if (k.startsWith("content\\tracks\\eifel\\generated\\chart\\")) toc.set(k, v);
-      this._pkg = { stamp: st.size + "_" + Math.round(st.mtimeMs), extract: (p) => extract(fd, toc, p) };
+      const fd0 = fd; this._pkg = { stamp: st.size + "_" + Math.round(st.mtimeMs), fd: fd0, extract: (p) => extract(fd0, toc, p) };
       console.log("[kacheln] " + toc.size + " Kartenkacheln im Spiel gefunden");
-    } catch (e) { console.log("[kacheln] " + e.message); }
+    } catch (e) { console.log("[kacheln] " + e.message); if (fd != null && !this._pkg) try { fs.closeSync(fd); } catch (e2) {} }
     return this._pkg;
+  }
+  // nach einem Spiel-Update: Paket neu oeffnen (alte Datei schliessen)
+  closePkg() {
+    if (this._pkg && this._pkg.fd != null) try { fs.closeSync(this._pkg.fd); } catch (e) {}
+    this._pkg = undefined;
   }
   constructor() { this.ready = false; this.roads = []; this.pois = []; this.graph = null; this.error = ""; }
   load() {
@@ -410,7 +416,7 @@ class GameMap {
           try { bridges = findBridges(rc); } catch (e) { console.log("[spielkarte] Bruecken: " + e.message); }
           data = { stamp, roads: roads.map((r) => ({ t: r.type, p: [].concat.apply([], r.pts) })), lanes: pr.lanes, pois, signs, bridges };
           fs.mkdirSync(path.dirname(CACHE), { recursive: true });
-          fs.writeFileSync(CACHE, JSON.stringify(data));
+          require("./datadir").writeAtomic(CACHE, JSON.stringify(data));
           console.log(`[spielkarte] aus den Spieldateien gebaut: ${roads.length} Strassen, ${pois.length} Ziele (${Date.now() - t0} ms)`);
         } finally { fs.closeSync(fd); }
       } catch (e) {
@@ -730,7 +736,7 @@ class GameMap {
 // Ideallinien der Rennstrecken (content\tracks\<strecke>\layouts\*.ideal_line.aisplinedata, Protobuf: Feld 1 =
 // Liste von Punkten, je Punkt Feld 1 = Position {x, y, z} als float). Nur lesen; einmal je Spielstand vereinfacht
 // (Punkte ab 3 m Abstand) unter Dokumente\CorsaPlay\maps\ideal-lines.json zwischengespeichert.
-const IDEAL_CACHE = path.join(process.env.CORSAPLAY_DATA_DIR || path.join(os.homedir(), "Documents", "CorsaPlay"), "maps", "ideal-lines.json");
+const IDEAL_CACHE = path.join(require("./datadir").dataDir(), "maps", "ideal-lines.json");
 function pbVarint(b, o) { let v = 0, s = 0, c; do { c = b[o++]; v += (c & 0x7f) * Math.pow(2, s); s += 7; } while (c & 0x80); return [v, o]; }
 function pbFields(b, s, e) {
   const out = []; let o = s;
@@ -835,7 +841,7 @@ function idealLines() {
       try { const pit = parseIdealLine(extract(fd, toc, k), true); if (pit) (IDEAL_MARKS[id] = IDEAL_MARKS[id] || { sectors: [], brakes: [] }).pit = pit; } catch (e) {}
     }
   } finally { fs.closeSync(fd); }
-  try { fs.mkdirSync(path.dirname(IDEAL_CACHE), { recursive: true }); fs.writeFileSync(IDEAL_CACHE, JSON.stringify({ stamp, v: 3, lines, marks: IDEAL_MARKS })); } catch (e) {}
+  try { fs.mkdirSync(path.dirname(IDEAL_CACHE), { recursive: true }); require("./datadir").writeAtomic(IDEAL_CACHE, JSON.stringify({ stamp, v: 3, lines, marks: IDEAL_MARKS })); } catch (e) {}
   console.log("[strecken] " + Object.keys(lines).length + " Ideallinien gelesen (" + (Date.now() - t0) + " ms)");
   return lines;
 }

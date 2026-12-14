@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### Changed
+- **Fuel level was measured against 80 l** for every car (the tank size from the game was ignored): a full 70 l tank showed 88 %, a 100 l tank stayed at 100 % down to 80 l. Affects the fuel bar, ring, trip computer segments, vehicle page, low-fuel warning.
+- **Settings no longer mark a car as "set up"** by accident: changing any option used to store the display and area for the current car, so the new-car assistant card vanished and the car stopped following the default area.
+- **Calendar:** repeat rules now honour INTERVAL (every 2 weeks), UNTIL, COUNT, BYDAY (e.g. Mon+Wed) and EXDATE (cancelled dates), plus daily and monthly series. The list no longer claims "no more events" when they just didn't fit.
+- **Data folder** follows the real Documents folder (also when moved to OneDrive or another drive), the same one the launcher uses.
+- **More robust:** trip, track map, map cache and tiles are written safely (no half files after a crash); the music and radio helpers restart or show an error if Windows blocks them instead of hanging on "loading"; failed map tiles are retried; after a game update the map tiles come from the new game files.
+- **Touch:** faded page dots show on the first tap instead of being dead or hitting what's below; a small button right next to a bigger row keeps its mouse tolerance; the track map is never dropped on a slow page load.
+- **English/imperial:** trip computer chart in mpg with its average line, "Current –" when coasting, hp value for English, the setup grid, wizard, calendar widget, gear "of 6" and more are translated.
 - **Touch, more fixes:** in lists a click on the top edge of a row no longer opens the row above it (a direct hit now always wins over the grace margin); hidden page dots no longer catch taps; the mouse wheel next to a skewed display no longer turns pages; while the car's own startup screen shows, taps don't reach the hidden CorsaPlay. Choosing a different display for a car clears its touch calibration (it belonged to the old screen).
 - **Display choice kept:** after ESC the pages reload at different speeds; the server now waits for a second check before it picks another display, remembers the one you chose and switches back to it as soon as it is there again.
 - **Settings no longer overwrite each other:** pages send their whole settings copy; the server now keeps what it wrote itself in the meantime (recent destinations, automatic display choice).

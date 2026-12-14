@@ -25,7 +25,7 @@ English · [Deutsch](ANLEITUNG.md) · [FAQ](FAQ.md) · [Back to the start](../RE
 1. Close AC EVO.
 2. Download `CorsaPlay-Setup-<version>.exe` from the [releases](../../../releases/latest) and run it. No admin rights needed; CorsaPlay goes to `%LOCALAPPDATA%\Programs\CorsaPlay`.
 3. Options:
-   - **Install CorsaPlay into the game** (recommended): copies `version.dll` into the AC EVO folder and two scripts plus the font into `Saved Games\ACE\mods\uiresources`. If you use Mod-Loader, CorsaPlay also adds one line to its in-game loader.
+   - **Install CorsaPlay into the game** (recommended): copies `version.dll` into the AC EVO folder and two scripts plus the font into `Saved Games\ACE\mods\uiresources`.
    - **Start with AC EVO** (default): When you start the game, CorsaPlay starts with it and quits completely after the game. Nothing else to do.
    - **Start with Windows**: CorsaPlay waits quietly next to the clock and starts its server as soon as AC EVO runs.
    - **Desktop shortcut**.
