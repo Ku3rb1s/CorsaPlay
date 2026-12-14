@@ -50,7 +50,12 @@ Start AC EVO and get into a car with a center display, in cockpit view. A short 
 
 **Apps:** Maps, Music, Radio, Now Playing, Vehicle, Laps, Trip computer, Weather, Calendar, Ambient, Display off (dark screen with clock and fuel) and Settings.
 
-**Vehicle** shows the car's status in three cards: *Driving* (speed, gear, revs, drive mode with TC/ABS/ESC), *Tyres & brakes* (car from above, each corner with colored temperature, pressure and brake) and *Engine & fuel* (fuel, range, water, oil, oil pressure, consumption, odometer, damage).
+**Vehicle** has a switcher at the top with five pages:
+- *Overview:* driving (speed, gear, revs, drive mode with TC/ABS/ESC), tyres & brakes (car from above, colored temperature, pressure, brake) and engine & fuel (fuel, range, water, oil, oil pressure, consumption, odometer, damage).
+- *Tyres:* inner, middle and outer temperature per wheel with a camber hint (inner 3 to 12 °C hotter = camber OK), camber in degrees, pressure, tread and dirt.
+- *Power:* horsepower and torque as round gauges with the peak value, plus boost, exhaust temperature, water and fuel pressure.
+- *Electronics:* TC, ABS, ESC, engine map, brake bias, engine braking, turbo and differential lock (power/coast) with their levels; "fixed" means the car has no setting for it.
+- *Service:* remaining life of brake pads and discs front/rear, tyre tread and body, with the overall status at the top ("All OK" or "Service due soon").
 
 ## 3. The sidebar
 

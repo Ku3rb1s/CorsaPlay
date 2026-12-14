@@ -429,12 +429,18 @@ function demoState() {
   return { source: "demo", moving: true, pos, session,
     // --demo-lowfuel: Tank fast leer (Tank-Assistent testen)
     car: { speed: Math.round(speed), rpm, maxRpm: 8000, gear, fuel: Math.round(demoFuel.l * 100) / 100, fuelLaps: DEMO_LOW ? 0.8 : 7.3, fuelPerLap: 5.8, waterC: 88, oilC: 102,
-      fuelMax: 70, lp100: 9.8, rangeKm: Math.round(demoFuel.l / 0.098), oilBar: 4.1,
+      fuelMax: 70, lp100: 9.8, rangeKm: Math.round(demoFuel.l / 0.098), oilBar: 4.1, damage: 0, odoKm: 12480,
+      // Demo-Motor: Leistung und Drehmoment aus Drehzahl und Gas (V8 Biturbo, 585 PS / 800 Nm)
+      ...(() => { const x = Math.min(1, rpm / 8000), gas = 0.55 + Math.max(0, Math.sin(t / 2.3)) * 0.45, nm = Math.round(800 * gas * Math.min(1, 0.55 + x * 1.2) * (x > 0.8 ? 1 - (x - 0.8) * 1.5 : 1));
+        return { nm, bhp: Math.round(nm * rpm / 7121), egtC: Math.round(520 + gas * 380), waterBar: 1.4, fuelBar: 5.2, boost: Math.round(gas * 1.25 * 10) / 10, boostMax: 1.3,
+          elec: { bb: 0.565, turbo: 0, turboMax: 0, diffP: 4, diffPMax: 8, diffC: 3, diffCMax: 8, ebb: 2, ebbMax: 4, tcMax: 5, absMax: 4, escMax: 3, mapMax: 5 } }; })(),
       // Demo: alle 30 s anderer Fahrmodus, damit die Einblendung in der Vorschau zu sehen ist
       mode: (() => { const i = Math.floor(t / 30) % 4; return { idx: i, name: ["Comfort", "Sport", "Sport+", "Race"][i], max: 3, tc: [3, 2, 2, 1][i], abs: [3, 3, 2, 2][i], esc: [2, 2, 1, 0][i], map: [1, 2, 3, 4][i] }; })() },
     lap: { npos: npos != null ? npos : Math.round((t % 92) / 92 * 1000) / 1000, current: Math.round((t % 92) * 1000), last: 91873, best: 90512, predicted: 91200, delta: Math.round(Math.sin(t / 7) * 900), lap: 3, laps: 12, pos: 4, drivers: 16 },
     wx: { airC: 14.5, roadC: 19.8, wiper: 0, rainLights: false, grip: 1, fixed: false, airC0: 13.9, roadC0: 18.2 },
-    tyres: [82, 85, 79, 81].map((c, i) => ({ tempC: c + Math.round(Math.sin(t / 5 + i) * 6), pressure: 27.4, wear: 0, brakeC: 340 })) };
+    tyres: [82, 85, 79, 81].map((c, i) => { const T = c + Math.round(Math.sin(t / 5 + i) * 6), sp = i % 2 ? 1 : -1; return {
+      tempC: T, pressure: 27.4, wear: 0.06, brakeC: 340, tI: T + (i < 2 ? 7 : 4), tM: T, tO: T - (i < 2 ? 5 : 3), camber: i < 2 ? -3.2 : -2.1, dirt: i === 1 ? 0.35 : 0.04,
+      pad: [0.62, 0.64, 0.81, 0.8][i], disc: [0.88, 0.89, 0.94, 0.94][i] }; }) };
 }
 // Hintergruende wie CabPlay (GitHub-Version): Farbpaare hell/dunkel als Verlauf plus die reinen Verlaeufe aus dem Katalog
 const WP_NAMES = { blue: "Blau", lavender: "Lavendel", rose: "Rosé", aqua: "Aqua", green: "Grün", gold: "Gold", silver: "Silber", mauve: "Mauve" };

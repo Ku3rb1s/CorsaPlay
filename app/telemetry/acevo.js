@@ -253,6 +253,14 @@ class AcEvoTelemetry {
         rangeKm: g && g.fuelLiterPerKm > 0.001 ? Math.round(p.fuel / g.fuelLiterPerKm) : 0,
         tripKm: g ? r1(g.currentKm) : 0, odoKm: g ? g.totalKm : 0, driveS: g ? g.totalDrivingTimeS : 0,
         oilBar: g ? r1(g.oilPressureBar) : 0,
+        // Fahrzeug-App: Motor (Abgas, Wasser- und Kraftstoffdruck, Leistung in PS und Drehmoment in Nm, Ladedruck)
+        // und Elektronik (Bremsbalance vorne 0..1, Turbo- und Diff-Stufen mit ihrem Hoechstwert; 0 = nicht verstellbar)
+        egtC: g ? Math.round(g.exhaustTemperatureC) : 0, waterBar: g ? r1(g.waterPressureBar) : 0, fuelBar: g ? r1(g.fuelPressureBar) : 0,
+        bhp: g ? g.currentBhp : 0, nm: g ? Math.round(g.currentTorque) : 0, boostMax: g ? r1(g.maxTurboBoost) : 0,
+        elec: g ? { bb: Math.round(g.electronics.brakeBias * 1000) / 1000, turbo: r1(g.electronics.turboLevel), turboMax: r1(g.electronicsMaxLimit.turboLevel),
+          diffP: g.electronics.diffPowerLevel, diffPMax: g.electronicsMaxLimit.diffPowerLevel,
+          diffC: g.electronics.diffCoastLevel, diffCMax: g.electronicsMaxLimit.diffCoastLevel, ebb: g.electronics.ebbLevel, ebbMax: g.electronicsMaxLimit.ebbLevel,
+          tcMax: g.electronicsMaxLimit.tcLevel, absMax: g.electronicsMaxLimit.absLevel, escMax: g.electronicsMaxLimit.escLevel, mapMax: g.electronicsMaxLimit.engineMapLevel } : null,
         // fuer Mitteilungen: Boxengassen-Begrenzer, Boxengasse, falsche Richtung, Schaden (0..1, groesster Wert)
         pitLim: g ? !!g.electronics.isPitlimiterOn : false, inPit: g ? !!(g.isInPitLane || g.isInPitBox) : false,
         wrongWay: g ? !!g.isWrongWay : false,
@@ -268,6 +276,10 @@ class AcEvoTelemetry {
       tyres: tyres.map((t, i) => ({
         tempC: Math.round(p.tyreCoreTemperature[i]), pressure: r1(p.wheelsPressure[i]), wear: r1(p.tyreWear[i]),
         brakeC: Math.round(p.brakeTemp[i]), compound: t.compoundFront,
+        // innen/mitte/aussen (Sturz), Sturz in Grad, Schmutz, Restleben von Belag und Scheibe (0..1)
+        tI: Math.round(p.tyreTempI[i]), tM: Math.round(p.tyreTempM[i]), tO: Math.round(p.tyreTempO[i]),
+        camber: Math.round(p.camberRAD[i] * 57.2958 * 10) / 10, dirt: Math.round(p.tyreDirtyLevel[i] * 100) / 100,
+        pad: Math.round(p.padLife[i] * 1000) / 1000, disc: Math.round(p.discLife[i] * 1000) / 1000,
       })),
       lap: g ? {
         current: g.currentLapTimeMs, last: g.lastLaptimeMs, best: g.bestLaptimeMs, predicted: g.predictedLapTimeMs,

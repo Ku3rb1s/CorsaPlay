@@ -50,7 +50,12 @@ AC EVO starten und in ein Auto mit Mitteldisplay steigen, Cockpit-Sicht. Auf dem
 
 **Apps:** Karten, Musik, Radio, Jetzt läuft, Fahrzeug, Runden, Bordcomputer, Wetter, Kalender, Ambiente, Display aus (dunkel mit Uhr und Tank) und Einstellungen.
 
-**Fahrzeug** zeigt den Zustand des Autos in drei Karten: *Fahren* (Tempo, Gang, Drehzahl, Fahrmodus mit TC/ABS/ESC), *Reifen & Bremsen* (Auto von oben, an jeder Ecke Temperatur in Farbe, Druck und Bremse) und *Motor & Sprit* (Tank, Reichweite, Wasser, Öl, Öldruck, Verbrauch, Kilometerstand, Schaden).
+**Fahrzeug** hat oben einen Umschalter mit fünf Seiten:
+- *Übersicht:* Fahren (Tempo, Gang, Drehzahl, Fahrmodus mit TC/ABS/ESC), Reifen & Bremsen (Auto von oben, Temperatur in Farbe, Druck, Bremse) und Motor & Sprit (Tank, Reichweite, Wasser, Öl, Öldruck, Verbrauch, Kilometerstand, Schaden).
+- *Reifen:* je Rad Temperatur innen, Mitte und außen mit Sturz-Hinweis (innen 3 bis 12 °C wärmer = Sturz passt), Sturz in Grad, Druck, Profil und Verschmutzung.
+- *Leistung:* PS und Drehmoment als Rundinstrumente mit Spitzenwert, dazu Ladedruck, Abgastemperatur, Wasser- und Kraftstoffdruck.
+- *Elektronik:* TC, ABS, ESC, Motorkennfeld, Bremsbalance, Motorbremse, Turbo und Differenzialsperre (Last/Schub) mit ihren Stufen; „fest“ heißt, das Auto hat dafür keine Einstellung.
+- *Service:* Restleben von Bremsbelägen und -scheiben vorne/hinten, Reifenprofil und Karosserie, oben der Zustand insgesamt („Alles in Ordnung“ oder „Service bald fällig“).
 
 ## 3. Die Seitenleiste
 

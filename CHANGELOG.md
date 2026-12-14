@@ -11,7 +11,7 @@
 - **AUTO zoom button** in Apple Maps and Google Maps; auto zoom now also zooms in before turns.
 
 ### Changed
-- **Vehicle** app rebuilt: driving, tyres & brakes (car from above) and engine & fuel in clear cards.
+- **Vehicle** app rebuilt with five pages: overview, tyres (inner/middle/outer temperature, camber hint, dirt), power (horsepower and torque gauges, boost, exhaust, water and fuel pressure), electronics (brake bias, turbo, differential and driver aid levels) and service (brake pad and disc wear, tread, body).
 - **Car sound** for the radio: now a virtual car audio system with door speakers, tweeters, center, rear speakers and bass around the driver's seat (mirrored for right-hand drive).
 
 ### Fixed
