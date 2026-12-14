@@ -6,6 +6,8 @@
 - **Edit the home screen like CabPlay:** icons jiggle, drag to move them, tap for "Customize app" with CabPlay's 13 colour swatches (own icon colour in all three icon styles, "Default" resets). Start from Settings → Home Screen & App Icons → Edit home screen or **Edit** next to AUTO-DISPLAY in the in-game sidebar; **Done** in the bar at the bottom ends it.
 
 ### Changed
+- **Other cars on the map work again:** the car ID list at the end of the shared memory is packed to 4 bytes (measured in the game: player ID at byte 3940). It was read 4 bytes too late, so no ID matched and the map never showed other cars (multiplayer/AI).
+- **Map no longer flashes every 450 m:** a new map section rebuilt everything at once and the game shows new map images only a few frames later. The old map now stays underneath until the new one is drawn.
 - **Ambient icon, dark style:** the glyph now uses the purple-to-pink gradient of the light icon's background (like the other dark icons) instead of the chosen light colour.
 - **Fuel level was measured against 80 l** for every car (the tank size from the game was ignored): a full 70 l tank showed 88 %, a 100 l tank stayed at 100 % down to 80 l. Affects the fuel bar, ring, trip computer segments, vehicle page, low-fuel warning.
 - **Settings no longer mark a car as "set up"** by accident: changing any option used to store the display and area for the current car, so the new-car assistant card vanished and the car stopped following the default area.

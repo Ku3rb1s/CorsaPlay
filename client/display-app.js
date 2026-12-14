@@ -755,8 +755,16 @@ function segEl(p, x1, y1, x2, y2, wpx, col) {
 }
 function gmBuild(m) {
   var G = keep.gmap, s = m.s, mir = cfg.mapMirror ? 1 : -1;
-  if (m.world && m.world.parentNode) m.world.parentNode.removeChild(m.world);
-  m.world = box(m.layer, 0, 0, 0, 0, ""); m.gk = G; m.rk = null; m.labels = [];
+  // Neuer Ausschnitt (alle 450 m) baut alles neu; Gameface zeigt die neuen Kartenbilder erst einige Bilder spaeter ->
+  // die alte Karte bleibt kurz darunter liegen (mitgefuehrt in paintGameMap), sonst blitzt die Karte leer auf
+  if (m.oldW) { if (m.oldW.el.parentNode) m.oldW.el.parentNode.removeChild(m.oldW.el); clearTimeout(m.oldW.t); m.oldW = null; }
+  if (m.world && m.world.parentNode) {
+    if (m.gk && m.gk.cx != null && m.wMir === mir) {
+      var OW = m.oldW = { el: m.world, G: m.gk };
+      OW.t = setTimeout(function () { if (OW.el.parentNode) OW.el.parentNode.removeChild(OW.el); if (m.oldW === OW) m.oldW = null; }, 700);
+    } else m.world.parentNode.removeChild(m.world);
+  }
+  m.world = box(m.layer, 0, 0, 0, 0, ""); m.gk = G; m.wMir = mir; m.rk = null; m.labels = [];
   var X = function (x) { return (x - G.cx) * s * mir; }, Y = function (z) { return -(z - G.cz) * s; };
   // Breite je Art: beide Richtungen 11 m, eine Linie 8 m, Kreuzungsverbindung 9 m; Rand zuerst, dann Fahrbahn,
   // damit Kreuzungen ohne Naht ineinander laufen
@@ -1088,6 +1096,7 @@ function paintGameMap(m, t, P) {
   m.world.style.display = "block";
   m.world.style.left = Math.round(-(cx0 - G.cx) * s * mir) + "px";
   m.world.style.top = Math.round((cz0 - G.cz) * s) + "px";
+  if (m.oldW) { m.oldW.el.style.left = Math.round(-(cx0 - m.oldW.G.cx) * s * mir) + "px"; m.oldW.el.style.top = Math.round((cz0 - m.oldW.G.cz) * s) + "px"; }
   if (ov) {
     var cd = k(2.6) / zm;
     if (!m.ovCar || m.ovCar.parentNode !== m.world) m.ovCar = box(m.world, 0, 0, cd, cd, "box-sizing:border-box;border-radius:50%;background:#0a84ff;border:" + Math.max(2, Math.round(k(0.45) / zm)) + "px solid #fff;box-shadow:0 0 " + Math.round(k(0.8) / zm) + "px rgba(0,0,0,0.35);");
@@ -1113,6 +1122,7 @@ function paintMap(m, t) {
   var P = t && t.pos, M = keep.map, pts = M && M.pts, mir = cfg.mapMirror ? 1 : -1, n = 0;
   if (P && keep.gmap && keep.gmap.roads) { paintGameMap(m, t, P); return; }
   if (m.world) m.world.style.display = "none";
+  if (m.oldW) m.oldW.el.style.display = "none";
   if (!P || !pts || pts.length < 2) {
     m.empty.textContent = tr(P ? "Karte wird beim Fahren aufgezeichnet" : "Keine Position vom Spiel");
     for (; n < m.segs.length; n++) m.segs[n].style.display = "none";

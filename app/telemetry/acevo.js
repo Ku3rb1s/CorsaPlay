@@ -3,7 +3,8 @@
 // Layout nach SharedFileOut (ACE_SharedFileOut_Documentation_v1, Changelog 2026-04), uebereinstimmend gespiegelt in
 // den Crates "kerb" (0.5.0, src/ac_evo/structs.rs) und "acevo-shared-memory" (0.2.0, wrapper.hpp).
 // Packing: kerb sagt "kein #pragma pack", wrapper.hpp nutzt pack(4). Das betrifft nur car_ids (das letzte Feld
-// der Graphics-Seite, hier nicht gelesen) – alle Felder davor liegen in beiden Faellen gleich.
+// der Graphics-Seite) – alle Felder davor liegen in beiden Faellen gleich. Im Spiel gemessen: pack(4) stimmt, die
+// Spieler-ID steht bei Byte 3940 (mit pack(8) waere es 3944 und keine ID passte -> keine anderen Fahrzeuge).
 //
 //   node telemetry/acevo.js            Selbsttest der Layouts + einmal live lesen (wenn das Spiel laeuft)
 //   node telemetry/acevo.js --watch    live mitlesen
@@ -113,8 +114,8 @@ const GRAPHICS = struct("SPageFileGraphicEvo", [
   ["driverSurname", "char[33]"], ["carModelName", "char[33]"], ["isInPitBox", "bool"], ["isInPitLane", "bool"],
   ["isValidLap", "bool"], ["carCoordinates", ["f32", 60, 3]], ["gapAhead", "f32"], ["gapBehind", "f32"],
   ["activeCars", "u8"], ["fuelPerLap", "f32"], ["fuelEstimatedLaps", "f32"], ["assistsState", ASSISTS], ["maxFuel", "f32"],
-  ["maxTurboBoost", "f32"], ["useSingleCompound", "bool"], ["_carIds", ["u64", 60, 2]],
-]);
+  ["maxTurboBoost", "f32"], ["useSingleCompound", "bool"], ["carIds", ["u64", 60, 2]],
+], 4);
 
 const STATIC = struct("SPageFileStaticEvo", [
   ["smVersion", "char[15]"], ["acEvoVersion", "char[15]"], ["session", "i32"], ["sessionName", "char[33]"],
@@ -216,15 +217,15 @@ class AcEvoTelemetry {
     const tyres = g ? [g.tyreLF, g.tyreRF, g.tyreLR, g.tyreRR] : [];
     // Position des Spielers: Eintrag in carCoordinates, dessen _carIds zu playerCarId passt (sonst 0)
     let pi = 0;
-    if (g && g._carIds) for (let i = 0; i < 60; i++) {
-      const id = g._carIds[i];
+    if (g && g.carIds) for (let i = 0; i < 60; i++) {
+      const id = g.carIds[i];
       if (id && String(id[0]) === String(g.playerCarIdA) && String(id[1]) === String(g.playerCarIdB)) { pi = i; break; }
     }
     const cc = g && g.carCoordinates ? g.carCoordinates[pi] : null;
     // andere Fahrzeuge (Multiplayer/KI): uebrige belegte Eintraege, [x, z] auf 0,1 m
     const others = [];
-    if (g && g._carIds && g.carCoordinates) for (let i = 0; i < Math.min(60, g.activeCars || 0); i++) {
-      if (i === pi) continue; const id = g._carIds[i], c2 = g.carCoordinates[i];
+    if (g && g.carIds && g.carCoordinates) for (let i = 0; i < Math.min(60, g.activeCars || 0); i++) {
+      if (i === pi) continue; const id = g.carIds[i], c2 = g.carCoordinates[i];
       if (!id || (String(id[0]) === "0" && String(id[1]) === "0") || !c2 || (c2[0] === 0 && c2[2] === 0)) continue;
       others.push([Math.round(c2[0] * 10) / 10, Math.round(c2[2] * 10) / 10]);
     }
@@ -307,7 +308,7 @@ if (require.main === module) {
   console.log(`Layouts: physics ${PHYSICS.size} B, graphics ${GRAPHICS.size} B, static ${STATIC.size} B`);
   console.log(problems.length ? "Selbsttest FEHLER:\n  " + problems.join("\n  ") : "Selbsttest: Teilgroessen stimmen (256/128/64 …)");
   for (const f of ["gearInt", "rpmPercent", "tyreLF", "carDamage", "instrumentation", "electronics", "currentPos",
-    "sessionState", "timingState", "driverName", "carModelName", "carCoordinates", "assistsState", "_carIds"])
+    "sessionState", "timingState", "driverName", "carModelName", "carCoordinates", "assistsState", "carIds"])
     console.log(`  graphics.${f} @ ${GRAPHICS.offsetOf(f)}`);
   const t = new AcEvoTelemetry();
   const once = () => {
