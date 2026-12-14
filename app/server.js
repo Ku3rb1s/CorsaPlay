@@ -70,7 +70,10 @@ const server = http.createServer((req, res) => {
     if (req.method !== "POST" || req.headers["x-corsaplay"] !== "quit") { res.writeHead(403); res.end(); return; }
     console.log("[server] beenden auf Wunsch von CorsaPlay.exe");
     res.writeHead(200, { "Content-Type": "text/plain", "Connection": "close" }); res.end("ok");
-    setTimeout(() => process.emit("SIGINT"), 50); // SIGINT-Ablauf: Musik/Radio stoppen, Karte speichern, exit -> trip.json
+    // vorgemerktes Update jetzt installieren (das Skript beendet CorsaPlay ohnehin); erst nach dessen Start beenden
+    let upd = null; try { upd = updater.quitting(); } catch (e) { console.log("[update] " + e.message); }
+    const bye = () => setTimeout(() => process.emit("SIGINT"), 50); // SIGINT-Ablauf: Musik/Radio stoppen, Karte speichern, exit -> trip.json
+    if (upd) { upd.on("exit", bye); setTimeout(bye, 3000); } else bye();
     return;
   }
   // Zustand fuer das CorsaPlay-Fenster (CorsaPlay.exe): Spieldaten, verbundene Displays, Update

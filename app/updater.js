@@ -11,7 +11,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
-const { spawn } = require("child_process");
+const { spawn, execFileSync } = require("child_process");
 
 const REPO = "Ku3rb1s/CorsaPlay";
 const UA = "CorsaPlay-Updater";
@@ -27,6 +27,12 @@ function newer(a, b) {
 // Laeuft CorsaPlay aus der Installation (%LOCALAPPDATA%\Programs\CorsaPlay)? Nur dann installiert der Updater selbst.
 const appDir = path.resolve(__dirname, "..");
 const installed = () => fs.existsSync(path.join(appDir, "unins000.exe"));
+
+// Laeuft AC EVO gerade? (Prozessliste; version.dll ist sonst gesperrt). Im Zweifel ja.
+function gameProcess() {
+  try { return /AssettoCorsaEVO\.exe/i.test(execFileSync("tasklist.exe", ["/FI", "IMAGENAME eq AssettoCorsaEVO.exe", "/NH"], { encoding: "utf8", windowsHide: true, timeout: 3000 })); }
+  catch (e) { return true; }
+}
 
 function createUpdater({ version, toDisplays, gameRunning, enabled = true }) {
   const state = { t: "update", current: version, latest: "", status: "none", notes: "", error: "", pending: false, installed: installed() };
@@ -78,7 +84,7 @@ function createUpdater({ version, toDisplays, gameRunning, enabled = true }) {
   }
 
   function install() {
-    if (!file || !fs.existsSync(file)) return;
+    if (!file || !fs.existsSync(file)) return null;
     state.status = "installing"; push();
     console.log("[update] installiere " + path.basename(file));
     // CorsaPlay beenden (Launcher zuerst, er wuerde den Server sonst neu starten), still installieren, neu starten
@@ -93,7 +99,20 @@ function createUpdater({ version, toDisplays, gameRunning, enabled = true }) {
       `Start-Process -FilePath ${q(file)} -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait`,
       "Start-Process -FilePath (Join-Path $app 'CorsaPlay.exe')",
     ].join("\r\n"), "utf8");
-    spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", ps], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+    return runOutside(`powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${ps}"`);
+  }
+  // Skript ausserhalb von CorsaPlay starten: ueber WMI (Win32_Process.Create) gehoert es weder zum Server noch zur
+  // Job-Gruppe von CorsaPlay.exe, die beim Beenden alles darin mitbeendet. Frueher (spawn detached) lief es nie:
+  // PowerShell ohne Konsole (DETACHED_PROCESS) endet sofort mit 0, und der Job haette es ohnehin mitbeendet.
+  function runOutside(cmdLine) {
+    const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+    const p = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
+      "$si = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }; " +
+      `$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ${q(cmdLine)}; ProcessStartupInformation = $si }; exit [int]$r.ReturnValue`],
+      { stdio: "ignore", windowsHide: true });
+    p.on("exit", (c) => { if (c) { console.log("[update] Start ueber WMI fehlgeschlagen (" + c + ")"); state.status = "ready"; state.error = "Installer konnte nicht gestartet werden"; push(); } });
+    p.on("error", (e) => { console.log("[update] " + e.message); state.status = "ready"; push(); });
+    return p;
   }
 
   return {
@@ -103,6 +122,13 @@ function createUpdater({ version, toDisplays, gameRunning, enabled = true }) {
       if (m.cmd === "check") check(true);
       else if (m.cmd === "install" && state.status === "ready") { state.pending = true; push(); console.log("[update] wird nach dem Spielen installiert"); }
       else if (m.cmd === "cancel") { state.pending = false; push(); }
+    },
+    // Server wird beendet (CorsaPlay.exe nach dem Spiel): vorgemerkte Installation jetzt starten, sonst ginge sie verloren.
+    // Gibt den Start-Prozess zurueck (der Server wartet kurz darauf), sonst null
+    quitting() {
+      // nicht gameRunning(): der Server haelt sich nach dem Spielende noch ein paar Sekunden fuer verbunden
+      if (!(state.pending && state.status === "ready" && !gameProcess())) return null;
+      state.pending = false; return install();
     },
     // jede Sekunde vom Server: regelmaessig pruefen; vorgemerkte Installation, sobald das Spiel zu ist
     tick() {
