@@ -20,6 +20,14 @@
 - **Drive mode change**: new option "game display" hides CorsaPlay for a few seconds so the car's real display shows the new mode.
 - **AUTO zoom button** in Apple Maps and Google Maps; auto zoom now also zooms in before turns.
 
+### Fixed
+- **Map:** the destination pin no longer piles up every 2 s while a route is active; the route overview shows "mi" in imperial; no game minimap tiles under the overview after re-zooming; remaining distance stays on the right part of routes that pass the same spot twice; turn info is calculated once per frame instead of three times; the corner search on race tracks only runs when corner hints are on.
+- **Touch:** rows scrolled out of view in Settings can no longer be tapped; taps on a banner, the drive-mode screen or the ignition-off screen no longer reach buttons underneath; a drag survives a rebuild of the in-game sidebar.
+- **Laps:** the first finished lap is announced too; best sectors are kept per track.
+- **Server:** malformed addresses or messages no longer crash it; a damaged settings file is not overwritten when picking a destination; a destination that disappears after a map update ends the route; after the game is closed the server notices it (no more frozen data); the track map is saved on Ctrl+C; large recorded maps are sent less often; state is serialized once per tick.
+- **Launcher:** opening the preview or setup during the game keeps CorsaPlay running after the game; a failed process query no longer quits it mid-session; the timer no longer runs inside its own menus. version.dll installs its hooks before starting the launcher.
+- Preview grid: edge values no longer show "undefined"; 0 °C shows as 0° instead of "–".
+
 ### Changed
 - **Corner hints** on race tracks are now off by default (Settings → Maps → Race track).
 - **Vehicle widget** on the dashboard: removed the page dots on the right; they had no function.

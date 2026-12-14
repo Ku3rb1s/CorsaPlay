@@ -87,7 +87,7 @@ function el(tag, css, parent) {
   var d = document.createElement(tag);
   d.style.cssText = css;
   (parent || document.body).appendChild(d);
-  if (!parent) nodes.push(d);
+  if (!parent) { nodes.push(d); if (nodes.length > 40) nodes = nodes.filter(function (n) { return n.parentNode; }); }
   return d;
 }
 
@@ -96,7 +96,7 @@ function el(tag, css, parent) {
 var W = window.innerWidth || 1024, H = window.innerHeight || 1024;
 function X(p) { return Math.round(p * W / 100); }
 function Y(p) { return Math.round(p * H / 100); }
-function fmt(v) { return String(Math.round(v * 10) / 10).replace(".", DEC) + " %"; }
+function fmt(v) { return String(Math.round(v * 10) / 10).replace(".", cfg.lang === "de" ? "," : ".") + " %"; } // DEC ist hier noch nicht gesetzt
 if (isMedia && cfg.grid && document.body) {
   var A = cfg.area, R = A.left + A.width, B = A.top + A.height;
   var layer = el("div", "position:absolute;left:0;top:0;width:" + W + "px;height:" + H + "px;z-index:100000;pointer-events:none;");
@@ -710,7 +710,7 @@ function gmBuild(m) {
   var road = Math.max(k(0.9), 11 * s) * (G.ov ? 0.6 : 1) * wf, W = [Math.max(k(0.8), 9 * s) * (G.ov ? 0.5 : 1) * wf, Math.max(k(0.7), 8 * s) * (G.ov ? 0.5 : 1) * wf, road], ew = Math.max(2, k(0.45)) * wf, L = [];
   G.roads.forEach(function (r) { var w = W[r[0]] || road; for (var i = 3; i + 1 < r.length; i += 2) L.push([X(r[i - 2]), Y(r[i - 1]), X(r[i]), Y(r[i + 1]), w]); });
   // Kacheln (Ingame-Minimap) zuunterst; die Strassen aus dem Verkehrsnetz nur, solange keine Kachel da ist
-  m.tileEl = box(m.world, 0, 0, 0, 0, ""); m.tk = -1;
+  m.tileEl = box(m.world, 0, 0, 0, 0, m.ovOn ? "display:none;" : ""); m.tk = -1;
   m.roadEl = box(m.world, 0, 0, 0, 0, "");
   L.forEach(function (q) { segEl(m.roadEl, q[0], q[1], q[2], q[3], q[4] + ew, MAPEDGE); });
   L.forEach(function (q) { segEl(m.roadEl, q[0], q[1], q[2], q[3], q[4], MAPROAD); });
@@ -790,6 +790,7 @@ function routeTrim(m, P) {
 function gmRoute(m) {
   var G = keep.gmap, R = keep.route, s = m.s, mir = cfg.mapMirror ? 1 : -1;
   m.routeEl.innerHTML = ""; m.rk = R; m.rsegs = null; m.ri = 0; m.rcut = null;
+  if (m.rPin) { var pi0 = m.labels.indexOf(m.rPin); if (pi0 >= 0) m.labels.splice(pi0, 1); m.rPin = null; } // alte Nadel nicht weiter mitdrehen
   if (!R || !R.id || !R.pts) return;
   var X = function (x) { return (x - G.cx) * s * mir; }, Y = function (z) { return -(z - G.cz) * s; }, p = R.pts, i;
   var rw = Math.max(k(0.75), m.road * 0.7);
@@ -804,7 +805,7 @@ function gmRoute(m) {
   var ex = X(p[p.length - 2]), ey = Y(p[p.length - 1]), pin = box(m.routeEl, ex, ey, 0, 0, ""), ps = k(3.4);
   box(pin, -ps / 2, -ps / 2, ps, ps, "box-sizing:border-box;border-radius:50%;background:#ff3b30;border:" + Math.max(2, k(0.4)) + "px solid #fff;box-shadow:0 " + k(0.3) + "px " + k(0.9) + "px rgba(0,0,0,0.35);");
   box(pin, -ps * 0.14, -ps * 0.14, ps * 0.28, ps * 0.28, "border-radius:50%;background:#fff;");
-  m.labels.push(pin);
+  m.labels.push(pin); m.rPin = pin;
 }
 // Abbiegehinweise: der Server schickt je Route [x, z, Art, Seite, Richtung]; hier Weg bis zur Stelle entlang der Route
 var TURNTXT = { slight: ["Leicht links halten", "Leicht rechts halten"], turn: ["Links abbiegen", "Rechts abbiegen"], sharp: ["Scharf links abbiegen", "Scharf rechts abbiegen"], uturn: ["Wenden", "Wenden"] };
@@ -911,7 +912,13 @@ function wrongWay(P) {
   if (!keep.wwSince) keep.wwSince = now;
   return now - keep.wwSince > 1500;
 }
+var TI = null; // turnInfo je Route und Position nur einmal rechnen (Karte, Zoom und Widget fragen je Bild)
 function turnInfo(P) {
+  var R0 = keep.route;
+  if (TI && P && TI.r === R0 && TI.x === P.x && TI.z === P.z) return TI.v;
+  var v0 = turnInfo0(P); TI = P ? { r: R0, x: P.x, z: P.z, v: v0 } : null; return v0;
+}
+function turnInfo0(P) {
   var R = keep.route;
   if (!P || !R || !R.id || !R.pts || R.none) return null;
   if (wrongWay(P)) return { dist: 0, kind: "uturn", side: "left", what: "Bitte wenden", to: "", then: null, uturn: true };
@@ -940,8 +947,15 @@ function paintTurn(m, P) {
 // Restweg entlang der Route ab dem naechsten Punkt
 function routeLeft(P) {
   var R = keep.route; if (!R || !R.id || !R.pts) return null;
-  var p = R.pts, bi = 0, bd = 1e18, i, d;
-  for (i = 0; i + 1 < p.length; i += 2) { d = (p[i] - P.x) * (p[i] - P.x) + (p[i + 1] - P.z) * (p[i + 1] - P.z); if (d < bd) { bd = d; bi = i; } }
+  var p = R.pts, bi = 0, bd = 1e18, i, d, RL = keep.rlast;
+  // zuerst kurz vor/nach der letzten Stelle suchen (eine Route, die dieselbe Stelle zweimal passiert, springt sonst
+  // auf den spaeteren Teil); nur wenn dort nichts in 40 m liegt, die ganze Route
+  if (RL && RL.id === R.id && RL.n === p.length) {
+    for (i = Math.max(0, RL.i - 40); i + 1 < p.length && i < RL.i + 800; i += 2) { d = (p[i] - P.x) * (p[i] - P.x) + (p[i + 1] - P.z) * (p[i + 1] - P.z); if (d < bd) { bd = d; bi = i; } }
+    if (bd > 1600) bd = 1e18;
+  }
+  if (bd === 1e18) for (i = 0; i + 1 < p.length; i += 2) { d = (p[i] - P.x) * (p[i] - P.x) + (p[i + 1] - P.z) * (p[i + 1] - P.z); if (d < bd) { bd = d; bi = i; } }
+  keep.rlast = { id: R.id, n: p.length, i: bi };
   var acc = Math.sqrt(bd);
   for (i = bi + 2; i + 1 < p.length; i += 2) acc += Math.sqrt((p[i] - p[i - 2]) * (p[i] - p[i - 2]) + (p[i + 1] - p[i - 1]) * (p[i + 1] - p[i - 1]));
   return acc;
@@ -1006,7 +1020,7 @@ function paintGameMap(m, t, P) {
         big: txt(oe, k(2.6), k(4.6), ocw - k(5.2), k(5.4), "color:" + (dk ? "#fff" : "#000") + ";font-weight:bold;letter-spacing:-0.02em;font-size:" + k(4.6) + "px;") };
     }
     var EN = keep.etaNow;
-    if (EN) { var t1 = "Übersicht · " + (EN.name || "Ziel"), t2 = EN.mn + " Min. · " + EN.km + " km · Ankunft " + EN.hh;
+    if (EN) { var t1 = "Übersicht · " + (EN.name || "Ziel"), t2 = EN.mn + " Min. · " + EN.km + " " + U_KM + " · Ankunft " + EN.hh;
       if (m.ovCard.name.__t !== t1) { m.ovCard.name.__t = t1; fitT(m.ovCard.name, t1); } if (m.ovCard.big.__t !== t2) { m.ovCard.big.__t = t2; fitT(m.ovCard.big, t2); } }
     if (m.mv) { m.mv.el.style.display = "none"; m.mv.then.style.display = "none"; }
   }
@@ -1096,9 +1110,9 @@ function paintMap(m, t) {
   paintOthers(m, t, m.layer, function (x) { return (x - P.x) * s * mir; }, function (z) { return -(z - P.z) * s; });
   // Abbiegehinweis
   if (m.mv) {
-    var cv = idx >= 0 ? nextCurve(pts, idx) : null, mv = m.mv;
-    // in der Boxengasse passen Kurvenhinweise der Ideallinie nicht
-    if (!cv || !cfg.trackTurns || (t.car && t.car.inPit)) { mv.el.style.display = "none"; refs.trackTurn = null; return; }
+    // in der Boxengasse passen Kurvenhinweise der Ideallinie nicht; Suche nur, wenn eingeschaltet (teuer)
+    var mv = m.mv, cv = cfg.trackTurns && !(t.car && t.car.inPit) && idx >= 0 ? nextCurve(pts, idx) : null;
+    if (!cv) { mv.el.style.display = "none"; refs.trackTurn = null; return; }
     var ang = Math.max(-150, Math.min(150, Math.round(cv.ang * mir / 5) * 5));
     // Dashboard: Kurvenhinweis wie die Route im Widget rechts oben statt als Banner in der Karte
     if (m === refs.map && refs.navW) {
@@ -3056,7 +3070,7 @@ screens.weather = function () {
     var W = t && t.wx, H = t && t.wxh, night = wxNight(t), kind = wxKind(W, night), sk = WX_SKY[kind];
     if (bg.__k !== kind) { bg.__k = kind; bg.style.background = "linear-gradient(180deg," + sk[0] + " 0%," + sk[1] + " 60%," + sk[2] + " 100%)"; glow.style.display = kind === "clear" || kind === "partly" ? "block" : "none"; }
     set(city, wxTrack(t && t.session));
-    set(temp, W && W.airC ? uTemp(W.airC) + "°" : "–");
+    set(temp, W && W.airC != null ? uTemp(W.airC) + "°" : "–");
     var rain = /rain/.test(kind);
     set(cond, !W ? "Keine Wetterdaten" : rain && W.wiper > 1 ? "Starker Regen" : WX_TXT[kind]);
     set(hl, H && H.hi != null ? "H: " + uTemp(H.hi) + "°  T: " + uTemp(H.lo) + "°" : "");
@@ -3103,7 +3117,7 @@ WIDGET.weather = function (c0, w, h0) {
   function set(el, v) { if (el.__t !== v) { el.__t = v; el.textContent = tr(v); } }
   return function (t) {
     var W = t && t.wx, H = t && t.wxh, kind = wxKind(W, wxNight(t)), rain = /rain/.test(kind);
-    set(city, wxTrack(t && t.session)); set(tmp, W && W.airC ? uTemp(W.airC) + "°" : "–");
+    set(city, wxTrack(t && t.session)); set(tmp, W && W.airC != null ? uTemp(W.airC) + "°" : "–");
     icon2(W ? kind : "cloud");
     set(hi, H && H.hi != null ? "H: " + uTemp(H.hi) + "°" : ""); set(lo, H && H.lo != null ? "T: " + uTemp(H.lo) + "°" : "");
     set(L[0], !W ? "–" : rain ? (W.wiper > 1 ? "Starker Regen" : "Jetzt") : "Keiner");
@@ -3207,7 +3221,9 @@ function secBounds() {
 }
 function secUpdate(t) {
   var L = t && t.lap; if (!L || L.npos == null || !(L.current >= 0)) return;
-  var S = keep.sec || (keep.sec = { cur: [], last: null, best: [], lap: L.lap, np: L.npos, t: L.current, idx: 0, start: null, full: false });
+  var tk = t.session ? (t.session.track || "") + "/" + (t.session.layout || "") : "";
+  if (keep.sec && keep.sec.tk !== tk) keep.sec = null; // andere Strecke: Bestsektoren nicht uebernehmen
+  var S = keep.sec || (keep.sec = { tk: tk, cur: [], last: null, best: [], lap: L.lap, np: L.npos, t: L.current, idx: 0, start: null, full: false });
   var B = secBounds(); S.b = B;
   var newLap = L.lap !== S.lap || L.current + 2000 < S.t;
   if (newLap) {
@@ -3569,7 +3585,7 @@ screens.settings = function () {
   }
   // Inhalt scrollt unter dem Kopf wie in iOS (Mausrad, senkrecht wischen oder die Pfeile rechts unten); Position je Seite gemerkt
   var top0 = y - k(0.6), clip = box(scr, SX, top0, SW, SY + SH - top0, "overflow:hidden;"), sKey = st.join(">") || "main", SS = keep.setScroll || (keep.setScroll = {});
-  var cont = box(clip, -SX, -top0 - (SS[sKey] || 0), AW, 10, ""), scr0 = scr; scr = cont; keep.setKey = sKey;
+  var cont = box(clip, -SX, -top0 - (SS[sKey] || 0), AW, 10, ""), scr0 = scr; scr = cont; keep.setKey = sKey, tap0 = (TAPS || []).length;
   try {
   var SEPL = "background:" + SEPC + ";", LAB = DARK + "font-size:" + k(2.1) + "px;", VAL = MUTED + "text-align:right;font-size:" + k(2.1) + "px;";
   function chev(row, cw) { box(row, cw - k(2) - k(1.8), (RH - k(2.2)) / 2, k(1.8), k(2.2), "background-size:100% 100%;opacity:0.35;background-image:" + cpSvg("chevron", INK, 3) + ";"); }
@@ -3671,6 +3687,7 @@ screens.settings = function () {
   });
   } finally {
     scr = scr0;
+    for (var ti = tap0; ti < (TAPS || []).length; ti++) if (!TAPS[ti].__clip) TAPS[ti].__clip = clip; // weggescrollte Zeilen nicht antippbar
     var bot = 0;
     for (var ci = 0; ci < cont.children.length; ci++) { var ce = cont.children[ci]; bot = Math.max(bot, (parseFloat(ce.style.top) || 0) + (parseFloat(ce.style.height) || 0)); }
     var maxS = Math.max(0, bot + k(3) - (SY + SH));
@@ -3902,8 +3919,9 @@ function events(t) {
     seen.track = key;
   }
   var L = t && t.lap, C = t && t.car;
+  if (L && seen.last === undefined) seen.last = L.last > 0 ? L.last : 0; // Stand beim Start merken, die erste fertige Runde zaehlt
   if (L && L.last > 0) {
-    if (seen.last && seen.last !== L.last) {
+    if (seen.last !== undefined && seen.last !== L.last) {
       if (L.best > 0 && L.last <= L.best) notify("lap", "laps", "Neue Bestzeit", lapTime(L.last) + (seen.best > 0 ? "  ·  " + delta(L.last - seen.best) : ""));
       else notify("lap", "laps", "Runde " + Math.max(1, (L.lap || 1) - 1) + " beendet", lapTime(L.last) + (L.best > 0 ? "  ·  " + delta(L.last - L.best) + " zur Bestzeit" : ""));
     }
@@ -4188,18 +4206,21 @@ function setOverview(on) { API.send({ t: "display-ui", cmd: "overview", on: !!on
 function localMouse() {
   if (GAME || !root || localMouse.on) return;
   localMouse.on = true;
+  // alte Listener (vom Code vor dem letzten Neuladen) abmelden; sonst liegen sie nach jeder Einstellung doppelt
+  (window.__lmH || []).forEach(function (h) { document.removeEventListener(h[0], h[1], h[2]); });
+  var LMH = window.__lmH = [], on = function (ty, fn, op) { LMH.push([ty, fn, op || false]); document.addEventListener(ty, fn, op || false); };
   function uv(e) { var b = root.getBoundingClientRect(); return { u: (e.clientX - b.left) / b.width, v: (e.clientY - b.top) / b.height }; }
   function inside(p) { return p.u >= 0 && p.u <= 1 && p.v >= 0 && p.v <= 1; }
   var down = null, lastWheel = 0;
   var lastDrag = 0;
-  document.addEventListener("mousedown", function (e) { var p = uv(e); down = e.button === 0 && inside(p) ? p : null; if (down) dragStart(p.u, p.v); });
-  document.addEventListener("mousemove", function (e) {
+  on("mousedown", function (e) { var p = uv(e); down = e.button === 0 && inside(p) ? p : null; if (down) dragStart(p.u, p.v); });
+  on("mousemove", function (e) {
     var p = uv(e); if (!inside(p)) { hoverHide(); return; }
     hoverAt(p.u, p.v);
     if (DRAG && down) { var nw = Date.now(); if (nw - lastDrag > 30) { lastDrag = nw; dragMove(p.u, p.v, false); } return; }
     if (down && (Math.abs(p.u - down.u) > 0.04 || Math.abs(p.v - down.v) > 0.04)) down.drag = true;
   });
-  document.addEventListener("mouseup", function (e) {
+  on("mouseup", function (e) {
     if (!down) return;
     var p = uv(e), d0 = down, du = p.u - d0.u, dv = p.v - d0.v; down = null;
     if (DRAG) { dragMove(p.u, p.v, true); return; }
@@ -4208,7 +4229,7 @@ function localMouse() {
     if (Math.abs(dv) > 0.06 && keep.app === "settings") { settingsScroll(-dv * AH); return; }
     if (!d0.drag) tapAt(d0.u, d0.v);
   });
-  document.addEventListener("wheel", function (e) {
+  on("wheel", function (e) {
     var p = uv(e); if (!inside(p)) return;
     if (e.preventDefault) e.preventDefault();
     var now = Date.now(); if (now - lastWheel < 220) return; lastWheel = now;
@@ -4223,7 +4244,13 @@ function localMouse() {
 function findTap(u, v) {
   var rr = root.getBoundingClientRect(), x = rr.left + u * rr.width, y = rr.top + v * rr.height, best = null, ba = 1e18;
   TAPS = (TAPS || []).filter(function (e) { return document.body.contains(e); });
+  // oberste Ebene zuerst: schwarzer Bildschirm (Zuendung aus) und Fahrprogramm-Seite schlucken Tipps,
+  // ein Banner nimmt nur Ziele in sich selbst (sonst gewinnt eine kleinere Taste darunter)
+  if (bootEl && bootEl.parentNode) return null;
+  var top = modeEl && modeEl.parentNode ? modeEl : null;
+  if (!top && toastEl && toastEl.parentNode) { var tb = toastEl.getBoundingClientRect(); if (x >= tb.left && x <= tb.right && y >= tb.top && y <= tb.bottom) top = toastEl; }
   TAPS.forEach(function (e) {
+    if (top && e !== top && !top.contains(e)) return;
     var b = e.getBoundingClientRect(), pad = k(0.8); if (!b.width) return;
     if (e.__clip) { var cb = e.__clip.getBoundingClientRect(); if (x < cb.left || x > cb.right || y < cb.top || y > cb.bottom) return; }
     if (x >= b.left - pad && x <= b.right + pad && y >= b.top - pad && y <= b.bottom + pad && b.width * b.height < ba) { ba = b.width * b.height; best = e; }
@@ -4553,24 +4580,24 @@ if (API.name === "hud.html" && document.body) (function () {
         clearTimeout(hideT); hideT = setTimeout(function () { dot.style.display = "none"; }, 2500);
       }
       if (pointer && now - lastHover > 50) { lastHover = now; API.send({ t: "display-ui", cmd: "hover", u: cl(p.u), v: cl(p.v) }); }
-      if (down && now - lastDrag > 40) { lastDrag = now; API.send({ t: "display-ui", cmd: "drag", u: cl(p.u), v: cl(p.v) }); }
-      if (down && !down.drag && (Math.abs(p.u - down.u) > 0.04 || Math.abs(p.v - down.v) > 0.04)) down.drag = true;
+      if (hud.down && now - lastDrag > 40) { lastDrag = now; API.send({ t: "display-ui", cmd: "drag", u: cl(p.u), v: cl(p.v) }); }
+      if (hud.down && !hud.down.drag && (Math.abs(p.u - hud.down.u) > 0.04 || Math.abs(p.v - hud.down.v) > 0.04)) hud.down.drag = true;
     }
     tapLayer.addEventListener("mousemove", hover);
     // Maustaste runter merken, beim Loslassen: kurz bewegt = Tippen, waagerecht gezogen = Wischen (wie CabPlay: ab
     // ~1/10 der Breite und deutlich mehr waagerecht als senkrecht)
-    var down = null;
+    // Druck liegt in hud.down: ein Neuaufbau der Leiste mitten im Ziehen verliert das Loslassen nicht
     tapLayer.addEventListener("mousedown", function (e) {
       if (e.button === 2) return;
       var p = quadUV(q, e.clientX / W, e.clientY / H);
-      if (p.u < -0.02 || p.u > 1.02 || p.v < -0.02 || p.v > 1.02) { down = null; return; }
+      if (p.u < -0.02 || p.u > 1.02 || p.v < -0.02 || p.v > 1.02) { hud.down = null; return; }
       if (e.stopPropagation) e.stopPropagation();
-      down = p; lastDrag = 0;
+      hud.down = p; lastDrag = 0;
       API.send({ t: "display-ui", cmd: "press", u: cl(p.u), v: cl(p.v) });
     });
     function up(e) {
-      if (!down) return;
-      var p = quadUV(q, e.clientX / W, e.clientY / H), d0 = down; down = null;
+      if (!hud.down) return;
+      var p = quadUV(q, e.clientX / W, e.clientY / H), d0 = hud.down; hud.down = null;
       var du = p.u - d0.u, dv = p.v - d0.v;
       API.send({ t: "display-ui", cmd: "release", u: cl(p.u), v: cl(p.v) });
       if (Math.abs(du) > 0.1 && Math.abs(du) > Math.abs(dv) * 1.2) { API.send({ t: "display-ui", cmd: "swipe", dir: du < 0 ? 1 : -1 }); return; }
@@ -4579,7 +4606,7 @@ if (API.name === "hud.html" && document.body) (function () {
       API.send({ t: "display-ui", cmd: "tap", u: cl(d0.u), v: cl(d0.v) });
     }
     tapLayer.addEventListener("mouseup", up);
-    tapLayer.addEventListener("mouseleave", function (e) { if (down) up(e); if (dot) dot.style.display = "none"; });
+    tapLayer.addEventListener("mouseleave", function (e) { if (hud.down) up(e); if (dot) dot.style.display = "none"; });
     // Mausrad: auf Widgets/Dashboard/Apps blaettern, auf der Karte zoomen (entscheidet das Display)
     var lastWheel = 0;
     function wheel(e) {
@@ -5046,7 +5073,7 @@ if (API.name === "hud.html" && document.body) (function () {
       list.forEach(function (d) { if (d.car && !carSeen) carSeen = d.car; });
       list.forEach(function (d) { if (d.car === carSeen && /^display/.test(d.file)) files[d.file] = 1; });
       var fl = Object.keys(files).sort();
-      if (m.nav) { var nk = JSON.stringify([m.nav.ready, m.nav.dest, m.nav.pois.length]); if (nk !== hud.navk) { hud.navk = nk; hud.nav = m.nav; build(); } }
+      if (m.nav) { var nk = JSON.stringify([m.nav.ready, m.nav.dest, (m.nav.pois || []).length]); if (nk !== hud.navk) { hud.navk = nk; hud.nav = m.nav; build(); } }
       // Update-Check vom Server: Probleme oben in der Leiste zeigen
       var ik = JSON.stringify([m.install, m.mapInfo]); if (ik !== hud.ik) { hud.ik = ik; hud.install = m.install; hud.mapInfo = m.mapInfo; build(); }
       if (m.wallpapers) { var wk = JSON.stringify(m.wallpapers); if (wk !== hud.wpk) { hud.wpk = wk; hud.wallpapers = m.wallpapers; build(); } }

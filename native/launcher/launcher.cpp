@@ -205,7 +205,7 @@ Status FetchStatus() {
 
 bool GameRunning() {
   HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-  if (snap == INVALID_HANDLE_VALUE) return false;
+  if (snap == INVALID_HANDLE_VALUE) return g.gameRunning; // Abfrage fehlgeschlagen: letzten Stand behalten (sonst beendet sich der Starter mitten im Spiel)
   PROCESSENTRY32W pe{ sizeof(pe) };
   bool found = false;
   for (BOOL ok = Process32FirstW(snap, &pe); ok && !found; ok = Process32NextW(snap, &pe))
@@ -449,11 +449,15 @@ void AskUninstall() {
 
 // ------------------------------------------------------------------ Zeitgeber
 void Tick() {
+  // nicht erneut betreten: der Zeitgeber laeuft auch in Menue- und Meldungsschleifen, die Tick selbst oeffnet
+  static bool busy = false;
+  if (busy) return;
+  struct Busy { Busy() { busy = true; } ~Busy() { busy = false; } } guard;
   g.en = ReadEnglish();
   g.gameRunning = GameRunning();
   // vom Spiel gestartet: nach dem Spiel ganz beenden (nicht, solange das Fenster offen ist oder von Hand gestartet)
   if (g.gameRunning) g.sawGame = true;
-  if (g.byGame && !g.gameRunning && !g.manual && !g.install && !(g.ui && IsWindowVisible(g.ui)) &&
+  if (g.byGame && !g.gameRunning && !g.manual && !g.install && !(g.ui && IsWindowVisible(g.ui)) && !(g.st.ok && g.st.previews > 0) &&
       (g.sawGame || GetTickCount64() - g.launchedAt > 120000)) {
     DestroyWindow(g.wnd);
     return;
@@ -500,8 +504,8 @@ void ShowUi();
 void Command(UINT cmd) {
   switch (cmd) {
     case ID_OPEN: ShowUi(); break;
-    case ID_PREVIEW: if (!g.proc && !g.foreign) StartServer(true); Open(Url(L"preview.html")); break;
-    case ID_SETUP: if (!g.proc && !g.foreign) StartServer(true); Open(Url(L"setup.html")); break;
+    case ID_PREVIEW: g.manual = true; if (!g.proc && !g.foreign) StartServer(true); Open(Url(L"preview.html")); break; // von Hand geoeffnet: nach dem Spiel weiterlaufen
+    case ID_SETUP: g.manual = true; if (!g.proc && !g.foreign) StartServer(true); Open(Url(L"setup.html")); break;
     case ID_LOG: Open(g.log.wstring()); break;
     case ID_FOLDER: Open(g.root.wstring()); break;
     case ID_INSTALL: RunScript(false); break;

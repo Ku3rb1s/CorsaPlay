@@ -208,6 +208,9 @@ class AcEvoTelemetry {
     const s = this.staticData || {};
     // steht packetId still, ist das Spiel im Menue oder pausiert
     this.stalls = p.packetId === this.lastPacket ? this.stalls + 1 : 0;
+    // Spiel beendet? Unser offener Griff haelt den Speicher am Leben (sonst ewig die letzten Werte): nach 5 s
+    // Stillstand schliessen und neu oeffnen; laeuft das Spiel nicht mehr, schlaegt das Oeffnen fehl -> null
+    if (this.stalls > 0 && this.stalls % 300 === 0) { this.close(); if (!this.physics.open()) return null; }
     this.lastPacket = p.packetId;
     const r1 = (v) => Math.round(v * 10) / 10;
     const tyres = g ? [g.tyreLF, g.tyreRF, g.tyreLR, g.tyreRR] : [];

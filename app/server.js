@@ -48,7 +48,7 @@ function iconsMsg() {
   return { t: "icons", map };
 }
 const server = http.createServer((req, res) => {
-  const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+  let urlPath; try { urlPath = decodeURIComponent((req.url || "/").split("?")[0]); } catch (e) { res.writeHead(400); res.end(); return; }
   if (urlPath === "/save-icon") {
     res.setHeader("Access-Control-Allow-Origin", "http://127.0.0.1:47812");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
@@ -134,7 +134,9 @@ media.on("media", (m) => lyrics.onMedia(m));
 setImmediate(() => { if (media.state) lyrics.onMedia(media.state); }); // erst wenn die Clients-Liste steht
 setImmediate(() => radio.setCar(!!displayConfig().radioCar)); // Einstellung "Klang wie im Auto" (DISPLAY_CFG steht erst weiter unten)
 if (!process.argv.includes("--demo")) radio.start(); // Senderverzeichnis nicht fuer Vorschau und Screenshots abfragen
-process.on("SIGINT", () => { media.stop(); radio.stop(); process.exit(0); });
+process.on("SIGINT", () => { media.stop(); radio.stop(); }); // beenden erst unten, nach dem Speichern der Karte
+// Fehler in einer Nachricht oder einem Takt sollen nicht den ganzen Server beenden
+process.on("uncaughtException", (e) => console.log("[fehler] " + (e && e.stack || e)));
 // Updates (wie CabPlay): GitHub-Release pruefen, Installer laden und pruefen, nach dem Spielen still installieren
 const updater = require("./updater").createUpdater({ version: require("./package.json").version, toDisplays: (m) => toDisplays(m), gameRunning: () => source === "acevo",
   enabled: !process.argv.includes("--demo") && !process.argv.includes("--no-update") });
@@ -280,6 +282,7 @@ wss.on("connection", (ws, req) => {
     if (!text) return; // Takt der Seite
     let m;
     try { m = JSON.parse(text); } catch (e) { console.log(`[${c.id}] kein JSON: ${text.slice(0, 80)}`); return; }
+    if (!m || typeof m !== "object") return;
     if (m.t === "pingback") send(c, { t: "pong", ts: m.ts, srv: Date.now() });
     else if (m.t === "rtt") { c.rtt.push(m.ms); if (c.rtt.length > 200) c.rtt.shift(); }
     else if (m.t === "log") {
@@ -373,7 +376,9 @@ wss.on("connection", (ws, req) => {
     else if (m.t === "nav-dest") {
       const p = m.id ? gameMap.poi(m.id) : null;
       // zuletzt gewaehlte Ziele merken (hoechstens 5, neuestes zuerst)
-      if (p && p.id !== "game-target") { const dc = displayConfig(); dc.navRecent = [p.id].concat((dc.navRecent || []).filter((x) => x !== p.id)).slice(0, 5); fs.writeFileSync(DISPLAY_CFG, JSON.stringify(dc, null, 2) + "\n"); }
+      if (p && p.id !== "game-target" && fs.existsSync(DISPLAY_CFG)) { let dc = null; try { dc = JSON.parse(fs.readFileSync(DISPLAY_CFG, "utf8")); } catch (e) {} if (dc) try { // kaputte Datei nicht mit nur navRecent ueberschreiben
+        dc.navRecent = [p.id].concat((dc.navRecent || []).filter((x) => x !== p.id)).slice(0, 5); fs.writeFileSync(DISPLAY_CFG, JSON.stringify(dc, null, 2) + "\n");
+      } catch (e) { console.log("[navi] zuletzt-Liste: " + e.message); } }
       nav.dest = p ? p.id : null; nav.at = 0; nav.fromGame = false; nav.lastArrived = null;
       console.log("[navi] Ziel: " + (p ? p.name : "keins"));
       if (!p) { nav.route = { t: "route", id: null }; toDisplays(nav.route); }
@@ -514,6 +519,7 @@ function navTick(st) {
   if (nav.dest && Date.now() - nav.at > 2000) {
     nav.at = Date.now();
     const p = gameMap.poi(nav.dest);
+    if (!p) { nav.dest = null; nav.route = { t: "route", id: null }; toDisplays(nav.route); broadcastDisplays(); return; } // Ziel nach Kartenwechsel weg
     if (Math.hypot(P.x - p.x, P.z - p.z) < 60) {
       console.log("[navi] angekommen: " + p.name);
       nav.lastArrived = { x: p.x, z: p.z };
@@ -546,7 +552,7 @@ function demoEifelPos(t) {
 }
 let mapSent = -1, mapSentAt = 0;
 setInterval(() => trackMap.save(), 30000);
-process.on("SIGINT", () => { trackMap.save(); process.exit(0); });
+process.on("SIGINT", () => { try { trackMap.save(); } catch (e) {} process.exit(0); }); // trip.json speichert bei "exit"
 let seq = 0, lastProbe = 0;
 setInterval(() => {
   let st = null;
@@ -582,7 +588,8 @@ setInterval(() => {
       catch (e) { console.log("[karte] Ideallinie: " + e.message); }
     }
     if (b != null) st.pos.bearing = Math.round(b * 10) / 10;
-    if (trackMap.version !== mapSent && Date.now() - mapSentAt > 3000) {
+    // beim Aufzeichnen waechst die Karte staendig: grosse Karten seltener schicken (ganze Liste je Nachricht)
+    if (trackMap.version !== mapSent && Date.now() - mapSentAt > (trackMap.pts.length > 3000 ? 15000 : 3000)) {
       mapSent = trackMap.version; mapSentAt = Date.now();
       const mm = trackMap.message();
       for (const c of clients) if (c.display || c.wantsMap) send(c, mm);
@@ -592,11 +599,14 @@ setInterval(() => {
   trip.update(st); st.trip = trip.msg();
   weather.update(st); st.wxh = weather.msg();
   const msg = Object.assign({ t: "state", seq: ++seq, ts: Date.now() }, st);
+  let msgS = null; // einmal umwandeln statt je Client
   const now = Date.now();
   for (const c of clients) {
     // Auto-Displays: hoechstens 10 Hz (die Bruecke liefert pro Takt alles Aufgelaufene, mehr braucht die Anzeige nicht)
     if (c.display) { if (now - (c.lastState || 0) < 95) continue; c.lastState = now; }
-    send(c, msg);
+    if (c.carLight) continue; // Ambientebeleuchtung braucht nur "carlight"
+    if (c.ws.readyState !== 1) continue;
+    c.out++; c.ws.send(msgS || (msgS = JSON.stringify(msg)));
   }
 }, 1000 / HZ);
 

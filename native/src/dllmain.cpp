@@ -22,10 +22,11 @@ DWORD WINAPI Init(void*)
         corsaplay::Log("nicht AC EVO: bleibt untaetig");
         return 0;
     }
-    corsaplay::StartLauncherWithGame();
     corsaplay::LoadConfig();
     corsaplay::InstallWebSocketHook();
     corsaplay::InstallResourceHook(GetModuleHandleW(nullptr));
+    // erst nach den Haken: Prozessstart (Virenscanner) kann dauern, frühe Ladevorgänge des Spiels sollen nichts verpassen
+    corsaplay::StartLauncherWithGame();
     corsaplay::StartCarLight();
     return 0;
 }
