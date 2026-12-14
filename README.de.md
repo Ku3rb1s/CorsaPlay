@@ -7,7 +7,7 @@
 **CarPlay für deinen Rennwagen.**<br>
 Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto Corsa EVO**: Karte und Navi, Rundenzeiten mit Sektoren, Musik, Fahrzeugdaten und Kalender, direkt auf dem Display im Auto.
 
-[![Version](https://img.shields.io/badge/Version-v0.3.1-ff3b30)](../../releases/latest)
+[![Version](https://img.shields.io/badge/Version-v0.4.0-ff3b30)](../../releases/latest)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-1f6feb)
 ![Assetto Corsa EVO](https://img.shields.io/badge/Spiel-Assetto%20Corsa%20EVO-34c759)
 [![Open Source: MIT](https://img.shields.io/badge/Open%20Source-MIT-ff9f0a)](LICENSE)
@@ -73,6 +73,13 @@ Echte Screenshots aus AC EVO (Mercedes-AMG GT 63, freies Fahren in der Eifel):
 | Fahrzeugdaten | Ambientebeleuchtung |
 | ![Widgets im Auto](docs/bilder/ingame/widgets.jpg) | ![Display aus im Auto](docs/bilder/ingame/standby.jpg) |
 | Widgets | Display aus: Uhr |
+
+CorsaPlay passt sich an das Display jedes Autos an, vom Breitbild bis zum kleinen Mittel-Display:
+
+| | | |
+|---|---|---|
+| ![CorsaPlay im Mercedes](docs/bilder/ingame/car-mercedes.jpg) | ![CorsaPlay im Porsche 911 GT3 RS](docs/bilder/ingame/car-porsche.jpg) | ![CorsaPlay im BMW M2](docs/bilder/ingame/car-bmw.jpg) |
+| Mercedes | Porsche 911 GT3 RS | BMW M2 |
 
 ## Screenshots
 

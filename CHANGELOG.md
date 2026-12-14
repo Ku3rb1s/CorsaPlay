@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 – 2026-12-14
 
 ### Changed
 - Touch with the mouse: a click just next to a button (up to about 3 units away, e.g. at the edge of the display) now hits the nearest button instead of nothing. When touch is calibrated, the status row on the Start tab starts "Re-center" directly.
