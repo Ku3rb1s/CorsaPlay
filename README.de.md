@@ -23,11 +23,13 @@ Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto 
 
 </div>
 
-> **Inoffizielles Fan-Projekt.** Keine Verbindung zu Kunos Simulazioni, 505 Games oder Apple. Nur im Einzelspieler verwenden (siehe [FAQ](docs/FAQ.de.md#kann-ich-corsaplay-online-nutzen)).
+> **Inoffizielles Fan-Projekt.** Keine Verbindung zu Kunos Simulazioni, 505 Games oder Apple. Funktioniert im Einzelspieler und online (siehe [FAQ](docs/FAQ.de.md#kann-ich-corsaplay-online-nutzen)).
 
 ## Was du bekommst
 
 🗺️ **Karte und Navi**: im freien Fahren (Eifel) eine echte Straßenkarte aus deinem Spiel, mit Abbiegehinweisen, Tempolimits, Tankstellen und Treffpunkten als Ziel. Auf Rennstrecken die Streckenkarte mit Ideallinie, Kurvenhinweisen, Sektorlinien und Bremspunkten.
+
+🌐 **Auch online**: CorsaPlay läuft auch auf Multiplayer-Servern. Andere Fahrer (und KI-Autos) erscheinen als Punkte auf der Karte; einschalten unter Einstellungen → Karte → Andere Fahrzeuge.
 
 ⏱️ **Rundenzeiten mit Sektoren**: große Rundenzeit mit Delta, Fortschritt auf der Runde und drei Sektor-Kacheln wie im Rennsport: lila für deine Bestzeit, grün für schneller als die letzte Runde, gelb für langsamer. Dazu deine Idealrunde aus den besten Sektoren.
 
@@ -45,7 +47,7 @@ Eine CarPlay-artige Oberfläche für das Mitteldisplay im Cockpit von **Assetto 
 
 💡 **Ambiente**: färbt die LED-Innenbeleuchtung des Autos live beim Fahren: Voreinstellungen, Farbfeld, RGB-Code oder passend zum Cover.
 
-✨ **Sieht aus wie CarPlay**: Dock, Home-Bildschirm, Dashboard und eine Widget-Seite zum Wischen, hell und dunkel, farbige, dunkle oder klare Glas-Symbole, Seitenpunkte und weiche Übergänge, eine Statusleiste mit Handy-Akku (lädt oder wird leerer) und 5G/LTE, dazu wahlweise das Apple-Music- oder Spotify-Symbol. Deutsch und Englisch. Bei Rechtslenkern wandert das Dock nach rechts.
+✨ **Sieht aus wie CarPlay**: Dock, Home-Bildschirm, Dashboard und eine Widget-Seite zum Wischen, hell und dunkel, Symbole im Stil Standard, Dunkel oder Klar (mit Vorschau wählbar), Apps per Ziehen anordnen, Seitenpunkte und weiche Übergänge, eine Statusleiste mit Handy-Akku (lädt oder wird leerer) und 5G/LTE, dazu wahlweise das Apple-Music- oder Spotify-Symbol. Deutsch und Englisch. Bei Rechtslenkern wandert das Dock nach rechts.
 
 🖱️ **Touch per Maus**: einmal einmessen und direkt aufs Display im Cockpit klicken. Wischen durch Ziehen, Karte zoomen mit dem Mausrad.
 

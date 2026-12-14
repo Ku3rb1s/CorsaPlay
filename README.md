@@ -23,11 +23,13 @@ English · [Deutsch](README.de.md) · [Guide](docs/GUIDE.md) · [FAQ](docs/FAQ.m
 
 </div>
 
-> **Unofficial fan project.** Not affiliated with Kunos Simulazioni, 505 Games or Apple. Single player only (see [FAQ](docs/FAQ.md#can-i-use-corsaplay-online)).
+> **Unofficial fan project.** Not affiliated with Kunos Simulazioni, 505 Games or Apple. Works in single player and online (see [FAQ](docs/FAQ.md#can-i-use-corsaplay-online)).
 
 ## What you get
 
 🗺️ **Map and navigation**: in free roam (Eifel) a real road map from your game, with turn-by-turn directions, speed limits, gas stations and meeting points as destinations. On race tracks the track map with the racing line, corner hints, sector lines and braking points.
+
+🌐 **Online too**: CorsaPlay also runs on multiplayer servers. Other drivers (and AI cars) show up as dots on the map; turn it on under Settings → Map → Other cars.
 
 ⏱️ **Lap times with sectors**: big lap time with delta, progress through the lap and three sector tiles colored like in motorsport: purple for your best, green for faster than last lap, yellow for slower. Plus your ideal lap from your best sectors.
 
@@ -45,7 +47,7 @@ English · [Deutsch](README.de.md) · [Guide](docs/GUIDE.md) · [FAQ](docs/FAQ.m
 
 💡 **Ambient**: changes the color of the car's interior LED lighting live while you drive: presets, color field, RGB code or following the album art.
 
-✨ **Looks like CarPlay**: dock, home screen, dashboard and a widget page to swipe through, light and dark, colored, dark or clear glass icons, page dots and smooth transitions, a status bar with phone battery (charging or draining) and 5G/LTE, and an Apple Music or Spotify icon of your choice. English and German. The dock moves to the right in right-hand drive cars.
+✨ **Looks like CarPlay**: dock, home screen, dashboard and a widget page to swipe through, light and dark, icons in Default, Dark or Clear style (picked with a preview), apps arranged by dragging, page dots and smooth transitions, a status bar with phone battery (charging or draining) and 5G/LTE, and an Apple Music or Spotify icon of your choice. English and German. The dock moves to the right in right-hand drive cars.
 
 🖱️ **Touch with the mouse**: calibrate once and click straight onto the display in the cockpit. Swipe by dragging, zoom the map with the mouse wheel.
 

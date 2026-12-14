@@ -232,9 +232,7 @@ std::string Record(void* request)
     }
     ++g_readOk;
     std::lock_guard lock(g_mutex);
-    // Abfragen mit wechselndem Namen (Mod-Loader: mods/play/s-<zahl>.json) nicht einzeln protokollieren
     std::string key = url;
-    if (key.find("/mods/play/") != std::string::npos) key = "coui://uiresources/mods/play/*";
     long& count = (*g_seen)[key];
     if (count++ == 0 && g_seen->size() <= 2000) Log("[ressourcen] #%zu id=%u tid=%lu %s", g_seen->size(), id, GetCurrentThreadId(), key.c_str());
     return url;

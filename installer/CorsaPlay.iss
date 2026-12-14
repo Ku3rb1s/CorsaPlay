@@ -57,8 +57,8 @@ de.GameRunning=AC EVO läuft gerade. Zum Einbinden ins Spiel muss es beendet sei
 en.GameRunning=AC EVO is running. It must be closed to install into the game.%n%nClose it now and click OK (or Cancel: continue without, you can do it later from the icon menu).
 de.Launch=CorsaPlay jetzt starten
 en.Launch=Start CorsaPlay now
-de.Note=Nicht im Online-Mehrspieler verwenden (fremde DLL im Spielordner).
-en.Note=Do not use in online multiplayer (third-party DLL in the game folder).
+de.Note=Funktioniert auch online. Inoffizielle Mod: Nutzung auf eigene Gefahr.
+en.Note=Works online too. Unofficial mod: use at your own risk.
 
 [Tasks]
 Name: "ingame"; Description: "{cm:TaskIngame}"; GroupDescription: "{cm:GroupGame}"

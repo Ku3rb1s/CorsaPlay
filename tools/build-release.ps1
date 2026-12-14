@@ -87,7 +87,7 @@ CorsaPlay $ver - a CarPlay-style screen for the car display in AC EVO (unofficia
 3. In the game: move the mouse to the right screen edge -> sidebar with all settings.
    Language: sidebar -> Settings -> Language (English / Deutsch).
 
-Single player only (adds a DLL to the game folder). Remove: "Uninstall CorsaPlay.cmd".
+Works in single player and online. Unofficial mod (adds a DLL to the game folder), use at your own risk. Remove: "Uninstall CorsaPlay.cmd".
 More in README.md. License: LICENSE.txt (MIT), Node.js: node\LICENSE.txt.
 Deutsch: siehe README.de.md (Sprache in der Seitenleiste -> Einstellungen -> Sprache).
 "@ -Encoding utf8

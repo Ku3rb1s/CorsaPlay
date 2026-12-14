@@ -37,4 +37,4 @@ More details, server flags and tools: [docs/ENTWICKLER.md](docs/ENTWICKLER.md) (
 
 - Only original work. Don't copy code, images or sounds from other mods, apps or the game.
 - Never commit game files or anything unpacked from them. CorsaPlay reads game data only at runtime on the user's PC.
-- Be friendly. Single player only: CorsaPlay is not meant for online racing.
+- Be friendly.

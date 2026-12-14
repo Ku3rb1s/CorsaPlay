@@ -6,7 +6,10 @@
 Nein. Kostenlos und Open Source unter der MIT-Lizenz. Kein Konto, keine Werbung, keine Datensammlung.
 
 ### Kann ich CorsaPlay online nutzen?
-**Bitte nicht.** CorsaPlay legt eine fremde `version.dll` in den Spielordner. Anti-Cheat-Systeme und Online-Dienste können das als Veränderung werten. Nutze CorsaPlay im Einzelspieler (freies Fahren, Hotlap, Training, Rennen gegen die KI). Vor dem Online-Spiel deinstallieren oder den Spiel-Teil über das Symbol-Menü entfernen, und die Nutzungsbedingungen des Spiels selbst prüfen.
+**Ja.** CorsaPlay läuft auf Multiplayer-Servern genauso wie im Einzelspieler, und andere Fahrer erscheinen als Punkte auf der Karte (Einstellungen → Karte → Andere Fahrzeuge). Es liest nur die Telemetrie des Spiels und zeichnet aufs Display; die Spielinhalte verändert es nicht, deshalb verursacht es keinen Inhalts- oder Versionsunterschied zum Server. Es bleibt eine inoffizielle Mod mit einer `version.dll` im Spielordner, nicht von Kunos freigegeben: Nutzung auf eigene Gefahr, und die Nutzungsbedingungen des Spiels selbst prüfen.
+
+### Beim Beitreten meldet das Spiel „Content unavailable or version mismatch“. Liegt das an CorsaPlay?
+Nein. Die Meldung heißt, dass die Inhaltsdateien des Spiels von denen des Servers abweichen, meist weil ein anderes Programm `content.kspkg` verändert hat oder ein Spiel-Update nicht fertig wurde. In Steam: Rechtsklick auf AC EVO → Eigenschaften → Installierte Dateien → **Dateien auf Fehler überprüfen**. CorsaPlay kann installiert bleiben.
 
 ### Verändert CorsaPlay meine Spieldateien?
 Nein. Es liest Spieldaten (für Karte, Streckenlinien und Bremspunkte) nur auf deinem PC, schreibt nie hinein und gibt sie nicht weiter. Es legt Dateien daneben: `version.dll` in den Spielordner und zwei Skripte samt Schrift nach `Gespeicherte Spiele\ACE\mods\uiresources`. Deinstallieren entfernt sie wieder.
@@ -53,9 +56,6 @@ Das Radio spielt über das Standard-Audiogerät deines PCs, nicht über das Spie
 
 ### Wie funktionieren die Updates?
 Alle 6 Stunden fragt CorsaPlay bei GitHub nach dem neuesten Release. Ein neuerer Installer wird in deinen Temp-Ordner geladen und nur angeboten, wenn seine SHA-256-Prüfsumme zur `SHA256SUMS.txt` des Releases passt. In **Einstellungen → Allgemein → Softwareupdate** auf **Nach dem Spielen installieren** tippen; sobald AC EVO beendet ist, installiert CorsaPlay still und startet neu. Während du spielst, wird nichts installiert.
-
-### Brauche ich andere Mods oder Werkzeuge?
-Nein. CorsaPlay ist eigenständig und hängt sich in kein anderes Mod-Werkzeug ein. Eine Zeile, die ältere CorsaPlay-Versionen in den Loader eines anderen Werkzeugs geschrieben haben, wird beim Installieren wieder entfernt.
 
 ### Kostet das Leistung?
 Sehr wenig. Die Display-App zeichnet einige hundert bis etwa 1.300 Elemente, gemessen rund 2–3 ms pro Bild auf der Karte. Der lokale Server läuft neben dem Spiel und schickt dem Display nur kleine Updates (10 pro Sekunde).

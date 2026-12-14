@@ -6,8 +6,6 @@
 
   Hinweise:
   * Spiel vorher beenden.
-  * CorsaPlay haengt sich in kein anderes Mod-Werkzeug ein. Eine Zeile, die aeltere Versionen in fremde Loader
-    geschrieben haben, wird beim Installieren und Deinstallieren nur wieder entfernt.
 #>
 param(
   [string]$GameDir,
@@ -15,7 +13,6 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$marker = '/*CORSAPLAY-WS*/'
 
 if (Get-Process AssettoCorsaEVO -ErrorAction SilentlyContinue) { throw 'AC EVO is still running - please close it first.' }
 
@@ -33,18 +30,6 @@ if (-not $GameDir) {
 $savedGames = [Environment]::GetFolderPath('UserProfile') + '\Saved Games\ACE'
 $modsJs = Join-Path $savedGames 'mods\uiresources\js'
 $dllTarget = Join-Path $GameDir 'version.dll'
-$loader = Join-Path $modsJs 'mod-loader.js'
-$backup = "$loader.corsaplay-backup"
-
-# Aeltere Versionen haben eine Zeile an einen fremden Loader gehaengt: nur diese eigene Zeile wieder entfernen
-function Remove-OldLoaderLine {
-  if ((Test-Path $loader) -and (Select-String -Path $loader -SimpleMatch $marker -Quiet)) {
-    (Get-Content $loader -Raw) -replace "(?s)\r?\n?/\*CORSAPLAY-WS\*/.*$", '' | Set-Content $loader -NoNewline -Encoding utf8
-    Write-Host "Old CorsaPlay line removed from the foreign loader"
-  }
-  if (Test-Path $backup) { Remove-Item $backup }
-}
-
 function Test-OurDll($path) {
   # unsere DLL erkennt man an ihrem Protokolltext
   $bytes = [IO.File]::ReadAllBytes($path)
@@ -57,7 +42,6 @@ if ($Uninstall) {
     $js = Join-Path $modsJs $n
     if (Test-Path $js) { Remove-Item $js; Write-Host "removed: $js" }
   }
-  Remove-OldLoaderLine
   return
 }
 
@@ -84,6 +68,4 @@ New-Item -ItemType Directory -Force $modsFont | Out-Null
 Copy-Item (Join-Path $root 'client\InterVariable.woff2'), (Join-Path $root 'client\Inter-OFL.txt') $modsFont -Force
 Write-Host "Display: $modsJs\corsaplay-display.js" -ForegroundColor Green
 
-# 3. Reste aelterer Versionen aufraeumen
-Remove-OldLoaderLine
 Write-Host "`nDone. Start CorsaPlay, then the game. Log: Documents\CorsaPlay\native.log"

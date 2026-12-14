@@ -110,8 +110,7 @@ node app\server.js
 Danach AC EVO starten. Im HUD (und in den Menüs) erscheint unten links die Messtafel. Die native Seite protokolliert
 nach `Dokumente\CorsaPlay\native.log`, Einstellungen stehen in `native.ini` daneben.
 
-CorsaPlay hängt sich in kein anderes Mod-Werkzeug ein und verändert `content.kspkg` nicht. Eine Loader-Zeile, die ältere
-Versionen geschrieben haben, entfernt das Skript beim Installieren und Deinstallieren wieder.
+CorsaPlay verändert `content.kspkg` nicht.
 
 Entfernen: `.\tools\install-test.ps1 -Uninstall`
 
