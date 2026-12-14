@@ -1344,7 +1344,7 @@ function musicWidget(x, y, w, h) {
   box(m, 0, 0, w, h, "box-sizing:border-box;border:1px solid rgba(255,255,255,0.35);border-radius:" + k(2.6) + "px;");
   var coverCss = "border-radius:" + k(1.2) + "px;background-color:rgba(255,255,255,0.2);background-size:cover;background-position:center;box-shadow:0 " + k(0.8) + "px " + k(2.4) + "px rgba(0,0,0,0.3);";
   var ts, as;
-  if (w > h * 1.5) {
+  if (w > h * 2.8) { // nur sehr flache Kacheln: Cover links; sonst wie CarPlay Cover oben, darunter Titel, Fortschritt, Tasten
     // breit (Widget ueber der Musik) wie die CarPlay-Kachel: oben Cover mit Titel und Interpret daneben,
     // darunter ueber die ganze Breite der Fortschritt und die Tasten. Groessen nach der Hoehe (im Cockpit gut lesbar)
     var pd = Math.max(k(1.6), h * 0.08), sz = Math.max(k(2.4), Math.min(k(4), h * 0.15)), gp = Math.min((w - 2 * pd) * 0.28, sz * 3.2);

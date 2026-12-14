@@ -13,6 +13,7 @@
 - **Notifications look like CabPlay and CarPlay:** a wide glass pill at the bottom center of the app area (not at the top), sliding in from below, with a large round icon (app icon, cover or colored badge), big bold title and text; actions show an arrow on the right instead of a blue button, tap the banner to run them. Light and dark like the rest.
 
 ### Fixed
+- Music tile on the dashboard: the cover now always sits on top with title, progress and controls below (like CarPlay), also on wide displays such as the BMW; cover-left only for extremely flat tiles.
 - Dashboard widgets (e.g. weather) were cut off in game: the size check now uses the set positions and font sizes, since text has no height yet in the game when it is built.
 - **Fuel range and warning:** the range is now computed from the average consumption (this drive, else since reset) like the car's trip computer, not from the game's momentary consumption (which showed 49 km while the gauges said 240 km). On roads the low-fuel banner now only comes when the tank is in reserve (under 12 %, nearly empty under 6 %).
 - On the dashboard the notification banner now sits at the bottom of the map tile instead of across map and music. The drive mode row in the in-game bar no longer overlaps its menu.
