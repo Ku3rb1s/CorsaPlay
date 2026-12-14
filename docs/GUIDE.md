@@ -15,7 +15,7 @@ English · [Deutsch](ANLEITUNG.md) · [FAQ](FAQ.md) · [Back to the start](../RE
 9. [Music](#9-music)
 10. [Calendar](#10-calendar)
 11. [Trip computer, weather and notifications](#11-trip-computer-weather-and-notifications)
-12. [The icon next to the clock](#12-the-icon-next-to-the-clock)
+12. [The CorsaPlay window and the icon next to the clock](#12-the-corsaplay-window-and-the-icon-next-to-the-clock)
 13. [Updates and uninstalling](#13-updates-and-uninstalling)
 
 ## 1. Install
@@ -201,15 +201,20 @@ The calendar shows today's date, holidays and your own events. For your own even
 
 **Fuel assistant**: when fuel runs low (Eifel: under 50 km range, race track: under 2 laps) a banner shows the range and, in the Eifel, the nearest gas station. Tap **Route** and the navigation takes you there.
 
-## 12. The icon next to the clock
+## 12. The CorsaPlay window and the icon next to the clock
 
-`CorsaPlay.exe` sits in the notification area next to the Windows clock (maybe under the small arrow). Right-click or left-click:
+`CorsaPlay.exe` sits in the notification area next to the Windows clock (maybe under the small arrow).
 
-- **Open preview**: the display in your browser, also without the game (click works as touch there).
-- **Setup (display area)**, **Open log**, **Open CorsaPlay folder**.
-- **Install into the game …**: redo the integration (after moving the game, for example).
-- **Start with Windows**, **Run server only while AC EVO runs**.
-- **Start / Restart server**, **Quit**.
+**Left-click** (or starting CorsaPlay by hand) opens the **CorsaPlay window** at the bottom right:
+- At the top, the status at a glance: *Ready* (waiting for AC EVO), *Running in the game* with the number of connected displays, *AC EVO is running – no display connected* with a hint what to do, or red *Server does not start* (click opens the log).
+- Below: is AC EVO running, is CorsaPlay installed into the game (otherwise an **Install** button), how many displays in the car are connected, and whether an update is available.
+- Big buttons: **Preview**, **Set up display**, **Start / Restart server**, **Log**.
+- Switches: **Start with Windows**, **Only while AC EVO runs**.
+- At the bottom: **Open folder**, **Remove from game**, **Quit CorsaPlay**.
+
+Closing the window (X or Esc) only hides it; CorsaPlay keeps running next to the clock. Installing and removing run without a black console window and end with a clear message (for example "AC EVO is still running, please close it first").
+
+**Right-click** opens the menu with the same items (preview, setup, log, folder, install or remove, autostart, only with AC EVO, start/restart server, quit).
 
 If the server crashes, CorsaPlay restarts it up to three times and then shows a message; click it for the log.
 

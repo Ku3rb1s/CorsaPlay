@@ -64,6 +64,16 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  // Zustand fuer das CorsaPlay-Fenster (CorsaPlay.exe): Spieldaten, verbundene Displays, Update
+  if (urlPath === "/status.json") {
+    let displays = 0, previews = 0;
+    for (const c of clients) if (c.display) { if (c.native) displays++; else previews++; }
+    const u = updater.stateMsg();
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ version: require("./package.json").version, game: source === "acevo", displays, previews,
+      update: { status: u.status, latest: u.latest || "" }, uptimeS: Math.round((Date.now() - t0) / 1000) }));
+    return;
+  }
   let name = path.basename(urlPath) || "test.html";
   // Vorschau im Browser: /preview/cars/<auto>/displays/display_3.html verhaelt sich wie die Display-Seite im Spiel
   if (/\/preview\/cars\/[^/]+\/displays\/[^/]+\.html$/.test(urlPath)) name = "preview-display.html";
@@ -249,6 +259,7 @@ wss.on("connection", (ws, req) => {
   const c = { id: nextId++, ws, in: 0, out: 0, rtt: [], url: req.url, agent: req.headers["user-agent"] || "" };
   clients.add(c);
   const native = /CorsaPlay native/.test(c.agent);
+  c.native = native;
   console.log(`[+${c.id}] ${req.url} ${native ? "(Spiel, native Bruecke)" : "(" + c.agent.slice(0, 40) + ")"} protocol='${ws.protocol}'`);
   send(c, { t: "hello", id: c.id, native, srv: Date.now() });
   if (media.art) send(c, media.art);

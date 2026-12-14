@@ -15,7 +15,7 @@
 9. [Musik](#9-musik)
 10. [Kalender](#10-kalender)
 11. [Bordcomputer, Wetter und Mitteilungen](#11-bordcomputer-wetter-und-mitteilungen)
-12. [Das Symbol neben der Uhr](#12-das-symbol-neben-der-uhr)
+12. [Das CorsaPlay-Fenster und das Symbol neben der Uhr](#12-das-corsaplay-fenster-und-das-symbol-neben-der-uhr)
 13. [Updates und Deinstallieren](#13-updates-und-deinstallieren)
 
 ## 1. Installieren
@@ -201,15 +201,20 @@ Der Kalender zeigt Datum, Feiertage und eigene Termine. Für eigene Termine eine
 
 **Tank-Assistent**: Wird der Sprit knapp (Eifel: unter 50 km Reichweite, auf der Rennstrecke: unter 2 Runden), kommt ein Banner mit Reichweite und, in der Eifel, der nächsten Tankstelle. **Route** antippen, und das Navi führt dich hin.
 
-## 12. Das Symbol neben der Uhr
+## 12. Das CorsaPlay-Fenster und das Symbol neben der Uhr
 
-`CorsaPlay.exe` sitzt im Infobereich neben der Windows-Uhr (eventuell unter dem kleinen Pfeil). Rechts- oder Linksklick:
+`CorsaPlay.exe` sitzt im Infobereich neben der Windows-Uhr (eventuell unter dem kleinen Pfeil).
 
-- **Vorschau öffnen**: das Display im Browser, auch ohne Spiel (Klick wirkt dort wie Touch).
-- **Einrichtung (Display-Bereich)**, **Protokoll öffnen**, **CorsaPlay-Ordner öffnen**.
-- **Ins Spiel einbinden …**: Einbindung erneut (z. B. nach Verschieben des Spiels).
-- **Mit Windows starten**, **Server nur, wenn AC EVO läuft**.
-- **Server jetzt starten / neu starten**, **Beenden**.
+**Linksklick** (oder CorsaPlay von Hand starten) öffnet das **CorsaPlay-Fenster** unten rechts:
+- Oben der Zustand auf einen Blick: *Bereit* (wartet auf AC EVO), *Läuft im Spiel* mit der Zahl der verbundenen Displays, *AC EVO läuft – kein Display verbunden* mit einem Tipp, was zu tun ist, oder rot *Server startet nicht* (Klick öffnet das Protokoll).
+- Darunter: läuft AC EVO, ist CorsaPlay im Spiel eingebunden (sonst Taste **Einbinden**), wie viele Displays im Auto verbunden sind, und ob es ein Update gibt.
+- Große Tasten: **Vorschau**, **Display einrichten**, **Server starten / neu starten**, **Protokoll**.
+- Schalter: **Mit Windows starten**, **Nur wenn AC EVO läuft**.
+- Unten: **Ordner öffnen**, **Aus dem Spiel entfernen**, **CorsaPlay beenden**.
+
+Das Fenster schließen (X oder Esc) versteckt es nur, CorsaPlay läuft neben der Uhr weiter. Einbinden und Entfernen laufen ohne schwarzes Konsolenfenster; danach kommt eine klare Meldung (z. B. „AC EVO läuft noch, bitte zuerst beenden“).
+
+**Rechtsklick** öffnet das Menü mit denselben Punkten (Vorschau, Einrichtung, Protokoll, Ordner, Einbinden bzw. Entfernen, Autostart, nur mit AC EVO, Server starten/neu starten, Beenden).
 
 Stürzt der Server ab, startet CorsaPlay ihn bis zu dreimal neu und meldet sich dann; ein Klick auf die Meldung öffnet das Protokoll.
 
