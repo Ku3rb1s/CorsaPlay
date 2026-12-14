@@ -365,10 +365,24 @@ void StartServer(bool manual) {
   UpdateTip();
 }
 
+// Server bitten, sich zu beenden: er speichert vorher Fahrtdaten (trip.json) und die aufgezeichnete Karte
+bool RequestQuit() {
+  SOCKET s = Connect();
+  if (s == INVALID_SOCKET) return false;
+  DWORD to = 1000; setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&to), sizeof(to));
+  const char req[] = "POST /quit HTTP/1.0\r\nHost: 127.0.0.1\r\nX-CorsaPlay: quit\r\nContent-Length: 0\r\n\r\n";
+  send(s, req, static_cast<int>(sizeof(req) - 1), 0);
+  char buf[256]; const int n = recv(s, buf, sizeof(buf) - 1, 0);
+  closesocket(s);
+  return n > 12 && std::string(buf, n).rfind("HTTP/1.1 200", 0) == 0;
+}
+
 void StopServer() {
   if (!g.proc) return;
   g.stopping = true;
-  TerminateJobObject(g.job, 0); // node und Musik-Helfer
+  // erst sauber (bis 4 s), dann hart; der Job beendet danach auch die Musik-/Radio-Helfer
+  if (RequestQuit()) WaitForSingleObject(g.proc, 4000);
+  TerminateJobObject(g.job, 0);
   WaitForSingleObject(g.proc, 3000);
   CloseHandle(g.proc);
   g.proc = nullptr;

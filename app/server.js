@@ -64,6 +64,15 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  // Sauber beenden (CorsaPlay.exe nach dem Spiel): Fahrtdaten und Karte speichern, dann aus. Nur POST mit eigenem
+  // Kopf: Webseiten koennen den ohne Freigabe (CORS) nicht schicken
+  if (urlPath === "/quit") {
+    if (req.method !== "POST" || req.headers["x-corsaplay"] !== "quit") { res.writeHead(403); res.end(); return; }
+    console.log("[server] beenden auf Wunsch von CorsaPlay.exe");
+    res.writeHead(200, { "Content-Type": "text/plain", "Connection": "close" }); res.end("ok");
+    setTimeout(() => process.emit("SIGINT"), 50); // SIGINT-Ablauf: Musik/Radio stoppen, Karte speichern, exit -> trip.json
+    return;
+  }
   // Zustand fuer das CorsaPlay-Fenster (CorsaPlay.exe): Spieldaten, verbundene Displays, Update
   if (urlPath === "/status.json") {
     let displays = 0, previews = 0;
@@ -123,7 +132,8 @@ calendar.changed();
 setInterval(() => { const m = calendar.changed(); if (m) for (const c of clients) if (c.display) send(c, m); }, 60000);
 // Radio (wie CabPlay): Sender, Lauftext und Cover hier, Ton ueber corsaplay-radio.exe; Musik und Radio schliessen sich aus
 // Bordcomputer (Seit Start / Seit Reset), fuer alle Displays gleich
-const trip = require("./trip").createTrip({ dataDir: path.join(require("os").homedir(), "Documents", "CorsaPlay") });
+// Vorschau/Screenshots (--demo): Demo-Kilometer nicht in den echten Bordcomputer (trip.json) schreiben
+const trip = require("./trip").createTrip({ dataDir: process.argv.includes("--demo") ? path.join(require("os").tmpdir(), "corsaplay-demo") : path.join(require("os").homedir(), "Documents", "CorsaPlay") });
 // Wetter-Verlauf je Spielstunde (Wetter-App)
 const weather = require("./weather").createWeather({ demo: process.argv.includes("--demo") });
 const radio = require("./radio").createRadio({ dataDir: path.join(require("os").homedir(), "Documents", "CorsaPlay"), toDisplays: (m) => toDisplays(m), pauseMedia: () => media.command("pause"), demo: process.argv.includes("--demo-media") });
