@@ -76,7 +76,7 @@ Ja, siehe [Open Source](../README.de.md#open-source) in der README. Du brauchst 
 Windows-Einstellungen → Apps → CorsaPlay → Deinstallieren (bei beendetem AC EVO). Danach `Dokumente\CorsaPlay` löschen, wenn du Einstellungen und Karten nicht behalten willst.
 
 ### Wie prüfe ich den Download?
-Jedes Release hat eine `SHA256SUMS.txt`. In PowerShell: `Get-FileHash .\CorsaPlay-Setup-0.2.0.exe` und den Wert mit der Datei vergleichen.
+Jedes Release hat eine `SHA256SUMS.txt`. In PowerShell: `Get-FileHash .\CorsaPlay-Setup-0.3.0.exe` und den Wert mit der Datei vergleichen.
 
 ### Ich habe einen Fehler gefunden / eine Idee
 Ein [Issue](../../../issues) anlegen. Bei Fehlern `Dokumente\CorsaPlay\server.log` und `native.log` anhängen und Auto und Strecke nennen.

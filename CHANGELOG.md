@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 – 2026-12-14
 
 ### New
 - **Pit lane on the race track map** (from the game data of every layout); corner hints are hidden while in the pit lane.
@@ -30,6 +30,8 @@
 - **Server:** malformed addresses or messages no longer crash it; a damaged settings file is not overwritten when picking a destination; a destination that disappears after a map update ends the route; after the game is closed the server notices it (no more frozen data); the track map is saved on Ctrl+C; large recorded maps are sent less often; state is serialized once per tick.
 - **Launcher:** opening the preview or setup during the game keeps CorsaPlay running after the game; a failed process query no longer quits it mid-session; the timer no longer runs inside its own menus. version.dll installs its hooks before starting the launcher.
 - Preview grid: edge values no longer show "undefined"; 0 °C shows as 0° instead of "–".
+- **Speed limit signs:** the number now fits the sign with space to the red ring (also 100, 120, 130), centered, on Apple, Google, the dashboard and the next-limit preview. Speed limit notification in mph rounded like the sign.
+- Radio car sound fell back to plain stereo on devices not running at 48 kHz; the 3D sound now works there too.
 
 ### Changed
 - **Corner hints** on race tracks are now off by default (Settings → Maps → Race track).
@@ -39,10 +41,6 @@
 - **CorsaPlay.exe** has its own window (left-click the icon): status at a glance (server, AC EVO, installed into the game, connected displays, update), big buttons for preview, setup, restart and log, switches for autostart and "only with AC EVO", and "Remove from game". Installing and removing run without a console window and end with a clear message.
 - **Vehicle** app rebuilt with five pages: overview, tyres (inner/middle/outer temperature, camber hint, dirt), power (horsepower and torque gauges, boost, exhaust, water and fuel pressure), electronics (brake bias, turbo, differential and driver aid levels) and service (brake pad and disc wear, tread, body).
 - **Car sound** for the radio: now a virtual car audio system with door speakers, tweeters, center, rear speakers and bass around the driver's seat (mirrored for right-hand drive).
-
-### Fixed
-- **Speed limit signs:** the number now fits the sign with space to the red ring (also 100, 120, 130), centered, on Apple, Google, the dashboard and the next-limit preview. Speed limit notification in mph rounded like the sign.
-- Radio car sound fell back to plain stereo on devices not running at 48 kHz; the 3D sound now works there too.
 
 ## 0.2.0 – 2026-12-14
 

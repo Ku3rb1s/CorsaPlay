@@ -76,7 +76,7 @@ Yes, see [Open source](../README.md#open-source) in the README. You need Visual 
 Windows Settings → Apps → CorsaPlay → Uninstall (with AC EVO closed). Then delete `Documents\CorsaPlay` if you don't want to keep your settings and maps.
 
 ### How do I check the download?
-Each release has a `SHA256SUMS.txt`. In PowerShell: `Get-FileHash .\CorsaPlay-Setup-0.2.0.exe` and compare the hash with the file.
+Each release has a `SHA256SUMS.txt`. In PowerShell: `Get-FileHash .\CorsaPlay-Setup-0.3.0.exe` and compare the hash with the file.
 
 ### I found a bug / have an idea
 Open an [issue](../../../issues). For bugs, attach `Documents\CorsaPlay\server.log` and `native.log` and say which car and track.
