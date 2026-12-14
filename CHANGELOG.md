@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- **Arrange apps:** your own order for the home screen, like "Customize CarPlay": Settings → Home Screen & App Icons → Arrange apps (list with up/down arrows, restore default), or in the in-game sidebar with **Arrange** next to AUTO-DISPLAY.
+
 ### Changed
 - **Ambient icon, dark style:** the glyph now uses the purple-to-pink gradient of the light icon's background (like the other dark icons) instead of the chosen light colour.
 - **Fuel level was measured against 80 l** for every car (the tank size from the game was ignored): a full 70 l tank showed 88 %, a 100 l tank stayed at 100 % down to 80 l. Affects the fuel bar, ring, trip computer segments, vehicle page, low-fuel warning.

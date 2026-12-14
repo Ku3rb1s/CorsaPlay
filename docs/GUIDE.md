@@ -169,6 +169,7 @@ AC EVO doesn't report sector times itself; CorsaPlay measures them from your pos
 **In the Settings app** on the car display you now also find what used to be only in the sidebar:
 - **Wallpaper:** all wallpapers as tiles, the chosen one with a blue frame.
 - **Home Screen & App Icons:** icons and where the sidebar sits (Automatic, Left, Right, Bottom).
+- **Arrange apps** (like "Customize CarPlay" on the iPhone): a list of all apps; the arrows on the right move an app up or down, "Restore default" resets the order. It also works in the in-game sidebar: tap **Arrange** next to **AUTO-DISPLAY**, move apps with the arrows beside the icons, **Done** closes. The order applies to the home screen in all cars.
 - **Maps → Race track:** corner hints, sectors and braking points.
 - **General → Steering wheel:** whether the "Display Page Cycle" button switches the app.
 
