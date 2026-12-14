@@ -24,7 +24,7 @@ var cfg = {
   mapTheme: all.mapTheme === "light" || all.mapTheme === "dark" ? all.mapTheme : "auto", // Kartenfarbe: wie Darstellung, immer hell oder immer dunkel
   units: all.units === "imperial" ? "imperial" : "metric", // Einheiten: metric (km/h, km, Liter, °C) oder imperial (mph, Meilen, Gallonen, °F)
   speedWarn: all.speedWarn === true, // Warnton, wenn man deutlich zu schnell faehrt
-  trackTurns: all.trackTurns !== false, // Rennstrecke: Kurvenhinweise ("Leicht links", "Haarnadel rechts") – abschaltbar
+  trackTurns: all.trackTurns === true, // Rennstrecke: Kurvenhinweise ("Leicht links", "Haarnadel rechts"); ab Werk aus (CarPlay zeigt auf der Rennstrecke keine)
   trackMarks: all.trackMarks === true, // Rennstrecke: Sektorgrenzen und Bremspunkte aus den Spieldaten einzeichnen
   pageCycle: all.pageCycle === true, // Lenkradtaste "Display Page Cycle" wechselt die CorsaPlay-App (schaltet auch den Tacho um)
   mapZoom: { auto: 1, near: 1, mid: 1, far: 1 }[all.mapZoom] ? all.mapZoom : "auto", // Kartenzoom: auto (nach Tempo), near, mid, far
@@ -4878,7 +4878,7 @@ if (API.name === "hud.html" && document.body) (function () {
     sw(row("Spiegeln"), cur.mapMirror, function () { setCfg(function (cc, m) { m.mapMirror = !cur.mapMirror; }); });
     sec("FAHRHILFEN", 4, "Warnton: zweimal Piep ab 5 km/h über dem Limit. Kurven, Sektoren und Bremspunkte gibt es auf Rennstrecken.");
     tg2("Warnton bei zu schnell", "speedWarn", false);
-    tg2("Kurvenhinweise", "trackTurns", true);
+    tg2("Kurvenhinweise", "trackTurns", false);
     tg2("Sektoren & Bremspunkte", "trackMarks", false);
     cycle("Fahrmodus-Wechsel", [["corsa", "CorsaPlay-Seite"], ["game", "Spiel-Display"], ["off", "Aus"]], c.modeShow || (c.modePopup === false ? "off" : "corsa"), "modeShow");
     // Widgets und Radio

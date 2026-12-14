@@ -136,7 +136,7 @@ On race tracks the map shows the track from the game's own racing line, with you
 ![Race track map at Spa](bilder/en/track.png)
 
 - **Pit lane** on the race track map: a narrow gray lane next to the track, from the game data of each layout. In the pit lane CorsaPlay hides the corner hints.
-- **Corner hints** ("Slight left", "Hairpin right" …) in the map banner and, on the dashboard, in the widget top right. Switch off under Settings → Map.
+- **Corner hints** ("Slight left", "Hairpin right" …) in the map banner and, on the dashboard, in the widget top right. Off by default; turn on in Settings → Maps → Race track.
 - **Sectors & brake points** (off by default): sector lines across the track in yellow and the braking points in red.
 - At speed the map zooms out so you see more of the track.
 - **Map buttons** like CarPlay: with Apple Maps, tap the map to show sound, 2D/3D and zoom (+ / −) on the right for 8 seconds; with Google Maps the black buttons always sit at the bottom right. **AUTO** switches back to automatic zoom (blue = on): by speed, and before a turn the map zooms in like a real navigation system. + / − zoom by hand (for one minute).

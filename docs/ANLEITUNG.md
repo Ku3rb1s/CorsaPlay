@@ -136,7 +136,7 @@ Auf Rennstrecken zeigt die Karte die Strecke aus der Ideallinie des Spiels mit d
 ![Streckenkarte in Spa](bilder/de/track.png)
 
 - **Boxengasse** auf der Rennstrecken-Karte: schmale graue Spur neben der Strecke, aus den Spieldaten jedes Layouts. In der Boxengasse blendet CorsaPlay die Kurvenhinweise aus.
-- **Kurvenhinweise** („Leicht links“, „Haarnadel rechts“ …) im Karten-Banner und auf dem Dashboard im Widget rechts oben. Abschaltbar unter Einstellungen → Karte.
+- **Kurvenhinweise** („Leicht links“, „Haarnadel rechts“ …) im Karten-Banner und auf dem Dashboard im Widget rechts oben. Ab Werk aus; einschalten unter Einstellungen → Karten → Rennstrecke.
 - **Sektoren & Bremspunkte** (ab Werk aus): Sektorlinien quer über die Strecke in Gelb und die Bremspunkte in Rot.
 - Bei hohem Tempo zoomt die Karte heraus, damit du mehr von der Strecke siehst.
 - **Kartentasten** wie in CarPlay: bei Apple Karten ein Tipp auf die Karte zeigt rechts Ton, 2D/3D und Zoom (+ / −) für 8 Sekunden; bei Google Maps stehen die schwarzen Tasten immer rechts unten. **AUTO** schaltet zurück auf automatischen Zoom (blau = an): nach Tempo, und vor einer Abbiegung zoomt die Karte näher heran wie im echten Navi. Mit + / − zoomst du von Hand (1 Minute lang).

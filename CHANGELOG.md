@@ -21,6 +21,7 @@
 - **AUTO zoom button** in Apple Maps and Google Maps; auto zoom now also zooms in before turns.
 
 ### Changed
+- **Corner hints** on race tracks are now off by default (Settings → Maps → Race track).
 - **Vehicle widget** on the dashboard: removed the page dots on the right; they had no function.
 - **Map search button** only appears after a tap on the map (Apple and Google), Google as a round dark button. The text cursor sits right after the letters. The progress line in the arrival card is gone.
 - **Places on the map** look like Apple Maps and Google Maps: real symbols (pump, cutlery, bed …) on the category color, Apple as round dots, Google as drop pins; the name next to it in the same color. Labels and places stay upright and readable in 3D.
