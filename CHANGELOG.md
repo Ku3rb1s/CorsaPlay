@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 – 2026-12-14
 
 ### Added
 - **Icon style and home screen editing like CarPlay:** Settings → Home Screen & App Icons → **Icons** shows the home screen with a glass panel (Default, Dark, Clear, with a preview, follows light/dark); **Edit home screen** makes the icons jiggle so they can be dragged. The two are separate. Also **Edit** next to AUTO-DISPLAY in the in-game sidebar.
