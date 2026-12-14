@@ -97,6 +97,8 @@ Breite Displays zeigen Karte, Fahrzeug und Musik nebeneinander, hochkante untere
 |---|---|
 | ![Breitbild](bilder/de/ultrawide.png) | ![Hochkant](bilder/de/amg-portrait.png) |
 
+**Neues Auto einrichten:** Bei einem Auto, das noch nie eingerichtet war, zeigt die Leiste auf **Start** die Karte „Neues Auto“. **Einrichten** führt in vier Schritten durch Display, Format (z. B. 8:3, mit Raster), Touch und Lenkrad. Später jederzeit unter **Einrichtung › Assistent**. Der Bereich lässt sich auch dort mit **Format** oder **Übernehmen von** (anderes Auto) einstellen; das eingemessene Touch passt sich beim Ändern des Bereichs selbst an.
+
 ## 5. Touch per Maus
 
 Das Spiel gibt Mausklicks nicht an das 3D-Display im Auto weiter. CorsaPlay umgeht das: Du zeigst einmal, wo das Display ist, danach wirkt jeder Klick darauf wie ein Tippen.

@@ -97,6 +97,8 @@ Wide displays show map, vehicle and music side by side, portrait displays stack 
 |---|---|
 | ![Ultrawide](bilder/en/ultrawide.png) | ![Portrait](bilder/en/amg-portrait.png) |
 
+**Setting up a new car:** for a car that was never set up, the bar shows a "New car" card on **Start**. **Set up** walks you through display, format (e.g. 8:3, with grid), touch and steering in four steps. Later any time under **Setup › Assistant**. The area can also be set there with **Format** or **Copy from** (another car); the touch calibration follows area changes by itself.
+
 ## 5. Touch with the mouse
 
 The game doesn't pass mouse clicks to the 3D display in the car. CorsaPlay works around that: you show it once where the display is, then every click on it works like a tap.
