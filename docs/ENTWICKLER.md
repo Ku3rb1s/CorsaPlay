@@ -413,7 +413,7 @@ Mit Ort (LOCATION), Countdown („in 25 Min.“) und 7 Tagen Vorschau.
   Sektoren misst CorsaPlay selbst bei 1/3 und 2/3 der Runde (das Spiel liefert keine): lila = beste, grün = schneller als
   die letzte Runde, gelb = langsamer.
 - Die HUD-Leiste lässt sich mit dem Mausrad scrollen.
-- **Symbole:** Farbig, Dunkel (farbiges Symbol auf Schwarz) oder Klar (Glas), wie CabPlay und unabhängig von Hell/Dunkel
+- **Symbole:** Standard, Dunkel (farbiges Symbol auf Schwarz) oder Klar (Glas), wie CabPlay und unabhängig von Hell/Dunkel
   (`iconStyle`). Vorschau: `preview.html?...&icons=dark`.
 - **Widget-Seite** ohne Kästen: die Widgets stehen wie in CarPlay direkt auf dem Hintergrund.
 

@@ -164,7 +164,7 @@ AC EVO liefert selbst keine Sektorzeiten; CorsaPlay misst sie über deine Positi
 
 ![Ambiente](bilder/de/ambient.png)
 
-**Symbol-Stile** (Einstellungen → Darstellung → Symbole) wie in CabPlay: **Farbig**, **Dunkel** (dunkle Kacheln mit farbigen Symbolen) und **Klar** (Glaskacheln mit weißen Symbolen).
+**Symbol-Stile** (Einstellungen → Darstellung → Symbole) wie in CarPlay: **Standard**, **Dunkel** (dunkle Kacheln mit farbigen Symbolen) und **Klar** (Glaskacheln mit weißen Symbolen).
 
 **In der App Einstellungen** im Auto-Display findest du jetzt auch, was sonst nur in der Seitenleiste stand:
 - **Hintergrund:** alle Hintergründe als Kacheln, der gewählte mit blauem Rand.
