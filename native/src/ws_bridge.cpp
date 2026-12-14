@@ -204,9 +204,16 @@ IClientSideSocket* HookOnCreateWebSocket(void* viewListener, ISocketListener* li
 
     std::string error;
     const DWORD t0 = GetTickCount();
-    if (!s->conn.Connect(parsed, protos, GetConfig().connectTimeoutMs, error)) {
+    // Laeuft der Server nicht (beendet, Neustart), wuerde jeder Versuch den Ansichts-Thread des Spiels bis zum Timeout
+    // aufhalten (Ruckeln, solange die Seiten neu versuchen). Darum: nach einem Fehlschlag 3 s lang sofort ablehnen, und
+    // fuer den eigenen Rechner hoechstens 400 ms warten (eine lokale Verbindung braucht unter 1 ms).
+    static std::atomic<DWORD> s_failUntil{0};
+    const bool local = strstr(url, "127.0.0.1") || strstr(url, "localhost");
+    const int timeoutMs = local ? std::min(GetConfig().connectTimeoutMs, 400) : GetConfig().connectTimeoutMs;
+    const bool skip = static_cast<LONG>(s_failUntil.load() - t0) > 0;
+    if (skip || !s->conn.Connect(parsed, protos, timeoutMs, error)) {
         ++g_refused;
-        Log("[ws %ld] %s: %s", s->id, url, error.c_str());
+        if (!skip) { s_failUntil = GetTickCount() + 3000; Log("[ws %ld] %s: %s", s->id, url, error.c_str()); }
         // wie ohne Bruecke: nullptr, die Seite bekommt error/close
         return g_original ? g_original(viewListener, listener, url, protocols, protocolsCount) : nullptr;
     }

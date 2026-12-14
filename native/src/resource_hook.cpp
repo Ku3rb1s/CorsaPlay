@@ -224,7 +224,7 @@ std::string Record(void* request)
         // kein CorsaPlay mehr, Seitenleiste und Klicks waren weg. Abschalten nur noch, wenn nie eine URL lesbar war
         // (Schnittstelle passt wirklich nicht); sonst die Anfrage nur ueberspringen.
         const long bad = ++g_unreadable;
-        if (bad >= 3 && g_readOk.load() == 0 && g_readUrls.exchange(false))
+        if (bad >= 50 && g_readOk.load() == 0 && g_readUrls.exchange(false))
             Log("[ressourcen] URL nicht lesbar (Schnittstelle passt nicht?): Mitschreiben aus, Spiel laeuft unveraendert");
         else if (bad == 1 || bad == 10 || bad == 100)
             Log("[ressourcen] Anfrage ohne lesbare URL uebersprungen (%ld bisher)", bad);
@@ -259,6 +259,8 @@ void Hook(void* self, void* request, void* response)
 void* HookResourceVtable(void** vtable)
 {
     g_mode = GetConfig().resources;
+    // Original zuerst merken: eine Anfrage direkt nach dem Umbiegen faende sonst noch kein Original vor (Absturz)
+    if (!g_original.load() && vtable[1] != reinterpret_cast<void*>(&Hook)) g_original = reinterpret_cast<OnResourceRequestFn>(vtable[1]);
     void* prev = PatchVtableSlot(vtable, 1, reinterpret_cast<void*>(&Hook));
     if (prev && prev != reinterpret_cast<void*>(&Hook)) g_original = reinterpret_cast<OnResourceRequestFn>(prev);
     return prev;

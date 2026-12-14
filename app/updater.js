@@ -39,9 +39,10 @@ function createUpdater({ version, toDisplays, gameRunning, enabled = true }) {
   let file = "", lastCheck = 0, busy = false;
   const push = () => toDisplays(stateMsg());
   const stateMsg = () => Object.assign({}, state);
+  let procAt = 0;
 
-  async function gh(url) {
-    const r = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { "User-Agent": UA, Accept: "application/vnd.github+json" } });
+  async function gh(url, ms) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(ms || 15000), headers: { "User-Agent": UA, Accept: "application/vnd.github+json" } });
     if (!r.ok) throw new Error("GitHub " + r.status);
     return r;
   }
@@ -69,7 +70,7 @@ function createUpdater({ version, toDisplays, gameRunning, enabled = true }) {
       const hashOf = (f) => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
       if (!(fs.existsSync(target) && hashOf(target) === want)) {
         state.status = "downloading"; push();
-        const buf = Buffer.from(await (await gh(asset.browser_download_url)).arrayBuffer());
+        const buf = Buffer.from(await (await gh(asset.browser_download_url, 15 * 60000)).arrayBuffer() /* ~30 MB: auch bei langsamer Leitung */);
         if (crypto.createHash("sha256").update(buf).digest("hex") !== want) throw new Error("Prüfsumme stimmt nicht");
         fs.writeFileSync(target, buf);
       }
@@ -98,7 +99,7 @@ function createUpdater({ version, toDisplays, gameRunning, enabled = true }) {
       "Start-Sleep -Seconds 1",
       `Start-Process -FilePath ${q(file)} -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait`,
       "Start-Process -FilePath (Join-Path $app 'CorsaPlay.exe')",
-    ].join("\r\n"), "utf8");
+    ].join("\r\n").replace(/^/, "\ufeff"), "utf8"); // mit BOM: PowerShell 5.1 liest sonst Umlaute im Pfad falsch
     return runOutside(`powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${ps}"`);
   }
   // Skript ausserhalb von CorsaPlay starten: ueber WMI (Win32_Process.Create) gehoert es weder zum Server noch zur
@@ -133,7 +134,11 @@ function createUpdater({ version, toDisplays, gameRunning, enabled = true }) {
     // jede Sekunde vom Server: regelmaessig pruefen; vorgemerkte Installation, sobald das Spiel zu ist
     tick() {
       if (enabled && Date.now() - lastCheck > EVERY && lastCheck) check(false);
-      if (state.pending && state.status === "ready" && !gameRunning()) { state.pending = false; install(); }
+      // zusaetzlich die Prozessliste (hoechstens alle 10 s): ohne Telemetrie (Menue, Ladebildschirm) kann das Spiel noch laufen
+      if (state.pending && state.status === "ready" && !gameRunning() && Date.now() - procAt > 10000) {
+        procAt = Date.now();
+        if (!gameProcess()) { state.pending = false; install(); }
+      }
     },
   };
 }

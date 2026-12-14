@@ -31,6 +31,8 @@ namespace Gdiplus { using std::min; using std::max; }
 namespace fs = std::filesystem;
 namespace gp = Gdiplus;
 
+static HANDLE g_mutex = nullptr; // Einmal-Sperre des Launchers (in WM_DESTROY frueh freigegeben)
+
 namespace {
 
 constexpr int kPort = 47811;
@@ -468,7 +470,9 @@ void Tick() {
   if (busy) return;
   struct Busy { Busy() { busy = true; } ~Busy() { busy = false; } } guard;
   g.en = ReadEnglish();
-  g.gameRunning = GameRunning();
+  { const bool was = g.gameRunning; g.gameRunning = GameRunning();
+    // Spiel neu gestartet: frueheres "startet nicht" vergessen (sonst blieb der Server nach drei Fehlstarts fuer immer aus)
+    if (g.gameRunning && !was) g.quickFails = 0; }
   // vom Spiel gestartet: nach dem Spiel ganz beenden (nicht, solange das Fenster offen ist oder von Hand gestartet)
   if (g.gameRunning) g.sawGame = true;
   if (g.byGame && !g.gameRunning && !g.manual && !g.install && !(g.ui && IsWindowVisible(g.ui)) && !(g.st.ok && g.st.previews > 0) &&
@@ -491,6 +495,8 @@ void Tick() {
     StartServer(g.manual);
     return;
   }
+  // laeuft der Server laenger als 15 s, waren fruehere Fehlstarts voruebergehend
+  if (g.proc && g.quickFails && GetTickCount64() - g.startedAt > 15000) g.quickFails = 0;
   if (g.quickFails < 3) {
     const bool want = !g.withGame || g.gameRunning || g.manual;
     if (want && !g.proc) {
@@ -819,6 +825,9 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
       return TRUE;
     case WM_DESTROY:
       KillTimer(h, kTimer);
+      // Sperre sofort freigeben: startet das Spiel waehrend des Herunterfahrens neu, darf es einen neuen Launcher starten
+      // (der wartet, bis der alte Server den Port frei gibt)
+      if (g_mutex) { CloseHandle(g_mutex); g_mutex = nullptr; }
       StopServer();
       if (g.ui) DestroyWindow(g.ui);
       Shell_NotifyIconW(NIM_DELETE, &g.nid);
@@ -837,7 +846,7 @@ int Fail(const wchar_t* text) {
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
   // nur einmal
-  HANDLE mutex = CreateMutexW(nullptr, TRUE, L"CorsaPlay.Launcher");
+  g_mutex = CreateMutexW(nullptr, TRUE, L"CorsaPlay.Launcher");
   if (GetLastError() == ERROR_ALREADY_EXISTS) {
     if (cmdLine && wcsstr(cmdLine, L"--game")) return 0; // vom Spiel gestartet, laeuft schon: still bleiben
     if (HWND other = FindWindowW(kClass, nullptr)) {
@@ -911,6 +920,6 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
   gp::GdiplusShutdown(g.gdiToken);
   WSACleanup();
   CoUninitialize();
-  if (mutex) CloseHandle(mutex);
+  if (g_mutex) { CloseHandle(g_mutex); g_mutex = nullptr; } // nicht doppelt schliessen (WM_DESTROY gibt sie meist schon frei)
   return 0;
 }

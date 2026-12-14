@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Changed
+- **Easier per-car setup:** "Format" presets for the area (16:9, 2:1, 8:3, 3:1, 4:3, centered on the display page; 8:3 gives the Porsche area in one tap), "Copy from" another car (area, display, RHD, mirror, drive mode), and the touch calibration now follows area changes instead of needing a new calibration.
+- **Dashboard layout:** stacked (widget above the music) also on wide displays like the Porsche; side by side only from about 32:10, or choose it (Settings › Widgets › Dashboard layout). The map is a bit wider on wide displays, and the music tile shows the cover on top with progress and controls below, like CarPlay.
 - **In-game bar on the left (optional):** Settings › Home screen › In-game bar (or BEDIENUNG in the bar itself): right (default) or left; it then opens at the left screen edge.
 - **Dashboard widget above the music is selectable:** Vehicle (default), Weather, Calendar, Clock, Fuel, Lap & sectors or Trip computer (Settings › Widgets › Dashboard top). With a navigation destination it always shows the turn hints. Widgets that are too tall are scaled down to fit.
 - **Drive mode change per car:** the setting (CorsaPlay page, game display, off) is now saved for the current car, e.g. off for the Porsche whose gauges already show it. The overlay is shorter (1.8 s, game display 2 s).
@@ -10,6 +12,12 @@
 - **Notifications look like CabPlay and CarPlay:** a wide glass pill at the bottom center of the app area (not at the top), sliding in from below, with a large round icon (app icon, cover or colored badge), big bold title and text; actions show an arrow on the right instead of a blue button, tap the banner to run them. Light and dark like the rest.
 
 ### Fixed
+- Without the game (while it starts, shortly after quitting) the server's stand-in values no longer go into the trip computer and the track map.
+- Updates: a queued update no longer installs while the game is still running (menu, loading screen); the installer download gets 15 minutes instead of 15 s; the install script works with umlauts in the Windows user name.
+- Websites in a normal browser can no longer connect to CorsaPlay (and e.g. wipe the settings); settings are written safely (temp file, then rename).
+- Automatic display choice: only selectable display pages, and it switches back once the configured display shows up.
+- Game no longer stutters while the CorsaPlay server is down (the bridge stops waiting 1.5 s per page retry); the launcher no longer stays off for good after three failed starts and can be started again right away when the game restarts during its shutdown; safer ambient light writes during car changes.
+- In-game bar: the "Wallpaper" row is visible again under Display; left/right takes effect immediately; icons and English texts for the new rows. Page dots no longer cover the notification banner; a fading banner no longer reacts to taps.
 - **Sidebar and touch gone after the pause menu:** after a few game requests without a readable URL (e.g. after switching cars) the DLL stopped reading URLs for good, so the HUD page that the game reloads after ESC no longer got CorsaPlay. Now such requests are only skipped.
 - **Cars without display_3** (e.g. Porsche 992 GT3 RS, which only has display.html and display_2.html) stayed empty until you picked the right display in the sidebar. CorsaPlay now picks one by itself when the set display is missing in the car: the largest, and with equal size the highest number. A display you chose that exists in the car is never changed.
 

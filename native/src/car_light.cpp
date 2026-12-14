@@ -283,6 +283,10 @@ void Apply(const Wish& w)
         } else {
             memcpy(col, c.origColor, sizeof(col));
         }
+        // Die Suche dauert; beim Laden (Autowechsel) kann der Puffer inzwischen freigegeben sein. Direkt vor dem Schreiben
+        // nochmal pruefen und die Datenadresse neu lesen, sonst schriebe es in fremden Speicher (spaeterer Absturz des Spiels)
+        uintptr_t data2 = 0;
+        if (!CbufferAlive(c.cb) || !Rd(c.cb + kCbData, data2) || data2 != data) continue;
         if (!SafeWriteFloats(data + c.colorOff, col, 3)) continue;
         if (c.intensityOff >= 0) SafeWriteFloats(data + c.intensityOff, &inten, 1);
         ++lit;

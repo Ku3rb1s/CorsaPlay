@@ -102,6 +102,9 @@ const wss = new WebSocketServer({
   server,
   perMessageDeflate: false, // die native Bruecke kann keine Kompression (und lokal bringt sie nichts)
   handleProtocols: (protocols) => (protocols.has("corsaplay.v1") ? "corsaplay.v1" : false),
+  // Webseiten im normalen Browser duerfen den Server nicht steuern (sonst koennte jede Seite die Einstellungen leeren oder
+  // Touch senden): nur ohne Origin (Werkzeuge), coui:// (Spiel) und Seiten von diesem Rechner (Vorschau, Setup)
+  verifyClient: ({ origin }) => !origin || /^coui:\/\//i.test(origin) || /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(origin),
 });
 
 const t0 = Date.now();
@@ -169,6 +172,8 @@ const DISPLAY_CFG = path.resolve(arg("config", path.join(__dirname, "..", "clien
 function displayCode() { try { return fs.readFileSync(DISPLAY_APP, "utf8"); } catch (e) { return ""; } }
 // Erster Start (frisch aus dem Paket/Repo): Einstellungen aus der Vorlage anlegen; die eigene Datei bleibt aus Git heraus
 try { if (!fs.existsSync(DISPLAY_CFG)) fs.copyFileSync(path.join(__dirname, "..", "client", "display-config.example.json"), DISPLAY_CFG); } catch (e) {}
+// Einstellungen sicher schreiben: erst Nebendatei, dann umbenennen (ein Absturz mitten im Schreiben liesse eine halbe Datei zurueck)
+function writeCfgAtomic(obj) { const tmp = DISPLAY_CFG + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(obj, null, 2) + "\n"); fs.renameSync(tmp, DISPLAY_CFG); }
 function displayConfig() { try { return JSON.parse(fs.readFileSync(DISPLAY_CFG, "utf8")); } catch (e) { return {}; } }
 let displayTimer = null;
 let pushCode = false;
@@ -311,13 +316,22 @@ function autoMedia(car) {
   const pages = [...clients].filter((x) => x.native && x.displayInfo && x.displayInfo.car === car && x.ws.readyState === 1).map((x) => x.displayInfo);
   if (!pages.length) return;
   let dc; try { dc = JSON.parse(fs.readFileSync(DISPLAY_CFG, "utf8")); } catch (e) { return; } // kaputte Datei nicht anfassen
-  const mine = (dc.cars && dc.cars[car]) || {}, want = mine.media || (dc.default && dc.default.media) || "display_3.html";
-  if (pages.some((p) => p.file === want)) return;
+  const mine = (dc.cars && dc.cars[car]) || {}, def = (dc.default && dc.default.media) || "display_3.html", want = mine.media || def;
+  const disp = pages.filter((p) => /^display(_\d+)?\.html$/.test(p.file)); // nur Seiten, die man in der Seitenleiste waehlen kann
+  if (!disp.length) return;
+  // automatisch gewaehlt, und die eigentlich eingestellte Seite kam spaeter doch: wieder die nehmen
+  if (mine.mediaAuto && mine.media !== def && disp.some((p) => p.file === def)) {
+    dc.cars[car] = Object.assign({}, mine, { media: def }); delete dc.cars[car].mediaAuto;
+    console.log("[display] " + car + ": " + def + " ist jetzt da, nehme wieder " + def);
+    try { writeCfgAtomic(dc); } catch (e) { console.log("[display] speichern: " + e.message); }
+    return;
+  }
+  if (disp.some((p) => p.file === want)) return;
   const num = (f) => +((/display_?(\d*)\.html$/.exec(f) || [])[1] || 1);
-  const best = pages.slice().sort((a, b) => b.w * b.h - a.w * a.h || num(b.file) - num(a.file))[0];
-  dc.cars = dc.cars || {}; dc.cars[car] = Object.assign({}, mine, { media: best.file });
+  const best = disp.slice().sort((a, b) => b.w * b.h - a.w * a.h || num(b.file) - num(a.file))[0];
+  dc.cars = dc.cars || {}; dc.cars[car] = Object.assign({}, mine, { media: best.file, mediaAuto: true });
   console.log(`[display] ${car}: ${want} gibt es nicht, nehme ${best.file} (${best.w}x${best.h}; Seiten: ${pages.map((p) => p.file).join(", ")})`);
-  try { fs.writeFileSync(DISPLAY_CFG, JSON.stringify(dc, null, 2) + "\n"); } catch (e) { console.log("[display] speichern: " + e.message); }
+  try { writeCfgAtomic(dc); } catch (e) { console.log("[display] speichern: " + e.message); }
 }
 
 wss.on("connection", (ws, req) => {
@@ -346,7 +360,7 @@ wss.on("connection", (ws, req) => {
     try { m = JSON.parse(text); } catch (e) { console.log(`[${c.id}] kein JSON: ${text.slice(0, 80)}`); return; }
     if (!m || typeof m !== "object") return;
     if (m.t === "pingback") send(c, { t: "pong", ts: m.ts, srv: Date.now() });
-    else if (m.t === "rtt") { c.rtt.push(m.ms); if (c.rtt.length > 200) c.rtt.shift(); }
+    else if (m.t === "rtt") { if (typeof m.ms === "number" && isFinite(m.ms)) c.rtt.push(m.ms); if (c.rtt.length > 200) c.rtt.shift(); }
     else if (m.t === "log") {
       // Display-Seiten melden sich mit "[display <datei>] laeuft: <url> <b>x<h>": fuer die Einstell-Seite merken
       const d = /^\[display (\S+)\] laeuft: (\S+) (\d+)x(\d+)/.exec(m.msg || "");
@@ -377,8 +391,10 @@ wss.on("connection", (ws, req) => {
     }
     else if (m.t === "display-ui" && m.cmd === "calib") { if (m.i >= 0) calibBy = c; else if (calibBy) calibBy = null; const u2 = Object.assign({}, m, { t: "ui" }); for (const d of clients) if (d.display) send(d, u2); }
     else if (m.t === "display-ui") { const u = Object.assign({}, m, { t: "ui" }); for (const d of clients) if (d.display) send(d, u); if (!/^(hover|press|drag|release)$/.test(m.cmd)) console.log(`[${c.id}] Display-Bedienung: ${m.app || m.cmd || ""}`); }
-    else if (m.t === "display-config-set" && m.cfg && typeof m.cfg === "object") {
-      fs.writeFileSync(DISPLAY_CFG, JSON.stringify(m.cfg, null, 2) + "\n"); // fs.watch verteilt es an die Displays
+    else if (m.t === "display-config-set" && m.cfg && typeof m.cfg === "object" && !Array.isArray(m.cfg)) {
+      // eigene Wahl in der Seitenleiste: die automatische Display-Wahl dieses Autos nicht mehr anfassen
+      if (m.cfg.cars && typeof m.cfg.cars === "object") { const oc = displayConfig().cars || {}; for (const k of Object.keys(m.cfg.cars)) { const e = m.cfg.cars[k]; if (e && e.mediaAuto && (oc[k] || {}).media !== e.media) delete e.mediaAuto; } }
+      try { writeCfgAtomic(m.cfg); } catch (e) { console.log("[display] speichern: " + e.message); } // fs.watch verteilt es an die Displays
     }
     else if (m.t === "code" && m.name === "display") {
       c.display = true;
@@ -440,7 +456,7 @@ wss.on("connection", (ws, req) => {
       const p = m.id ? gameMap.poi(m.id) : null;
       // zuletzt gewaehlte Ziele merken (hoechstens 5, neuestes zuerst)
       if (p && p.id !== "game-target" && fs.existsSync(DISPLAY_CFG)) { let dc = null; try { dc = JSON.parse(fs.readFileSync(DISPLAY_CFG, "utf8")); } catch (e) {} if (dc) try { // kaputte Datei nicht mit nur navRecent ueberschreiben
-        dc.navRecent = [p.id].concat((dc.navRecent || []).filter((x) => x !== p.id)).slice(0, 5); fs.writeFileSync(DISPLAY_CFG, JSON.stringify(dc, null, 2) + "\n");
+        dc.navRecent = [p.id].concat((dc.navRecent || []).filter((x) => x !== p.id)).slice(0, 5); writeCfgAtomic(dc);
       } catch (e) { console.log("[navi] zuletzt-Liste: " + e.message); } }
       nav.dest = p ? p.id : null; nav.at = 0; nav.fromGame = false; nav.lastArrived = null;
       console.log("[navi] Ziel: " + (p ? p.name : "keins"));
@@ -477,6 +493,7 @@ if (!process.argv.includes("--demo") && process.platform === "win32") {
 }
 let source = "";
 const DEMO_LOW = process.argv.includes("--demo-lowfuel");
+const DEMO_ARG = process.argv.includes("--demo");
 const demoFuel = { l: DEMO_LOW ? 4.2 : 42.5, at: 0 };
 const DEMO_TRACK = (() => { const i = process.argv.indexOf("--demo-track"); return i > 0 ? process.argv[i + 1] : ""; })();
 function demoState() {
@@ -631,10 +648,13 @@ setInterval(() => {
     console.log(st.source === "acevo" ? `[telemetrie] AC EVO verbunden (${st.session.version || "?"}, SM ${st.session.sm || "?"})` : "[telemetrie] Demo-Werte (AC EVO nicht gefunden)");
     source = st.source;
   }
+  // Ersatzwerte ohne Spiel (Spielstart, kurz nach dem Beenden) nicht aufzeichnen: sonst bekaeme der Bordcomputer erfundene
+  // Kilometer und Hoechstgeschwindigkeit und die Karte einen Weg "demo". Nur mit --demo (Vorschau) wird auch Demo aufgezeichnet.
+  const real = st.source === "acevo" || DEMO_ARG;
   // Karte: Weg aufzeichnen, Fahrtrichtung ergaenzen, geaenderte Karte hoechstens alle 3 s an die Displays
   if (st.pos) {
     const key = st.session && st.session.track ? st.session.track + (st.session.layout ? "-" + st.session.layout : "") : "freies-fahren";
-    const b = trackMap.update(key, st.pos, st.moving !== false && st.car && st.car.speed > 3);
+    const b = trackMap.update(key, st.pos, real && st.moving !== false && st.car && st.car.speed > 3);
     // Rennstrecke ohne Strassendaten: Ideallinie aus den Spieldaten als Karte, wenn noch kaum aufgezeichnet
     // (neuer Versuch alle 10 s, solange keine passt – z. B. Start in der Box, weit weg von der Linie)
     if (st.session && st.session.track && !/eifel|freeroam/i.test(key) && !trackMap.fixed && st.pos.x && !(trackMap.seedTried === key && Date.now() - (trackMap.seedAt || 0) < 10000) && idealReady()) {
@@ -659,7 +679,7 @@ setInterval(() => {
     }
   }
   navTick(st);
-  trip.update(st); st.trip = trip.msg();
+  if (real) trip.update(st); st.trip = trip.msg();
   weather.update(st); st.wxh = weather.msg();
   const msg = Object.assign({ t: "state", seq: ++seq, ts: Date.now() }, st);
   let msgS = null; // einmal umwandeln statt je Client
