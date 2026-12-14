@@ -3,6 +3,12 @@
 ## Unreleased
 
 ### Changed
+- **Touch, more fixes:** in lists a click on the top edge of a row no longer opens the row above it (a direct hit now always wins over the grace margin); hidden page dots no longer catch taps; the mouse wheel next to a skewed display no longer turns pages; while the car's own startup screen shows, taps don't reach the hidden CorsaPlay. Choosing a different display for a car clears its touch calibration (it belonged to the old screen).
+- **Display choice kept:** after ESC the pages reload at different speeds; the server now waits for a second check before it picks another display, remembers the one you chose and switches back to it as soon as it is there again.
+- **Settings no longer overwrite each other:** pages send their whole settings copy; the server now keeps what it wrote itself in the meantime (recent destinations, automatic display choice).
+- **After a page reload** (ESC) the route overview and a running calibration cross come back.
+- **Fuel warning** is no longer lost when it falls into the quiet time after loading; it comes a moment later. Startup logo appears even if the icons arrive late. "Startbild" is translated ("Startup screen").
+- **Server:** a page that stops reading no longer piles up data in memory; a failed icon save answers with an error instead of hanging.
 - **Touch with the mouse, more forgiving:** a click anywhere in the app bar on the left (e.g. in the gap above the app grid) hits the nearest icon there, and clicks just outside the display count as its edge. In the recorded drives these were nearly all of the misses. Calibration now checks itself: four corners that don't form a proper rectangle (wrong order, too small) start over, and a centre click more than a quarter of the display away from the cross is not taken (it once moved the touch area by 289 px).
 - **Notifications look like CabPlay again:** a floating glass pill at the bottom center over the app area (55 % wide, see-through with blur and a light edge), also on the dashboard, instead of a flat dark bar inside the map tile.
 - **Startup screen:** on ignition the real CorsaPlay logo now shows (as on GitHub and in the installer). Optional (Settings › Display › Startup screen, or ANZEIGE in the in-game bar): "Maker logo" shows the car's own startup screen from the game, like in the real car (CorsaPlay steps aside while the original display shows its start page, 1.5–4 s), or "None".

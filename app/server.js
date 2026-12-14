@@ -58,9 +58,11 @@ const server = http.createServer((req, res) => {
     req.on("data", (d) => { body += d; if (body.length > 2e6) req.destroy(); });
     req.on("end", () => {
       if (!nm || req.method !== "POST") { res.writeHead(400); res.end("?"); return; }
-      fs.mkdirSync(ICON_DIRS[1], { recursive: true });
-      fs.writeFileSync(path.join(ICON_DIRS[1], nm + ".png"), Buffer.from(body.replace(/^data:image\/png;base64,/, ""), "base64"));
-      res.writeHead(200); res.end("ok");
+      try {
+        fs.mkdirSync(ICON_DIRS[1], { recursive: true });
+        fs.writeFileSync(path.join(ICON_DIRS[1], nm + ".png"), Buffer.from(body.replace(/^data:image\/png;base64,/, ""), "base64"));
+        res.writeHead(200); res.end("ok");
+      } catch (e) { console.log("[symbol] speichern: " + e.message); res.writeHead(500); res.end("fehler"); }
     });
     return;
   }
@@ -160,8 +162,8 @@ updater.start();
 setInterval(() => updater.tick(), 1000);
 let nextId = 1;
 const clients = new Set();
-let calibBy = null; // Client (Seitenleiste), der gerade einmisst
-function endCalib(why) { calibBy = null; for (const d of clients) if (d.display) send(d, { t: "ui", cmd: "calib", i: -1 }); console.log("[touch] Einmessen beendet (" + why + ")"); }
+let calibBy = null, lastCalib = null; // Client (Seitenleiste), der gerade einmisst; letztes Kreuz (fuer neu geladene Seiten)
+function endCalib(why) { calibBy = null; lastCalib = null; for (const d of clients) if (d.display) send(d, { t: "ui", cmd: "calib", i: -1 }); console.log("[touch] Einmessen beendet (" + why + ")"); }
 
 // Display-App: der sichtbare Teil auf den Auto-Bildschirmen kommt live vom Server (client/display-app.js) samt
 // Einstellungen (client/display-config.json). Aenderungen an beiden Dateien gehen sofort an alle Display-Seiten,
@@ -267,6 +269,8 @@ function sendDisplayState(c) {
   if (nav.route) send(c, nav.route);
   if (nav.limit) send(c, nav.limit);
   if (nav.next) send(c, nav.next);
+  if (nav.ov) send(c, { t: "ui", cmd: "overview", on: true }); // Routenuebersicht war an (Seite nach ESC neu geladen)
+  if (calibBy && lastCalib) send(c, lastCalib); // Einmessen laeuft: Kreuz wieder zeigen
   c.tilesSent = new Set(); nav.tileAt = 0; // Kartenkacheln neu
 }
 function broadcastDisplays() { const m = displaysMsg(); for (const c of clients) if (c.wantsDisplays) send(c, m); }
@@ -310,7 +314,7 @@ function sendCarLight(force) {
 // 992 GT3 RS (nur display.html und display_2.html), blieb alles leer, bis man es in der Seitenleiste umstellte.
 // Jetzt waehlt der Server selbst: das groesste Display des Autos, bei gleicher Groesse das mit der hoechsten Nummer,
 // und speichert es wie eine Auswahl in der Seitenleiste. Ein eingestelltes Display, das es im Auto gibt, bleibt.
-const autoMediaT = {};
+const autoMediaT = {}, autoMiss = {};
 function autoMediaSoon(car) { clearTimeout(autoMediaT[car]); autoMediaT[car] = setTimeout(() => autoMedia(car), 2500); } // warten, bis alle Seiten des Autos da sind
 function autoMedia(car) {
   const pages = [...clients].filter((x) => x.native && x.displayInfo && x.displayInfo.car === car && x.ws.readyState === 1).map((x) => x.displayInfo);
@@ -319,17 +323,21 @@ function autoMedia(car) {
   const mine = (dc.cars && dc.cars[car]) || {}, def = (dc.default && dc.default.media) || "display_3.html", want = mine.media || def;
   const disp = pages.filter((p) => /^display(_\d+)?\.html$/.test(p.file)); // nur Seiten, die man in der Seitenleiste waehlen kann
   if (!disp.length) return;
-  // automatisch gewaehlt, und die eigentlich eingestellte Seite kam spaeter doch: wieder die nehmen
-  if (mine.mediaAuto && mine.media !== def && disp.some((p) => p.file === def)) {
-    dc.cars[car] = Object.assign({}, mine, { media: def }); delete dc.cars[car].mediaAuto;
-    console.log("[display] " + car + ": " + def + " ist jetzt da, nehme wieder " + def);
+  // automatisch gewaehlt, und die eigentlich eingestellte Seite (eigene Wahl oder Standard) kam spaeter doch: wieder die nehmen
+  const back = mine.mediaWant || def;
+  if (mine.mediaAuto && mine.media !== back && disp.some((p) => p.file === back)) {
+    dc.cars[car] = Object.assign({}, mine, { media: back }); delete dc.cars[car].mediaAuto; delete dc.cars[car].mediaWant;
+    console.log("[display] " + car + ": " + back + " ist jetzt da, nehme wieder " + back);
     try { writeCfgAtomic(dc); } catch (e) { console.log("[display] speichern: " + e.message); }
     return;
   }
-  if (disp.some((p) => p.file === want)) return;
+  if (disp.some((p) => p.file === want)) { delete autoMiss[car]; return; }
+  // erst beim zweiten Mal (ein paar Sekunden spaeter) umstellen: nach ESC laden die Seiten verschieden schnell neu
+  if (!autoMiss[car]) { autoMiss[car] = 1; clearTimeout(autoMediaT[car]); autoMediaT[car] = setTimeout(() => autoMedia(car), 4000); return; }
+  delete autoMiss[car];
   const num = (f) => +((/display_?(\d*)\.html$/.exec(f) || [])[1] || 1);
   const best = disp.slice().sort((a, b) => b.w * b.h - a.w * a.h || num(b.file) - num(a.file))[0];
-  dc.cars = dc.cars || {}; dc.cars[car] = Object.assign({}, mine, { media: best.file, mediaAuto: true });
+  dc.cars = dc.cars || {}; dc.cars[car] = Object.assign({}, mine, { media: best.file, mediaAuto: true, mediaWant: mine.mediaAuto ? mine.mediaWant : (mine.media || undefined) });
   console.log(`[display] ${car}: ${want} gibt es nicht, nehme ${best.file} (${best.w}x${best.h}; Seiten: ${pages.map((p) => p.file).join(", ")})`);
   try { writeCfgAtomic(dc); } catch (e) { console.log("[display] speichern: " + e.message); }
 }
@@ -389,11 +397,25 @@ wss.on("connection", (ws, req) => {
       } else { nav.gm = null; }
       for (const d of clients) if (d.display) send(d, { t: "ui", cmd: "overview", on: nav.ov });
     }
-    else if (m.t === "display-ui" && m.cmd === "calib") { if (m.i >= 0) calibBy = c; else if (calibBy) calibBy = null; const u2 = Object.assign({}, m, { t: "ui" }); for (const d of clients) if (d.display) send(d, u2); }
+    else if (m.t === "display-ui" && m.cmd === "calib") { if (m.i >= 0) calibBy = c; else if (calibBy) calibBy = null; const u2 = Object.assign({}, m, { t: "ui" }); lastCalib = m.i >= 0 ? u2 : null; for (const d of clients) if (d.display) send(d, u2); }
     else if (m.t === "display-ui") { const u = Object.assign({}, m, { t: "ui" }); for (const d of clients) if (d.display) send(d, u); if (!/^(hover|press|drag|release)$/.test(m.cmd)) console.log(`[${c.id}] Display-Bedienung: ${m.app || m.cmd || ""}`); }
     else if (m.t === "display-config-set" && m.cfg && typeof m.cfg === "object" && !Array.isArray(m.cfg)) {
       // eigene Wahl in der Seitenleiste: die automatische Display-Wahl dieses Autos nicht mehr anfassen
       if (m.cfg.cars && typeof m.cfg.cars === "object") { const oc = displayConfig().cars || {}; for (const k of Object.keys(m.cfg.cars)) { const e = m.cfg.cars[k]; if (e && e.mediaAuto && (oc[k] || {}).media !== e.media) delete e.mediaAuto; } }
+      // Seiten schicken ihre ganze (evtl. alte) Kopie: was der Server inzwischen selbst geschrieben hat, bleibt
+      // (zuletzt gewaehlte Ziele; automatische Display-Wahl, solange die Seite nicht selbst ein anderes Display gewaehlt hat)
+      const disk = displayConfig() || {};
+      if (disk.navRecent) m.cfg.navRecent = disk.navRecent;
+      if (disk.cars && typeof disk.cars === "object") {
+        m.cfg.cars = m.cfg.cars && typeof m.cfg.cars === "object" ? m.cfg.cars : {};
+        for (const k of Object.keys(disk.cars)) {
+          const dk = disk.cars[k], inc = m.cfg.cars[k];
+          if (!inc) { m.cfg.cars[k] = dk; continue; }
+          if (dk && dk.mediaAuto && (!inc.media || inc.media === dk.media || inc.media === dk.mediaWant)) {
+            inc.media = dk.media; inc.mediaAuto = true; if (dk.mediaWant) inc.mediaWant = dk.mediaWant;
+          }
+        }
+      }
       try { writeCfgAtomic(m.cfg); } catch (e) { console.log("[display] speichern: " + e.message); } // fs.watch verteilt es an die Displays
     }
     else if (m.t === "code" && m.name === "display") {
@@ -481,6 +503,8 @@ wss.on("connection", (ws, req) => {
 
 function send(c, obj) {
   if (c.ws.readyState !== 1) return;
+  // Seite liest nicht mehr (Ladebildschirm, haengt): laufende Daten verwerfen statt Speicher zu fuellen; Einmaliges geht trotzdem
+  if (c.ws.bufferedAmount > 1e6 && (obj.t === "state" || obj.t === "map")) return; // Kacheln nicht: die gelten als geschickt
   c.out++;
   c.ws.send(JSON.stringify(obj));
 }
@@ -694,7 +718,7 @@ setInterval(() => {
     // Auto-Displays: im Takt der eingestellten Bildrate (ab Werk 10 Hz; die Bruecke liefert pro Takt alles Aufgelaufene)
     if (c.display) { if (now - (c.lastState || 0) < dispMs) continue; c.lastState = now; }
     if (c.carLight) continue; // Ambientebeleuchtung braucht nur "carlight"
-    if (c.ws.readyState !== 1) continue;
+    if (c.ws.readyState !== 1 || c.ws.bufferedAmount > 1e6) continue; // haengende Seite nicht weiter fuellen
     c.out++; c.ws.send(msgS || (msgS = JSON.stringify(msg)));
   }
 }, 1000 / HZ);
