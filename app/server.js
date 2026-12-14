@@ -36,7 +36,7 @@ const CLIENT_DIR = path.join(__dirname, "..", "client");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".ttf": "font/ttf" };
 // App-Symbole (PNG, Stil wie CabPlay): die im Paket (client/icons); Dokumente\CorsaPlay\icons ergaenzt nur fehlende
 const ICON_DIRS = [path.join(__dirname, "..", "client", "icons"), path.join(require("os").homedir(), "Documents", "CorsaPlay", "icons")];
-const ICON_RE = /^(corsaplay|[bcd]-(settings|radio|nowplaying|trip|weather)|a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/;
+const ICON_RE = /^(corsaplay(-256)?|[bcd]-(settings|radio|nowplaying|trip|weather)|a-maps|b-maps|bd-maps|b-music|bd-music|a-music|b-ultra|b-dashboard|b-standby|b-laps|[dc]-(maps|amaps|music|amusic|ultra|standby|dashboard|laps))\.png$/;
 const GLYPH_DIR = path.join(__dirname, "..", "client", "glyphs");
 function iconsMsg() {
   const map = {};

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- **Startup screen:** on ignition the real CorsaPlay logo now shows (as on GitHub and in the installer). Optional (Settings › Display › Startup screen, or ANZEIGE in the in-game bar): "Maker logo" shows the car's own startup screen from the game, like in the real car (CorsaPlay steps aside while the original display shows its start page, 1.5–4 s), or "None".
+
 ### Fixed
 - **CorsaPlay now follows the ignition:** with the ignition off the display is black like the original one, and on starting the car it shows the CorsaPlay logo for a moment, then the last app. The game signals this on the display page (page "off"), which CorsaPlay did not read before. Switching the ignition no longer counts as a page change either.
 
