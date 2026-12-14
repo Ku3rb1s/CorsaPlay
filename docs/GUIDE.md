@@ -75,7 +75,8 @@ Move the mouse to the **right edge of the screen** in the game. The CorsaPlay si
   - *Home screen:* icons (color, dark, clear), music icon (automatic, Apple Music, Spotify), sidebar.
   - *Status bar:* phone battery and cellular like CabPlay.
   - *Map:* style, color, zoom, 3D, other cars, mirror.
-  - *Driving aids:* speeding warning tone, corner hints, sectors & braking points, drive mode change (CorsaPlay page, game display or off: with "game display" CorsaPlay hides for a few seconds when you switch the drive mode and the car's real display shows the mode, like a real car).
+  - *Driving aids:* speeding warning tone, corner hints, sectors & braking points, drive mode change (CorsaPlay page, game display or off: with "game display" CorsaPlay hides briefly when you switch the drive mode and the car's real display shows the mode, like a real car; saved per car, e.g. off for the Porsche whose gauges already show it).
+  - *Frame rate:* Settings › Display › Frame rate: Normal (10 fps, default), High (30) or Maximum (60). Higher looks smoother but costs a little performance.
   - *Widgets, radio, controls:* left/right widget, car sound, edge handle.
 - **Setup** (once per car or PC):
   - *Steering wheel:* the "Display Page Cycle" button switches the CorsaPlay app.

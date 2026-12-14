@@ -75,7 +75,8 @@ Im Spiel die Maus an den **rechten Bildschirmrand** bewegen. Die CorsaPlay-Leist
   - *Home-Bildschirm:* Symbole (farbig, dunkel, klar), Musik-Symbol (automatisch, Apple Music, Spotify), Seitenleiste.
   - *Statusleiste:* Handy-Akku und Mobilfunk wie CabPlay.
   - *Karte:* Stil, Farbe, Zoom, 3D, andere Fahrzeuge, Spiegeln.
-  - *Fahrhilfen:* Warnton bei zu schnell, Kurvenhinweise, Sektoren & Bremspunkte, Fahrmodus-Wechsel (CorsaPlay-Seite, Spiel-Display oder Aus: bei „Spiel-Display“ blendet sich CorsaPlay beim Umschalten des Fahrmodus ein paar Sekunden aus und das echte Display des Autos zeigt den Modus, wie im echten Auto).
+  - *Fahrhilfen:* Warnton bei zu schnell, Kurvenhinweise, Sektoren & Bremspunkte, Fahrmodus-Wechsel (CorsaPlay-Seite, Spiel-Display oder Aus: bei „Spiel-Display“ blendet sich CorsaPlay beim Umschalten des Fahrmodus kurz aus und das echte Display des Autos zeigt den Modus, wie im echten Auto; gilt je Auto, z. B. Aus beim Porsche, dessen Tacho den Wechsel schon zeigt).
+  - *Bildrate:* Einstellungen › Anzeige › Bildrate: Normal (10 Bilder/s, ab Werk), Hoch (30) oder Maximal (60). Höher wirkt flüssiger, kostet aber etwas Leistung.
   - *Widgets, Radio, Bedienung:* Widget links/rechts, Klang wie im Auto, Griff am Rand.
 - **Einrichtung** (einmal pro Auto bzw. PC):
   - *Lenkrad:* die Taste „Display Page Cycle“ wechselt die CorsaPlay-App.

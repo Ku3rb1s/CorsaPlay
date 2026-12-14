@@ -266,7 +266,11 @@ function sendDisplayState(c) {
 }
 function broadcastDisplays() { const m = displaysMsg(); for (const c of clients) if (c.wantsDisplays) send(c, m); }
 try { fs.watch(DISPLAY_APP, () => pushDisplay(true)); } catch (e) {}
-try { fs.watch(DISPLAY_CFG, () => { pushDisplay(false); sendCarLight(); radio.setCar(!!displayConfig().radioCar); }); } catch (e) {}
+// Bildrate (Einstellungen › Anzeige): Abstand der Daten an die Auto-Displays; normal 10/s, high 30/s, max 60/s
+let dispMs = 95;
+function readFps() { const f = displayConfig().fps; dispMs = f === "max" ? 15 : f === "high" ? 31 : 95; }
+readFps();
+try { fs.watch(DISPLAY_CFG, () => { readFps(); pushDisplay(false); sendCarLight(); radio.setCar(!!displayConfig().radioCar); }); } catch (e) {}
 
 // Ambientebeleuchtung im Auto: die native Schicht (version.dll) verbindet sich mit /carlight und faerbt die LED-Leisten.
 // "Aus" = LEDs aus. Nie gewaehlt (kein "ambient" in den Einstellungen) = Farbe aus dem Konfigurator. "Vom Cover" folgt der Musik.
@@ -661,8 +665,8 @@ setInterval(() => {
   let msgS = null; // einmal umwandeln statt je Client
   const now = Date.now();
   for (const c of clients) {
-    // Auto-Displays: hoechstens 10 Hz (die Bruecke liefert pro Takt alles Aufgelaufene, mehr braucht die Anzeige nicht)
-    if (c.display) { if (now - (c.lastState || 0) < 95) continue; c.lastState = now; }
+    // Auto-Displays: im Takt der eingestellten Bildrate (ab Werk 10 Hz; die Bruecke liefert pro Takt alles Aufgelaufene)
+    if (c.display) { if (now - (c.lastState || 0) < dispMs) continue; c.lastState = now; }
     if (c.carLight) continue; // Ambientebeleuchtung braucht nur "carlight"
     if (c.ws.readyState !== 1) continue;
     c.out++; c.ws.send(msgS || (msgS = JSON.stringify(msg)));
